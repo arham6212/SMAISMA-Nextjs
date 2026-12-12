@@ -1,0 +1,40 @@
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/cormorant-garamond";
+import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+import "@fontsource-variable/manrope";
+import "@fontsource/noto-naskh-arabic/arabic-400.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: "SMAISMA Specialty Coffee", template: "%s | SMAISMA" },
+  description: "Discover Smaisma’s coffee, from Arabic coffee to specialty favourites.",
+  applicationName: "SMAISMA",
+  appleWebApp: { capable: true, title: "SMAISMA", statusBarStyle: "default" },
+};
+export const viewport: Viewport = { themeColor: "#211810", viewportFit: "cover" };
+
+const showLaunchSplash = `
+  if (window.location.pathname === "/" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let show = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (!show) {
+      try {
+        show = sessionStorage.getItem("smaisma-splash-seen") !== "1";
+        sessionStorage.setItem("smaisma-splash-seen", "1");
+      } catch {}
+    }
+    if (show) document.documentElement.setAttribute("data-launch-splash", "");
+  }
+`;
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="en" dir="ltr" suppressHydrationWarning>
+    <body>
+      <script dangerouslySetInnerHTML={{ __html: showLaunchSplash }} />
+      <div className="launch-splash" aria-hidden="true" data-theme="dark">
+        <img src="/brand/smaisma-logo.png" alt="" width={182} height={74} />
+      </div>
+      {children}
+    </body>
+  </html>;
+}

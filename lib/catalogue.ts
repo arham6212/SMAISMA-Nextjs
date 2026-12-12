@@ -1,0 +1,121 @@
+import source from "../smaisma-menu.json";
+import { arabicDescriptions } from "./menu-copy";
+import type { MenuDataset, MenuProduct, Translation } from "./menu-schema";
+import { hotV60, icedV60, spanishLatte, type ProductPreparation } from "./preparation-scenes";
+
+export type Language = "en" | "ar";
+export type { CoffeeFlavor, Translation } from "./menu-schema";
+export type { ProductPreparation } from "./preparation-scenes";
+
+export interface Product {
+  id: string;
+  category: string;
+  name: Translation;
+  image?: string;
+  price?: number;
+  profile: Translation;
+  coffee?: NonNullable<MenuProduct["customerConfirmed"]>["coffee"];
+  flavors?: NonNullable<MenuProduct["customerConfirmed"]>["flavors"];
+  preparation?: ProductPreparation;
+  icedPreparation?: ProductPreparation;
+  source: MenuProduct;
+}
+
+export const menuDataset = source as MenuDataset;
+export const brand = { name: menuDataset.brand, rewardTarget: 5 };
+export const translate = (language: Language, text: Translation) => text[language === "ar" ? 1 : 0];
+
+const categoryPresentation: Record<string, { arabic: string; image?: string }> = {
+  "classic-coffee": { arabic: "قهوة كلاسيكية", image: "cat-espresso" },
+  "signature-coffee": { arabic: "قهوة مميزة", image: "cat-signature" },
+  "specialty-coffee": { arabic: "قهوة مختصة" },
+  "traditional-coffee": { arabic: "قهوة تقليدية", image: "cat-arabic-coffee" },
+  matcha: { arabic: "ماتشا", image: "cat-matcha" },
+  mojitos: { arabic: "موهيتو", image: "menu/mojitos" },
+  "iced-tea": { arabic: "شاي مثلج" },
+  milkshakes: { arabic: "ميلك شيك" },
+  "other-drinks": { arabic: "مشروبات أخرى" },
+  water: { arabic: "مياه" },
+  desserts: { arabic: "حلويات", image: "cat-sweets" },
+  "ice-cream": { arabic: "آيس كريم" },
+};
+
+export const categories = menuDataset.categories.map(({ id, name }) => ({
+  id,
+  name: [name, categoryPresentation[id]?.arabic ?? name] as Translation,
+  image: categoryPresentation[id]?.image,
+}));
+
+// Maps semantic keys to artwork already in this project. Unmapped products use a text card.
+const productImages: Record<string, string> = {
+  espresso: "espresso-detail",
+  americano: "menu/americano",
+  "flat-white": "flat-white",
+  cortado: "menu/cortado",
+  "turkish-coffee": "menu/turkish-coffee",
+  cappuccino: "cappuccino",
+  "caffe-latte": "menu/caffe-latte",
+  "filtered-coffee": "preparation/v60/serve",
+  "spanish-latte": "spanish-latte",
+  "spanish-cortado": "menu/spanish-cortado",
+  "pistachio-latte": "menu/pistachio-latte",
+  "lotus-latte": "menu/lotus-latte",
+  "white-mocha": "menu/white-mocha",
+  mocha: "menu/mocha",
+  matcha: "matcha-latte",
+  "arabic-coffee": "arabic-coffee-detail",
+  "hot-chocolate": "menu/hot-chocolate",
+  "boba-coffee": "menu/boba-coffee",
+  "teapot": "menu/teapot",
+  "mineral-water": "menu/mineral-water",
+  "strawberry-mojito": "menu/strawberry-mojito",
+  "blueberry-mojito": "menu/blueberry-mojito",
+  "watermelon-mojito": "menu/watermelon-mojito",
+  "pomegranate-mojito": "menu/pomegranate-mojito",
+  "peach-iced-tea": "menu/peach-iced-tea",
+  "strawberry-iced-tea": "menu/strawberry-iced-tea",
+  "passion-fruit-iced-tea": "menu/passion-fruit-iced-tea",
+  "chocolate-milkshake": "menu/chocolate-milkshake",
+  "strawberry-milkshake": "menu/strawberry-milkshake",
+  "vanilla-milkshake": "menu/vanilla-milkshake",
+  "honey-cake": "menu/honey-cake",
+  "cheesecake": "menu/cheesecake",
+  "mini-pancake": "menu/mini-pancake",
+  "crepe-ice-cream": "menu/crepe-ice-cream",
+  "waffle": "menu/waffle",
+  "belgian-waffle": "menu/belgian-waffle",
+  "vanilla-ice-cream": "menu/vanilla-ice-cream",
+  "vanilla-saffron-ice-cream": "menu/vanilla-saffron-ice-cream",
+};
+
+export const products: Product[] = menuDataset.products.filter((item) => item.listedOnMenu).map((item) => ({
+  id: item.id === "filtered-coffee" ? "v60" : item.id,
+  category: item.category,
+  name: [item.name, item.arabicName],
+  price: item.price ?? undefined,
+  profile: [item.description, arabicDescriptions[item.id] ?? item.description],
+  image: productImages[item.visual.assetKey],
+  coffee: item.customerConfirmed?.coffee,
+  flavors: item.customerConfirmed?.flavors,
+  preparation: item.id === "spanish-latte" ? spanishLatte : item.id === "filtered-coffee" ? hotV60 : undefined,
+  icedPreparation: item.id === "filtered-coffee" && item.customerConfirmed?.temperatures?.includes("iced") ? icedV60 : undefined,
+  source: item,
+}));
+
+export const comparable = products.filter(({ source }) => source.kind === "drink" && source.comparisonEligible && source.available !== false);
+
+export function findProduct(id?: string) {
+  return products.find((item) => item.id === id || item.source.id === id);
+}
+
+const previousCategories: Record<string, string> = {
+  "arabic-coffee": "traditional-coffee",
+  signature: "signature-coffee",
+  espresso: "classic-coffee",
+  filter: "specialty-coffee",
+  sweets: "desserts",
+};
+
+export function resolveCategory(id?: string) {
+  return id && (Object.hasOwn(previousCategories, id) ? previousCategories[id] : id);
+}

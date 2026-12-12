@@ -1,0 +1,5336 @@
+{
+  "schemaVersion": "1.0.0",
+  "brand": "SMAISMA",
+  "currency": "QAR",
+  "datasetStatus": "development-seed-not-approved-for-public-recipe-or-allergen-claims",
+  "menuSources": [
+    "1000243290.jpg",
+    "1000243293.jpg"
+  ],
+  "scope": "All printed products, with ice cream flavours split into two records; menu is extensible and not exhaustive.",
+  "conventions": {
+    "taste": "Editorial 0–5 perceived intensity of each attribute; not laboratory measurements or survey averages. 0 means not perceptible in reference recipe.",
+    "price": "Product price from printed menu, not delivery price. First variant price is a provisional display of base price, not a confirmed variant tariff.",
+    "variants": "Reference serving suggestions, not confirmed hot/iced availability.",
+    "allergens": "Null means unknown; estimatedAllergens is development-only and must not drive allergy-safe recommendations. Empty estimated array does not establish absence or safety.",
+    "caffeine": "Typical recipe only, not verified; never present as medical/dietary guarantee.",
+    "ingredientLayers": "Illustrative bottom-to-top liquid/solid volume shares totalling 100; not measured recipe ratios. Ice/garnish can be rendered separately.",
+    "visual": "assetKey and vesselId are identifiers only. Null file paths mean assets not linked; never generate invented logos.",
+    "null": "Unknown/unverified, not false.",
+    "pairings": "Editorial suggestions, not owner recommendations.",
+    "preparation": "Reference steps for animation only; not the café recipe.",
+    "menuCompleteness": "Other items known from earlier discussions are not in the two supplied photos; add after confirming name and price."
+  },
+  "categories": [
+    {
+      "id": "classic-coffee",
+      "name": "Classic Coffee"
+    },
+    {
+      "id": "signature-coffee",
+      "name": "Signature Coffee"
+    },
+    {
+      "id": "specialty-coffee",
+      "name": "Specialty Coffee"
+    },
+    {
+      "id": "traditional-coffee",
+      "name": "Traditional Coffee"
+    },
+    {
+      "id": "matcha",
+      "name": "Matcha"
+    },
+    {
+      "id": "mojitos",
+      "name": "Mojitos"
+    },
+    {
+      "id": "iced-tea",
+      "name": "Iced Tea"
+    },
+    {
+      "id": "milkshakes",
+      "name": "Milkshakes"
+    },
+    {
+      "id": "other-drinks",
+      "name": "Other Drinks"
+    },
+    {
+      "id": "water",
+      "name": "Water"
+    },
+    {
+      "id": "desserts",
+      "name": "Desserts"
+    },
+    {
+      "id": "ice-cream",
+      "name": "Ice Cream"
+    }
+  ],
+  "sources": {
+    "espresso": "https://about.starbucks.com/stories/2025/espresso-explained/",
+    "flat-white": "https://athome.starbucks.com/recipe/flat-white",
+    "coffee-recipes": "https://www.kickercoffee.com/recipes",
+    "spanish": "https://thecoffeetwins.com/spanish-latte-recipe/",
+    "pistachio": "https://athome.starbucks.com/recipe/pistachio-latte",
+    "lotus": "https://www.lotusbiscoff.com/en-us/foodprofessionals/recipes/biscoff-latte",
+    "white-mocha": "https://athome.starbucks.com/recipe/white-chocolate-mocha",
+    "hot-chocolate": "https://www.starbucks.com/menu/product/471/hot/nutrition",
+    "filter": "https://counterculturecoffee.com/pages/brewing-guides",
+    "turkish": "https://www.cuisinart.ca/en/recipes/beverages/turkish-coffee-recipe.html",
+    "arabic": "https://visitqatar.com/intl-en/about-qatar/traditions/art-of-making-arabic-coffee",
+    "matcha": "https://matcha.com/pages/how-to-make-a-matcha-latte",
+    "boba": "https://www.crema.fi/en/recipe/boba-ice-coffee",
+    "mojito": "https://monin.in/products/virgin-mojito",
+    "fruit": "https://monin1912.com/en-apac/pages/le-fruit-de-monin",
+    "iced-tea": "https://ummasrecipe.com/blog/fruit-iced-tea-for-cafes-four-builds-from-one-brewed-batch",
+    "peach-tea": "https://horeca360.ae/chefs-corner/artisan-tea-peach-iced-tea",
+    "milkshake": "https://www.bbcgoodfood.com/howto/guide/best-milkshakes",
+    "vanilla-shake": "https://www.bbcgoodfood.com/recipes/vanilla-milkshake",
+    "strawberry-shake": "https://www.bbcgoodfood.com/recipes/4617/strawberry-ice-cream-shake",
+    "honey-cake": "https://www.thekitchn.com/honey-cake-recipe-23213946",
+    "cheesecake": "https://www.kingarthurbaking.com/recipes/easy-cheesecake-recipe",
+    "pancakes": "https://www.kingarthurbaking.com/recipes/buttermilk-pancakes-recipe",
+    "crepe": "https://www.kingarthurbaking.com/recipes/buttermilk-pancake-crepes-recipe",
+    "waffle": "https://www.kingarthurbaking.com/recipes/belgian-style-yeast-waffles-recipe",
+    "saffron": "https://panmacmillan.co.in/blogs/lifestyle-wellbeing/how-to-make-persian-saffron-ice-cream",
+    "allergens": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies"
+  },
+  "products": [
+    {
+      "id": "espresso",
+      "name": "Espresso",
+      "arabicName": "اسبريسو",
+      "menuLabel": "Espresso",
+      "kind": "drink",
+      "category": "classic-coffee",
+      "price": 10,
+      "currency": "QAR",
+      "description": "Short, concentrated coffee with a bold roasted flavour.",
+      "ingredients": [
+        "espresso"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 0,
+        "bitterness": 5,
+        "creaminess": 0,
+        "intensity": 5,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "bitter",
+        "bold",
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "espresso-hot",
+          "temperature": "hot",
+          "price": 10,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 30,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "espresso-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 100,
+              "color": "#6B3822"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Extract espresso into a small cup."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "espresso",
+        "vesselId": "espresso-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 1,
+        "coffeeIntensity": 5,
+        "brewingMethod": "espresso machine"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Extract espresso into a small cup."
+        }
+      ],
+      "pairings": [
+        "honey-cake",
+        "cheesecake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "espresso"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "americano",
+      "name": "Americano",
+      "arabicName": "أمريكانو",
+      "menuLabel": "Americano",
+      "kind": "drink",
+      "category": "classic-coffee",
+      "price": 12,
+      "currency": "QAR",
+      "description": "Black coffee with a lighter body than espresso.",
+      "ingredients": [
+        "espresso",
+        "water"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 0,
+        "bitterness": 3,
+        "creaminess": 0,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "americano-hot",
+          "temperature": "hot",
+          "price": 12,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 240,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "hot-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "water",
+              "relativeVolume": 85,
+              "color": "#B9D6DE"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add water."
+            },
+            {
+              "order": 2,
+              "action": "Extract espresso and combine."
+            }
+          ]
+        },
+        {
+          "id": "americano-iced",
+          "temperature": "iced",
+          "price": null,
+          "priceStatus": "unknown",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "water",
+              "relativeVolume": 85,
+              "color": "#B9D6DE"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add ice and cold water."
+            },
+            {
+              "order": 2,
+              "action": "Extract espresso and pour over water."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "americano",
+        "vesselId": "hot-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 3,
+        "brewingMethod": "espresso machine"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Add water."
+        },
+        {
+          "order": 2,
+          "action": "Extract espresso and combine."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "espresso"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "flat-white",
+      "name": "Flat White",
+      "arabicName": "فلات وايت",
+      "menuLabel": "Flat White",
+      "kind": "drink",
+      "category": "classic-coffee",
+      "price": 15,
+      "currency": "QAR",
+      "description": "Silky milk coffee with a noticeable espresso character.",
+      "ingredients": [
+        "espresso",
+        "milk",
+        "milk foam"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 1,
+        "bitterness": 3,
+        "creaminess": 4,
+        "intensity": 4,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "creamy",
+        "bold",
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "flat-white-hot",
+          "temperature": "hot",
+          "price": 15,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 180,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "ceramic-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 25,
+              "color": "#6B3822"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 70,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "milk foam",
+              "relativeVolume": 5,
+              "color": "#F9EEDD"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Extract espresso."
+            },
+            {
+              "order": 2,
+              "action": "Steam milk into fine microfoam."
+            },
+            {
+              "order": 3,
+              "action": "Pour milk and foam."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "flat-white",
+        "vesselId": "ceramic-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 4,
+        "brewingMethod": "espresso machine",
+        "foam": "thin microfoam"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Extract espresso."
+        },
+        {
+          "order": 2,
+          "action": "Steam milk into fine microfoam."
+        },
+        {
+          "order": 3,
+          "action": "Pour milk and foam."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "espresso",
+          "flat-white"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "cortado",
+      "name": "Cortado",
+      "arabicName": "كورتادو",
+      "menuLabel": "Cortado",
+      "kind": "drink",
+      "category": "classic-coffee",
+      "price": 13,
+      "currency": "QAR",
+      "description": "Small espresso drink softened by a similar amount of milk.",
+      "ingredients": [
+        "espresso",
+        "milk"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 1,
+        "bitterness": 3,
+        "creaminess": 3,
+        "intensity": 4,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "bold",
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "cortado-hot",
+          "temperature": "hot",
+          "price": 13,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 100,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "cortado-glass",
+          "ingredientLayers": [
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 50,
+              "color": "#6B3822"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 50,
+              "color": "#F1E7D5"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Extract espresso."
+            },
+            {
+              "order": 2,
+              "action": "Steam milk gently."
+            },
+            {
+              "order": 3,
+              "action": "Combine with espresso."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "cortado",
+        "vesselId": "cortado-glass",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 4,
+        "brewingMethod": "espresso machine",
+        "foam": "minimal"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Extract espresso."
+        },
+        {
+          "order": 2,
+          "action": "Steam milk gently."
+        },
+        {
+          "order": 3,
+          "action": "Combine with espresso."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "espresso",
+          "coffee-recipes"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "turkish-coffee",
+      "name": "Turkish Coffee",
+      "arabicName": "قهوة تركية",
+      "menuLabel": "Turkish Coffee",
+      "kind": "drink",
+      "category": "traditional-coffee",
+      "price": 12,
+      "currency": "QAR",
+      "description": "Rich unfiltered coffee brewed in a small pot.",
+      "ingredients": [
+        "finely ground coffee",
+        "water"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 0,
+        "bitterness": 4,
+        "creaminess": 0,
+        "intensity": 5,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "bitter",
+        "bold",
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "turkish-coffee-hot",
+          "temperature": "hot",
+          "price": 12,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 70,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "turkish-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "Turkish coffee",
+              "relativeVolume": 100,
+              "color": "#633921"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Combine fine coffee and water in a cezve."
+            },
+            {
+              "order": 2,
+              "action": "Heat gently until foam rises."
+            },
+            {
+              "order": 3,
+              "action": "Pour into a small cup."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "turkish-coffee",
+        "vesselId": "turkish-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": null,
+        "coffeeIntensity": 5,
+        "brewingMethod": "cezve",
+        "sugarOption": "optional; confirm"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Combine fine coffee and water in a cezve."
+        },
+        {
+          "order": 2,
+          "action": "Heat gently until foam rises."
+        },
+        {
+          "order": 3,
+          "action": "Pour into a small cup."
+        }
+      ],
+      "pairings": [
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "turkish"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "cappuccino",
+      "name": "Cappuccino",
+      "arabicName": "كابتشينو",
+      "menuLabel": "Cappuccino",
+      "kind": "drink",
+      "category": "classic-coffee",
+      "price": 15,
+      "currency": "QAR",
+      "description": "Espresso with steamed milk and a generous foam cap.",
+      "ingredients": [
+        "espresso",
+        "milk",
+        "milk foam"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 1,
+        "bitterness": 3,
+        "creaminess": 3,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "cappuccino-hot",
+          "temperature": "hot",
+          "price": 15,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 180,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "ceramic-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 25,
+              "color": "#6B3822"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 45,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "milk foam",
+              "relativeVolume": 30,
+              "color": "#F9EEDD"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Extract espresso."
+            },
+            {
+              "order": 2,
+              "action": "Steam milk."
+            },
+            {
+              "order": 3,
+              "action": "Pour milk and foam."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "cappuccino",
+        "vesselId": "ceramic-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 3,
+        "brewingMethod": "espresso machine",
+        "foam": "thick"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Extract espresso."
+        },
+        {
+          "order": 2,
+          "action": "Steam milk."
+        },
+        {
+          "order": 3,
+          "action": "Pour milk and foam."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "espresso",
+          "coffee-recipes"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "caffe-latte",
+      "name": "Caffè Latte",
+      "arabicName": "كافي لاتيه",
+      "menuLabel": "Caffè Latte",
+      "kind": "drink",
+      "category": "classic-coffee",
+      "price": 15,
+      "currency": "QAR",
+      "description": "A mellow coffee with a large milk component.",
+      "ingredients": [
+        "espresso",
+        "milk",
+        "milk foam"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 1,
+        "bitterness": 2,
+        "creaminess": 5,
+        "intensity": 2,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "creamy",
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "caffe-latte-hot",
+          "temperature": "hot",
+          "price": 15,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 250,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "hot-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "milk foam",
+              "relativeVolume": 10,
+              "color": "#F9EEDD"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Extract espresso."
+            },
+            {
+              "order": 2,
+              "action": "Steam milk."
+            },
+            {
+              "order": 3,
+              "action": "Pour milk and foam."
+            }
+          ]
+        },
+        {
+          "id": "caffe-latte-iced",
+          "temperature": "iced",
+          "price": null,
+          "priceStatus": "unknown",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 17,
+              "color": "#6B3822"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 83,
+              "color": "#F1E7D5"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Extract espresso and mix with sauce if applicable."
+            },
+            {
+              "order": 2,
+              "action": "Add ice and chilled milk to glass."
+            },
+            {
+              "order": 3,
+              "action": "Pour espresso mixture and stir."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "caffe-latte",
+        "vesselId": "hot-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 2,
+        "brewingMethod": "espresso machine",
+        "foam": "light"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Extract espresso."
+        },
+        {
+          "order": 2,
+          "action": "Steam milk."
+        },
+        {
+          "order": 3,
+          "action": "Pour milk and foam."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "espresso",
+          "coffee-recipes"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "filtered-coffee",
+      "name": "Filtered Coffee",
+      "arabicName": "قهوة مفلترة",
+      "menuLabel": "Filtered Coffee",
+      "kind": "drink",
+      "category": "specialty-coffee",
+      "price": 20,
+      "currency": "QAR",
+      "description": "Clean brewed coffee with flavour dependent on the beans.",
+      "ingredients": [
+        "ground coffee",
+        "water"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 0,
+        "bitterness": 3,
+        "creaminess": 0,
+        "intensity": 3,
+        "fruitiness": 1,
+        "tartness": 2
+      },
+      "tags": [
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "filtered-coffee-hot",
+          "temperature": "hot",
+          "price": 20,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 250,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "filter-coffee-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "brewed coffee",
+              "relativeVolume": 100,
+              "color": "#79502C"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Rinse a paper filter."
+            },
+            {
+              "order": 2,
+              "action": "Add ground coffee."
+            },
+            {
+              "order": 3,
+              "action": "Bloom with water and brew."
+            },
+            {
+              "order": 4,
+              "action": "Serve filtered coffee."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "filtered-coffee",
+        "vesselId": "filter-coffee-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": null,
+        "coffeeIntensity": 3,
+        "brewingMethod": "paper filter (assumed pour-over)",
+        "coffeeWaterRatio": "1:16 typical",
+        "beanOrigin": null,
+        "roastLevel": null,
+        "tastingNotes": null
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Rinse a paper filter."
+        },
+        {
+          "order": 2,
+          "action": "Add ground coffee."
+        },
+        {
+          "order": 3,
+          "action": "Bloom with water and brew."
+        },
+        {
+          "order": 4,
+          "action": "Serve filtered coffee."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "filter"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      },
+      "customerConfirmed": {
+        "source": "Project conversation: customer confirmed hot and iced service and the four flavor options.",
+        "temperatures": [
+          "hot",
+          "iced"
+        ],
+        "flavors": [
+          {
+            "id": "strawberry",
+            "name": [
+              "Strawberry",
+              "فراولة"
+            ],
+            "color": "#c85a68"
+          },
+          {
+            "id": "watermelon",
+            "name": [
+              "Watermelon",
+              "بطيخ"
+            ],
+            "color": "#719a70"
+          },
+          {
+            "id": "kitkat",
+            "name": [
+              "KitKat",
+              "كيت كات"
+            ],
+            "color": "#a46a4c"
+          },
+          {
+            "id": "grape",
+            "name": [
+              "Grape",
+              "عنب"
+            ],
+            "color": "#9a77af"
+          }
+        ],
+        "coffee": {
+          "ingredient": [
+            "Specialty coffee beans sourced by SMAISMA",
+            "حبوب قهوة مختصة تختارها سميسمة"
+          ],
+          "description": [
+            "Ask the barista about today’s beans and tasting notes.",
+            "اسأل الباريستا عن حبوب اليوم وإيحاءات النكهة."
+          ]
+        }
+      }
+    },
+    {
+      "id": "spanish-latte",
+      "name": "Spanish Latte",
+      "arabicName": "لاتيه إسباني",
+      "menuLabel": "Spanish Latte",
+      "kind": "drink",
+      "category": "signature-coffee",
+      "price": 17,
+      "currency": "QAR",
+      "description": "Creamy espresso and milk with a pronounced sweet finish.",
+      "ingredients": [
+        "espresso",
+        "milk",
+        "sweetened condensed milk"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 5,
+        "bitterness": 1,
+        "creaminess": 5,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "spanish-latte-iced",
+          "temperature": "iced",
+          "price": 17,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "sweetened condensed milk",
+              "relativeVolume": 10,
+              "color": "#D9BD8D"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add condensed milk."
+            },
+            {
+              "order": 2,
+              "action": "Add ice and cold milk."
+            },
+            {
+              "order": 3,
+              "action": "Pour espresso."
+            },
+            {
+              "order": 4,
+              "action": "Stir if desired."
+            }
+          ]
+        },
+        {
+          "id": "spanish-latte-hot",
+          "temperature": "hot",
+          "price": null,
+          "priceStatus": "unknown",
+          "volumeMl": 250,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "hot-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "sweetened condensed milk",
+              "relativeVolume": 10,
+              "color": "#D9BD8D"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add condensed milk."
+            },
+            {
+              "order": 2,
+              "action": "Extract espresso."
+            },
+            {
+              "order": 3,
+              "action": "Steam milk."
+            },
+            {
+              "order": 4,
+              "action": "Combine and serve."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "spanish-latte",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 3,
+        "brewingMethod": "espresso machine",
+        "foam": "low"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Add condensed milk."
+        },
+        {
+          "order": 2,
+          "action": "Add ice and cold milk."
+        },
+        {
+          "order": 3,
+          "action": "Pour espresso."
+        },
+        {
+          "order": 4,
+          "action": "Stir if desired."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "spanish",
+          "coffee-recipes"
+        ],
+        "notes": "Hot variant is a generic possibility. For hot service omit ice and use steamed milk; confirm availability and price.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      },
+      "customerConfirmed": {
+        "source": "Project conversation: customer confirmed SMAISMA sources its coffee.",
+        "coffee": {
+          "ingredient": [
+            "SMAISMA-sourced coffee",
+            "حبوب قهوة تختارها سميسمة"
+          ],
+          "description": [
+            "Ask the barista about the espresso beans used in this cup.",
+            "اسأل الباريستا عن حبوب الإسبريسو المستخدمة في هذا الكوب."
+          ]
+        }
+      }
+    },
+    {
+      "id": "spanish-cortado",
+      "name": "Spanish Cortado",
+      "arabicName": "كورتادو إسباني",
+      "menuLabel": "Spanish Cortado",
+      "kind": "drink",
+      "category": "signature-coffee",
+      "price": 13,
+      "currency": "QAR",
+      "description": "A short, sweetened milk coffee with stronger coffee character.",
+      "ingredients": [
+        "espresso",
+        "milk",
+        "sweetened condensed milk"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 2,
+        "creaminess": 4,
+        "intensity": 4,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "sweet",
+        "creamy",
+        "bold"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "spanish-cortado-hot",
+          "temperature": "hot",
+          "price": 13,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 110,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "cortado-glass",
+          "ingredientLayers": [
+            {
+              "ingredient": "sweetened condensed milk",
+              "relativeVolume": 15,
+              "color": "#D9BD8D"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 40,
+              "color": "#6B3822"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 45,
+              "color": "#F1E7D5"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add condensed milk."
+            },
+            {
+              "order": 2,
+              "action": "Extract espresso."
+            },
+            {
+              "order": 3,
+              "action": "Steam milk and combine."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "spanish-cortado",
+        "vesselId": "cortado-glass",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 4,
+        "brewingMethod": "espresso machine"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Add condensed milk."
+        },
+        {
+          "order": 2,
+          "action": "Extract espresso."
+        },
+        {
+          "order": 3,
+          "action": "Steam milk and combine."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "spanish",
+          "coffee-recipes"
+        ],
+        "notes": "Adaptation of cortado and Spanish latte recipes; no universal Spanish Cortado formula.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "pistachio-latte",
+      "name": "Pistachio Latte",
+      "arabicName": "بيستاشو لاتيه",
+      "menuLabel": "Pistachio Latte",
+      "kind": "drink",
+      "category": "signature-coffee",
+      "price": 20,
+      "currency": "QAR",
+      "description": "Milk coffee with a sweet nutty pistachio flavour.",
+      "ingredients": [
+        "espresso",
+        "milk",
+        "pistachio sauce"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk",
+        "tree nuts (pistachio)"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 1,
+        "creaminess": 5,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "nutty",
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "pistachio-latte-iced",
+          "temperature": "iced",
+          "price": 20,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "pistachio sauce",
+              "relativeVolume": 10,
+              "color": "#A2A970"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add pistachio sauce."
+            },
+            {
+              "order": 2,
+              "action": "Add cold milk and ice."
+            },
+            {
+              "order": 3,
+              "action": "Pour espresso and mix."
+            }
+          ]
+        },
+        {
+          "id": "pistachio-latte-hot",
+          "temperature": "hot",
+          "price": null,
+          "priceStatus": "unknown",
+          "volumeMl": 250,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "hot-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "pistachio sauce",
+              "relativeVolume": 10,
+              "color": "#A2A970"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add pistachio sauce."
+            },
+            {
+              "order": 2,
+              "action": "Extract espresso."
+            },
+            {
+              "order": 3,
+              "action": "Steam milk."
+            },
+            {
+              "order": 4,
+              "action": "Combine and serve."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "pistachio-latte",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 3,
+        "brewingMethod": "espresso machine"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Add pistachio sauce."
+        },
+        {
+          "order": 2,
+          "action": "Add cold milk and ice."
+        },
+        {
+          "order": 3,
+          "action": "Pour espresso and mix."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "pistachio"
+        ],
+        "notes": "Confirm pistachio sauce supplier, real nut content, other allergens and hot variant.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "lotus-latte",
+      "name": "Lotus Latte",
+      "arabicName": "لوتس لاتيه",
+      "menuLabel": "Lotus Latte",
+      "kind": "drink",
+      "category": "signature-coffee",
+      "price": 20,
+      "currency": "QAR",
+      "description": "Creamy coffee with caramelised biscuit flavour.",
+      "ingredients": [
+        "espresso",
+        "milk",
+        "Biscoff spread"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk",
+        "wheat",
+        "soy (possible)"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 5,
+        "bitterness": 1,
+        "creaminess": 5,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "caramel",
+        "biscuit",
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "lotus-latte-iced",
+          "temperature": "iced",
+          "price": 20,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "Biscoff spread",
+              "relativeVolume": 10,
+              "color": "#B97A48"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add biscuit spread."
+            },
+            {
+              "order": 2,
+              "action": "Combine with espresso."
+            },
+            {
+              "order": 3,
+              "action": "Add milk and ice."
+            },
+            {
+              "order": 4,
+              "action": "Mix until smooth."
+            }
+          ]
+        },
+        {
+          "id": "lotus-latte-hot",
+          "temperature": "hot",
+          "price": null,
+          "priceStatus": "unknown",
+          "volumeMl": 250,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "hot-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "Biscoff spread",
+              "relativeVolume": 10,
+              "color": "#B97A48"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add biscuit spread."
+            },
+            {
+              "order": 2,
+              "action": "Extract espresso."
+            },
+            {
+              "order": 3,
+              "action": "Steam milk."
+            },
+            {
+              "order": 4,
+              "action": "Combine and serve."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "lotus-latte",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 3,
+        "brewingMethod": "espresso machine"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Add biscuit spread."
+        },
+        {
+          "order": 2,
+          "action": "Combine with espresso."
+        },
+        {
+          "order": 3,
+          "action": "Add milk and ice."
+        },
+        {
+          "order": 4,
+          "action": "Mix until smooth."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "lotus"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "white-mocha",
+      "name": "White Mocha",
+      "arabicName": "وايت موكا",
+      "menuLabel": "White Mocha",
+      "kind": "drink",
+      "category": "signature-coffee",
+      "price": 18,
+      "currency": "QAR",
+      "description": "Sweet milk coffee with white chocolate flavour.",
+      "ingredients": [
+        "espresso",
+        "milk",
+        "white chocolate sauce"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk",
+        "soy (possible)"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 5,
+        "bitterness": 1,
+        "creaminess": 5,
+        "intensity": 2,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "chocolatey",
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "white-mocha-hot",
+          "temperature": "hot",
+          "price": 18,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 250,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "hot-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "white chocolate sauce",
+              "relativeVolume": 10,
+              "color": "#E5D5B0"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Mix espresso and white chocolate sauce."
+            },
+            {
+              "order": 2,
+              "action": "Steam milk."
+            },
+            {
+              "order": 3,
+              "action": "Combine."
+            }
+          ]
+        },
+        {
+          "id": "white-mocha-iced",
+          "temperature": "iced",
+          "price": null,
+          "priceStatus": "unknown",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "white chocolate sauce",
+              "relativeVolume": 10,
+              "color": "#E5D5B0"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Extract espresso and mix with sauce if applicable."
+            },
+            {
+              "order": 2,
+              "action": "Add ice and chilled milk to glass."
+            },
+            {
+              "order": 3,
+              "action": "Pour espresso mixture and stir."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "white-mocha",
+        "vesselId": "hot-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 2,
+        "brewingMethod": "espresso machine"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Mix espresso and white chocolate sauce."
+        },
+        {
+          "order": 2,
+          "action": "Steam milk."
+        },
+        {
+          "order": 3,
+          "action": "Combine."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "white-mocha"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "mocha",
+      "name": "Mocha",
+      "arabicName": "موكا",
+      "menuLabel": "Mocha",
+      "kind": "drink",
+      "category": "signature-coffee",
+      "price": 18,
+      "currency": "QAR",
+      "description": "Milk coffee combining chocolate richness with espresso.",
+      "ingredients": [
+        "espresso",
+        "milk",
+        "chocolate sauce"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk",
+        "soy (possible)"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 2,
+        "creaminess": 4,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "chocolatey",
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "mocha-hot",
+          "temperature": "hot",
+          "price": 18,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 250,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "hot-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "chocolate sauce",
+              "relativeVolume": 10,
+              "color": "#69402B"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Mix chocolate sauce and espresso."
+            },
+            {
+              "order": 2,
+              "action": "Steam milk."
+            },
+            {
+              "order": 3,
+              "action": "Combine."
+            }
+          ]
+        },
+        {
+          "id": "mocha-iced",
+          "temperature": "iced",
+          "price": null,
+          "priceStatus": "unknown",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "chocolate sauce",
+              "relativeVolume": 10,
+              "color": "#69402B"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 15,
+              "color": "#6B3822"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Extract espresso and mix with sauce if applicable."
+            },
+            {
+              "order": 2,
+              "action": "Add ice and chilled milk to glass."
+            },
+            {
+              "order": 3,
+              "action": "Pour espresso mixture and stir."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "mocha",
+        "vesselId": "hot-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 3,
+        "brewingMethod": "espresso machine"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Mix chocolate sauce and espresso."
+        },
+        {
+          "order": 2,
+          "action": "Steam milk."
+        },
+        {
+          "order": 3,
+          "action": "Combine."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "coffee-recipes"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "hot-chocolate",
+      "name": "Hot Chocolate",
+      "arabicName": "هوت تشوكلت",
+      "menuLabel": "Hot Chocolate",
+      "kind": "drink",
+      "category": "other-drinks",
+      "price": 13,
+      "currency": "QAR",
+      "description": "Warm, creamy cocoa drink without added espresso.",
+      "ingredients": [
+        "milk",
+        "cocoa",
+        "sugar"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk",
+        "soy (possible)"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 1,
+        "creaminess": 5,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "chocolatey",
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "hot-chocolate-hot",
+          "temperature": "hot",
+          "price": 13,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 250,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "hot-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "cocoa mixture",
+              "relativeVolume": 100,
+              "color": "#986443"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Mix cocoa and sugar."
+            },
+            {
+              "order": 2,
+              "action": "Heat milk."
+            },
+            {
+              "order": 3,
+              "action": "Combine and whisk."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "hot-chocolate",
+        "vesselId": "hot-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "chocolateIntensity": 4,
+        "caffeineNote": "Cocoa naturally contains variable small amounts of caffeine."
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Mix cocoa and sugar."
+        },
+        {
+          "order": 2,
+          "action": "Heat milk."
+        },
+        {
+          "order": 3,
+          "action": "Combine and whisk."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "hot-chocolate"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "matcha",
+      "name": "Matcha",
+      "arabicName": "ماتشا",
+      "menuLabel": "Matcha",
+      "kind": "drink",
+      "category": "matcha",
+      "price": 18,
+      "currency": "QAR",
+      "description": "Earthy green tea with a creamy milk base in this reference recipe.",
+      "ingredients": [
+        "matcha powder",
+        "water",
+        "milk"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 2,
+        "bitterness": 2,
+        "creaminess": 4,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "earthy",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "matcha-iced",
+          "temperature": "iced",
+          "price": 18,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "matcha",
+              "relativeVolume": 25,
+              "color": "#718D42"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Whisk matcha with water."
+            },
+            {
+              "order": 2,
+              "action": "Add ice and milk."
+            },
+            {
+              "order": 3,
+              "action": "Pour matcha over milk."
+            }
+          ]
+        },
+        {
+          "id": "matcha-hot",
+          "temperature": "hot",
+          "price": null,
+          "priceStatus": "unknown",
+          "volumeMl": 250,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "hot-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "milk",
+              "relativeVolume": 75,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "matcha",
+              "relativeVolume": 25,
+              "color": "#718D42"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Whisk matcha with warm water."
+            },
+            {
+              "order": 2,
+              "action": "Steam milk."
+            },
+            {
+              "order": 3,
+              "action": "Combine matcha and milk."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "matcha",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "matchaIntensity": 3,
+        "earthiness": 4
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Whisk matcha with water."
+        },
+        {
+          "order": 2,
+          "action": "Add ice and milk."
+        },
+        {
+          "order": 3,
+          "action": "Pour matcha over milk."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "matcha"
+        ],
+        "notes": "Menu says Matcha, not Matcha Latte. Milk-based version is a working assumption supported by menu image; confirm recipe and variants.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "boba-coffee",
+      "name": "Boba Coffee",
+      "arabicName": "قهوة بوبا",
+      "menuLabel": "Boba Coffee",
+      "kind": "drink",
+      "category": "other-drinks",
+      "price": 17,
+      "currency": "QAR",
+      "description": "Chilled milk coffee with chewy tapioca pearls.",
+      "ingredients": [
+        "espresso",
+        "milk",
+        "tapioca pearls",
+        "sugar syrup"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 1,
+        "creaminess": 4,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "chewy",
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "boba-coffee-iced",
+          "temperature": "iced",
+          "price": 17,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "boba-glass",
+          "ingredientLayers": [
+            {
+              "ingredient": "tapioca pearls",
+              "relativeVolume": 15,
+              "color": "#38231D"
+            },
+            {
+              "ingredient": "milk",
+              "relativeVolume": 65,
+              "color": "#F1E7D5"
+            },
+            {
+              "ingredient": "espresso",
+              "relativeVolume": 20,
+              "color": "#6B3822"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Prepare pearls."
+            },
+            {
+              "order": 2,
+              "action": "Place pearls and syrup in cup."
+            },
+            {
+              "order": 3,
+              "action": "Add ice and milk."
+            },
+            {
+              "order": 4,
+              "action": "Pour coffee."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "boba-coffee",
+        "vesselId": "boba-glass",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": 2,
+        "coffeeIntensity": 3,
+        "brewingMethod": "espresso machine",
+        "texture": "chewy pearls"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Prepare pearls."
+        },
+        {
+          "order": 2,
+          "action": "Place pearls and syrup in cup."
+        },
+        {
+          "order": 3,
+          "action": "Add ice and milk."
+        },
+        {
+          "order": 4,
+          "action": "Pour coffee."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "boba"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "arabic-coffee",
+      "name": "Dallah Arabic Coffee (2 persons)",
+      "arabicName": "دلة قهوة عربية ٢ أشخاص",
+      "menuLabel": "Dallah Arabic coffee 2 persons",
+      "kind": "drink",
+      "category": "traditional-coffee",
+      "price": 20,
+      "currency": "QAR",
+      "description": "Traditional spiced Gulf coffee served for sharing.",
+      "ingredients": [
+        "ground coffee",
+        "water",
+        "cardamom"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 0,
+        "bitterness": 2,
+        "creaminess": 0,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "traditional",
+        "spiced",
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 2,
+      "variants": [
+        {
+          "id": "arabic-coffee-hot",
+          "temperature": "hot",
+          "price": 20,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 300,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "dallah",
+          "ingredientLayers": [
+            {
+              "ingredient": "Arabic coffee",
+              "relativeVolume": 100,
+              "color": "#B48A45"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Simmer ground coffee in water."
+            },
+            {
+              "order": 2,
+              "action": "Add cardamom."
+            },
+            {
+              "order": 3,
+              "action": "Strain into a dallah."
+            },
+            {
+              "order": 4,
+              "action": "Serve in finjan cups."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "arabic-coffee",
+        "vesselId": "dallah",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "espressoShots": null,
+        "coffeeIntensity": 3,
+        "brewingMethod": "simmered Gulf coffee",
+        "spices": [
+          "cardamom"
+        ],
+        "volumeBasis": "whole pot"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Simmer ground coffee in water."
+        },
+        {
+          "order": 2,
+          "action": "Add cardamom."
+        },
+        {
+          "order": 3,
+          "action": "Strain into a dallah."
+        },
+        {
+          "order": 4,
+          "action": "Serve in finjan cups."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "arabic"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "teapot",
+      "name": "Tea Pot (2 persons)",
+      "arabicName": "إبريق شاي ٢ أشخاص",
+      "menuLabel": "Tea pot for 2 persons",
+      "kind": "drink",
+      "category": "other-drinks",
+      "price": 14,
+      "currency": "QAR",
+      "description": "A pot of brewed tea for two; black tea assumed.",
+      "ingredients": [
+        "black tea",
+        "water"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 0,
+        "bitterness": 3,
+        "creaminess": 0,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 2,
+      "variants": [
+        {
+          "id": "teapot-hot",
+          "temperature": "hot",
+          "price": 14,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 400,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "teapot",
+          "ingredientLayers": [
+            {
+              "ingredient": "brewed tea",
+              "relativeVolume": 100,
+              "color": "#AA6B32"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Heat water."
+            },
+            {
+              "order": 2,
+              "action": "Steep tea."
+            },
+            {
+              "order": 3,
+              "action": "Serve in a pot."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "teapot",
+        "vesselId": "teapot",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "teaBase": "black tea (assumed)",
+        "teaIntensity": 3,
+        "volumeBasis": "whole pot"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Heat water."
+        },
+        {
+          "order": 2,
+          "action": "Steep tea."
+        },
+        {
+          "order": 3,
+          "action": "Serve in a pot."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "peach-tea"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "mineral-water",
+      "name": "Mineral Water",
+      "arabicName": "مياه معدنية",
+      "menuLabel": "Mineral Water",
+      "kind": "drink",
+      "category": "water",
+      "price": 2,
+      "currency": "QAR",
+      "description": "Plain bottled mineral water.",
+      "ingredients": [
+        "mineral water"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "no",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 0,
+        "bitterness": 0,
+        "creaminess": 0,
+        "intensity": 0,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "less-sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "mineral-water-chilled",
+          "temperature": "chilled",
+          "price": 2,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 500,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "water-bottle",
+          "ingredientLayers": [
+            {
+              "ingredient": "water",
+              "relativeVolume": 100,
+              "color": "#B9D6DE"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Serve sealed bottle. "
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "mineral-water",
+        "vesselId": "water-bottle",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {},
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Serve sealed bottle. "
+        }
+      ],
+      "pairings": [],
+      "options": [],
+      "comparisonEligible": false,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [],
+        "notes": "Bottle volume and temperature are placeholders; confirm actual bottle size.",
+        "menuSource": "1000243290.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "strawberry-mojito",
+      "name": "Strawberry Mojito",
+      "arabicName": "موهيتو فراولة",
+      "menuLabel": "Strawberry",
+      "kind": "drink",
+      "category": "mojitos",
+      "price": 15,
+      "currency": "QAR",
+      "description": "Cold, sparkling strawberry-flavoured refresher with citrus and mint in a typical virgin recipe.",
+      "ingredients": [
+        "strawberry flavour (fruit or syrup)",
+        "lime juice",
+        "mint",
+        "sparkling water",
+        "ice"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "no",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 0,
+        "intensity": 3,
+        "fruitiness": 5,
+        "tartness": 3
+      },
+      "tags": [
+        "sparkling",
+        "sweet",
+        "fruity",
+        "refreshing"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "strawberry-mojito-iced",
+          "temperature": "iced",
+          "price": 15,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "strawberry flavour",
+              "relativeVolume": 15,
+              "color": "#DA5265"
+            },
+            {
+              "ingredient": "lime juice",
+              "relativeVolume": 5,
+              "color": "#B5CF74"
+            },
+            {
+              "ingredient": "sparkling water",
+              "relativeVolume": 80,
+              "color": "#E2F1F0"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add fruit flavour, lime and mint."
+            },
+            {
+              "order": 2,
+              "action": "Add ice."
+            },
+            {
+              "order": 3,
+              "action": "Top with sparkling water."
+            },
+            {
+              "order": 4,
+              "action": "Stir and garnish."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "strawberry-mojito",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "carbonation": 4,
+        "fruitFlavour": "strawberry",
+        "mintFreshness": 4,
+        "garnish": "strawberry",
+        "recipeStyle": "non-alcoholic reference"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Add fruit flavour, lime and mint."
+        },
+        {
+          "order": 2,
+          "action": "Add ice."
+        },
+        {
+          "order": 3,
+          "action": "Top with sparkling water."
+        },
+        {
+          "order": 4,
+          "action": "Stir and garnish."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "mojito",
+          "fruit"
+        ],
+        "notes": "Flavour is printed; syrup vs fresh fruit, soda, mint, caffeine and garnish are unverified. Blue colour where pictured is visual only, not proof of ingredient.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "blueberry-mojito",
+      "name": "Blueberry Mojito",
+      "arabicName": "موهيتو توت أزرق",
+      "menuLabel": "Blueberry",
+      "kind": "drink",
+      "category": "mojitos",
+      "price": 15,
+      "currency": "QAR",
+      "description": "Cold, sparkling blueberry-flavoured refresher with citrus and mint in a typical virgin recipe.",
+      "ingredients": [
+        "blueberry flavour (fruit or syrup)",
+        "lime juice",
+        "mint",
+        "sparkling water",
+        "ice"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "no",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 0,
+        "intensity": 3,
+        "fruitiness": 4,
+        "tartness": 3
+      },
+      "tags": [
+        "sparkling",
+        "sweet",
+        "fruity",
+        "refreshing"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "blueberry-mojito-iced",
+          "temperature": "iced",
+          "price": 15,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "blueberry flavour",
+              "relativeVolume": 15,
+              "color": "#4D67BA"
+            },
+            {
+              "ingredient": "lime juice",
+              "relativeVolume": 5,
+              "color": "#B5CF74"
+            },
+            {
+              "ingredient": "sparkling water",
+              "relativeVolume": 80,
+              "color": "#E2F1F0"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add fruit flavour, lime and mint."
+            },
+            {
+              "order": 2,
+              "action": "Add ice."
+            },
+            {
+              "order": 3,
+              "action": "Top with sparkling water."
+            },
+            {
+              "order": 4,
+              "action": "Stir and garnish."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "blueberry-mojito",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "carbonation": 4,
+        "fruitFlavour": "blueberry",
+        "mintFreshness": 4,
+        "garnish": "lime",
+        "recipeStyle": "non-alcoholic reference"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Add fruit flavour, lime and mint."
+        },
+        {
+          "order": 2,
+          "action": "Add ice."
+        },
+        {
+          "order": 3,
+          "action": "Top with sparkling water."
+        },
+        {
+          "order": 4,
+          "action": "Stir and garnish."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "mojito",
+          "fruit"
+        ],
+        "notes": "Flavour is printed; syrup vs fresh fruit, soda, mint, caffeine and garnish are unverified. Blue colour where pictured is visual only, not proof of ingredient.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "watermelon-mojito",
+      "name": "Watermelon Mojito",
+      "arabicName": "موهيتو بطيخ",
+      "menuLabel": "Watermelon",
+      "kind": "drink",
+      "category": "mojitos",
+      "price": 15,
+      "currency": "QAR",
+      "description": "Cold, sparkling watermelon-flavoured refresher with citrus and mint in a typical virgin recipe.",
+      "ingredients": [
+        "watermelon flavour (fruit or syrup)",
+        "lime juice",
+        "mint",
+        "sparkling water",
+        "ice"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "no",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 0,
+        "intensity": 2,
+        "fruitiness": 5,
+        "tartness": 2
+      },
+      "tags": [
+        "sparkling",
+        "sweet",
+        "fruity",
+        "refreshing"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "watermelon-mojito-iced",
+          "temperature": "iced",
+          "price": 15,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "watermelon flavour",
+              "relativeVolume": 15,
+              "color": "#E16A75"
+            },
+            {
+              "ingredient": "lime juice",
+              "relativeVolume": 5,
+              "color": "#B5CF74"
+            },
+            {
+              "ingredient": "sparkling water",
+              "relativeVolume": 80,
+              "color": "#E2F1F0"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add fruit flavour, lime and mint."
+            },
+            {
+              "order": 2,
+              "action": "Add ice."
+            },
+            {
+              "order": 3,
+              "action": "Top with sparkling water."
+            },
+            {
+              "order": 4,
+              "action": "Stir and garnish."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "watermelon-mojito",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "carbonation": 4,
+        "fruitFlavour": "watermelon",
+        "mintFreshness": 4,
+        "garnish": "watermelon",
+        "recipeStyle": "non-alcoholic reference"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Add fruit flavour, lime and mint."
+        },
+        {
+          "order": 2,
+          "action": "Add ice."
+        },
+        {
+          "order": 3,
+          "action": "Top with sparkling water."
+        },
+        {
+          "order": 4,
+          "action": "Stir and garnish."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "mojito",
+          "fruit"
+        ],
+        "notes": "Flavour is printed; syrup vs fresh fruit, soda, mint, caffeine and garnish are unverified. Blue colour where pictured is visual only, not proof of ingredient.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "pomegranate-mojito",
+      "name": "Pomegranate Mojito",
+      "arabicName": "موهيتو رمان",
+      "menuLabel": "Pomegranate",
+      "kind": "drink",
+      "category": "mojitos",
+      "price": 15,
+      "currency": "QAR",
+      "description": "Cold, sparkling pomegranate-flavoured refresher with citrus and mint in a typical virgin recipe.",
+      "ingredients": [
+        "pomegranate flavour (fruit or syrup)",
+        "lime juice",
+        "mint",
+        "sparkling water",
+        "ice"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "no",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 3,
+        "bitterness": 0,
+        "creaminess": 0,
+        "intensity": 4,
+        "fruitiness": 5,
+        "tartness": 4
+      },
+      "tags": [
+        "sparkling",
+        "bold",
+        "fruity",
+        "tart",
+        "refreshing"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "pomegranate-mojito-iced",
+          "temperature": "iced",
+          "price": 15,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "pomegranate flavour",
+              "relativeVolume": 15,
+              "color": "#B63754"
+            },
+            {
+              "ingredient": "lime juice",
+              "relativeVolume": 5,
+              "color": "#B5CF74"
+            },
+            {
+              "ingredient": "sparkling water",
+              "relativeVolume": 80,
+              "color": "#E2F1F0"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Add fruit flavour, lime and mint."
+            },
+            {
+              "order": 2,
+              "action": "Add ice."
+            },
+            {
+              "order": 3,
+              "action": "Top with sparkling water."
+            },
+            {
+              "order": 4,
+              "action": "Stir and garnish."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "pomegranate-mojito",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "carbonation": 4,
+        "fruitFlavour": "pomegranate",
+        "mintFreshness": 4,
+        "garnish": "pomegranate",
+        "recipeStyle": "non-alcoholic reference"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Add fruit flavour, lime and mint."
+        },
+        {
+          "order": 2,
+          "action": "Add ice."
+        },
+        {
+          "order": 3,
+          "action": "Top with sparkling water."
+        },
+        {
+          "order": 4,
+          "action": "Stir and garnish."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "mojito",
+          "fruit"
+        ],
+        "notes": "Flavour is printed; syrup vs fresh fruit, soda, mint, caffeine and garnish are unverified. Blue colour where pictured is visual only, not proof of ingredient.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "peach-iced-tea",
+      "name": "Peach Iced Tea",
+      "arabicName": "شاي مثلج خوخ",
+      "menuLabel": "Peach",
+      "kind": "drink",
+      "category": "iced-tea",
+      "price": 12,
+      "currency": "QAR",
+      "description": "Chilled tea with peach flavour.",
+      "ingredients": [
+        "brewed tea",
+        "peach flavour (fruit or syrup)",
+        "ice",
+        "lemon juice"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 3,
+        "bitterness": 1,
+        "creaminess": 0,
+        "intensity": 2,
+        "fruitiness": 4,
+        "tartness": 2
+      },
+      "tags": [
+        "fruity",
+        "refreshing"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "peach-iced-tea-iced",
+          "temperature": "iced",
+          "price": 12,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "peach flavour",
+              "relativeVolume": 15,
+              "color": "#D9984F"
+            },
+            {
+              "ingredient": "brewed tea",
+              "relativeVolume": 85,
+              "color": "#AA6B32"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Brew and chill tea."
+            },
+            {
+              "order": 2,
+              "action": "Add fruit flavour and lemon."
+            },
+            {
+              "order": 3,
+              "action": "Pour over ice."
+            },
+            {
+              "order": 4,
+              "action": "Stir."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "peach-iced-tea",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "teaBase": "black tea (assumed)",
+        "teaIntensity": 2,
+        "fruitFlavour": "peach"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Brew and chill tea."
+        },
+        {
+          "order": 2,
+          "action": "Add fruit flavour and lemon."
+        },
+        {
+          "order": 3,
+          "action": "Pour over ice."
+        },
+        {
+          "order": 4,
+          "action": "Stir."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "iced-tea",
+          "peach-tea"
+        ],
+        "notes": "Tea type and caffeine depend on actual recipe; black tea is a prototype default.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "strawberry-iced-tea",
+      "name": "Strawberry Iced Tea",
+      "arabicName": "شاي مثلج فراولة",
+      "menuLabel": "Strawberry",
+      "kind": "drink",
+      "category": "iced-tea",
+      "price": 12,
+      "currency": "QAR",
+      "description": "Chilled tea with strawberry flavour.",
+      "ingredients": [
+        "brewed tea",
+        "strawberry flavour (fruit or syrup)",
+        "ice",
+        "lemon juice"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 1,
+        "creaminess": 0,
+        "intensity": 3,
+        "fruitiness": 5,
+        "tartness": 3
+      },
+      "tags": [
+        "sweet",
+        "fruity",
+        "refreshing"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "strawberry-iced-tea-iced",
+          "temperature": "iced",
+          "price": 12,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "strawberry flavour",
+              "relativeVolume": 15,
+              "color": "#DA5265"
+            },
+            {
+              "ingredient": "brewed tea",
+              "relativeVolume": 85,
+              "color": "#AA6B32"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Brew and chill tea."
+            },
+            {
+              "order": 2,
+              "action": "Add fruit flavour and lemon."
+            },
+            {
+              "order": 3,
+              "action": "Pour over ice."
+            },
+            {
+              "order": 4,
+              "action": "Stir."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "strawberry-iced-tea",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "teaBase": "black tea (assumed)",
+        "teaIntensity": 2,
+        "fruitFlavour": "strawberry"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Brew and chill tea."
+        },
+        {
+          "order": 2,
+          "action": "Add fruit flavour and lemon."
+        },
+        {
+          "order": 3,
+          "action": "Pour over ice."
+        },
+        {
+          "order": 4,
+          "action": "Stir."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "iced-tea",
+          "peach-tea"
+        ],
+        "notes": "Tea type and caffeine depend on actual recipe; black tea is a prototype default.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "passion-fruit-iced-tea",
+      "name": "Passion Fruit Iced Tea",
+      "arabicName": "شاي مثلج باشن فروت",
+      "menuLabel": "Passion Fruits",
+      "kind": "drink",
+      "category": "iced-tea",
+      "price": 12,
+      "currency": "QAR",
+      "description": "Chilled tea with passion fruit flavour.",
+      "ingredients": [
+        "brewed tea",
+        "passion fruit flavour (fruit or syrup)",
+        "ice",
+        "lemon juice"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 1,
+        "creaminess": 0,
+        "intensity": 4,
+        "fruitiness": 5,
+        "tartness": 4
+      },
+      "tags": [
+        "sweet",
+        "bold",
+        "fruity",
+        "tart",
+        "refreshing"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "passion-fruit-iced-tea-iced",
+          "temperature": "iced",
+          "price": 12,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "clear-iced-cup",
+          "ingredientLayers": [
+            {
+              "ingredient": "passion fruit flavour",
+              "relativeVolume": 15,
+              "color": "#E9A43C"
+            },
+            {
+              "ingredient": "brewed tea",
+              "relativeVolume": 85,
+              "color": "#AA6B32"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Brew and chill tea."
+            },
+            {
+              "order": 2,
+              "action": "Add fruit flavour and lemon."
+            },
+            {
+              "order": 3,
+              "action": "Pour over ice."
+            },
+            {
+              "order": 4,
+              "action": "Stir."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "passion-fruit-iced-tea",
+        "vesselId": "clear-iced-cup",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "teaBase": "black tea (assumed)",
+        "teaIntensity": 2,
+        "fruitFlavour": "passion fruit"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Brew and chill tea."
+        },
+        {
+          "order": 2,
+          "action": "Add fruit flavour and lemon."
+        },
+        {
+          "order": 3,
+          "action": "Pour over ice."
+        },
+        {
+          "order": 4,
+          "action": "Stir."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "iced-tea",
+          "peach-tea"
+        ],
+        "notes": "Tea type and caffeine depend on actual recipe; black tea is a prototype default.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "chocolate-milkshake",
+      "name": "Chocolate Milkshake",
+      "arabicName": "ميلك شيك شوكولاتة",
+      "menuLabel": "Chocolate Milkshake",
+      "kind": "drink",
+      "category": "milkshakes",
+      "price": 20,
+      "currency": "QAR",
+      "description": "Thick chilled shake with chocolate flavour.",
+      "ingredients": [
+        "milk",
+        "chocolate ice cream"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk",
+        "soy (possible)"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "yes",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 5,
+        "bitterness": 1,
+        "creaminess": 5,
+        "intensity": 4,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "thick",
+        "sweet",
+        "creamy",
+        "bold"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "chocolate-milkshake-chilled",
+          "temperature": "chilled",
+          "price": 20,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "milkshake-glass",
+          "ingredientLayers": [
+            {
+              "ingredient": "blended shake",
+              "relativeVolume": 100,
+              "color": "#95684D"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Blend milk and ice cream or fruit."
+            },
+            {
+              "order": 2,
+              "action": "Pour into a glass."
+            },
+            {
+              "order": 3,
+              "action": "Serve chilled."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "chocolate-milkshake",
+        "vesselId": "milkshake-glass",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "thickness": 5,
+        "richness": 4,
+        "primaryFlavour": "chocolate"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Blend milk and ice cream or fruit."
+        },
+        {
+          "order": 2,
+          "action": "Pour into a glass."
+        },
+        {
+          "order": 3,
+          "action": "Serve chilled."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "milkshake"
+        ],
+        "notes": "Toppings, ice cream formulation, caffeine and allergens are unverified.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "strawberry-milkshake",
+      "name": "Strawberry Milkshake",
+      "arabicName": "ميلك شيك فراولة",
+      "menuLabel": "Strawberry Milkshake",
+      "kind": "drink",
+      "category": "milkshakes",
+      "price": 20,
+      "currency": "QAR",
+      "description": "Thick chilled shake with strawberry flavour.",
+      "ingredients": [
+        "milk",
+        "strawberries",
+        "vanilla ice cream"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "no",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 5,
+        "bitterness": 0,
+        "creaminess": 5,
+        "intensity": 3,
+        "fruitiness": 5,
+        "tartness": 1
+      },
+      "tags": [
+        "thick",
+        "sweet",
+        "creamy",
+        "fruity"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "strawberry-milkshake-chilled",
+          "temperature": "chilled",
+          "price": 20,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "milkshake-glass",
+          "ingredientLayers": [
+            {
+              "ingredient": "blended shake",
+              "relativeVolume": 100,
+              "color": "#E7A6B0"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Blend milk and ice cream or fruit."
+            },
+            {
+              "order": 2,
+              "action": "Pour into a glass."
+            },
+            {
+              "order": 3,
+              "action": "Serve chilled."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "strawberry-milkshake",
+        "vesselId": "milkshake-glass",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "thickness": 5,
+        "richness": 4,
+        "primaryFlavour": "strawberry"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Blend milk and ice cream or fruit."
+        },
+        {
+          "order": 2,
+          "action": "Pour into a glass."
+        },
+        {
+          "order": 3,
+          "action": "Serve chilled."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "strawberry-shake"
+        ],
+        "notes": "Toppings, ice cream formulation, caffeine and allergens are unverified.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "vanilla-milkshake",
+      "name": "Vanilla Milkshake",
+      "arabicName": "ميلك شيك فانيلا",
+      "menuLabel": "Vanilla Milkshake",
+      "kind": "drink",
+      "category": "milkshakes",
+      "price": 20,
+      "currency": "QAR",
+      "description": "Thick chilled shake with vanilla flavour.",
+      "ingredients": [
+        "milk",
+        "vanilla ice cream"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "no",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 5,
+        "intensity": 2,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "thick",
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "vanilla-milkshake-chilled",
+          "temperature": "chilled",
+          "price": 20,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": 350,
+          "volumeStatus": "estimated",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "milkshake-glass",
+          "ingredientLayers": [
+            {
+              "ingredient": "blended shake",
+              "relativeVolume": 100,
+              "color": "#F0E3C6"
+            }
+          ],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Blend milk and ice cream or fruit."
+            },
+            {
+              "order": 2,
+              "action": "Pour into a glass."
+            },
+            {
+              "order": 3,
+              "action": "Serve chilled."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "vanilla-milkshake",
+        "vesselId": "milkshake-glass",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {
+        "thickness": 5,
+        "richness": 4,
+        "primaryFlavour": "vanilla"
+      },
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Blend milk and ice cream or fruit."
+        },
+        {
+          "order": 2,
+          "action": "Pour into a glass."
+        },
+        {
+          "order": 3,
+          "action": "Serve chilled."
+        }
+      ],
+      "pairings": [
+        "cheesecake",
+        "honey-cake"
+      ],
+      "options": [],
+      "comparisonEligible": true,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "vanilla-shake"
+        ],
+        "notes": "Toppings, ice cream formulation, caffeine and allergens are unverified.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "honey-cake",
+      "name": "Honey Cake",
+      "arabicName": "كيكة العسل",
+      "menuLabel": "Honey Cake",
+      "kind": "dessert",
+      "category": "desserts",
+      "price": 15,
+      "currency": "QAR",
+      "description": "Layered honey-flavoured cake with a creamy filling.",
+      "ingredients": [
+        "flour",
+        "honey",
+        "eggs",
+        "butter",
+        "sugar",
+        "cream"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "unknown",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 4,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "honey-cake-served",
+          "temperature": "served",
+          "price": 15,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": null,
+          "volumeStatus": "unknown",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "dessert-plate",
+          "ingredientLayers": [],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Plate slice."
+            },
+            {
+              "order": 2,
+              "action": "Serve."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "honey-cake",
+        "vesselId": "dessert-plate",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {},
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Plate slice."
+        },
+        {
+          "order": 2,
+          "action": "Serve."
+        }
+      ],
+      "pairings": [
+        "americano",
+        "caffe-latte"
+      ],
+      "options": [],
+      "comparisonEligible": false,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "honey-cake"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "cheesecake",
+      "name": "Cheesecake",
+      "arabicName": "تشيز كيك",
+      "menuLabel": "Cheese cake",
+      "kind": "dessert",
+      "category": "desserts",
+      "price": 15,
+      "currency": "QAR",
+      "description": "Creamy cheesecake with a biscuit-style base.",
+      "ingredients": [
+        "cream cheese",
+        "sugar",
+        "eggs",
+        "biscuit crumbs",
+        "butter"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "unknown",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 5,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 1
+      },
+      "tags": [
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "cheesecake-served",
+          "temperature": "served",
+          "price": 15,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": null,
+          "volumeStatus": "unknown",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "dessert-plate",
+          "ingredientLayers": [],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Plate slice."
+            },
+            {
+              "order": 2,
+              "action": "Serve."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "cheesecake",
+        "vesselId": "dessert-plate",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {},
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Plate slice."
+        },
+        {
+          "order": 2,
+          "action": "Serve."
+        }
+      ],
+      "pairings": [
+        "americano",
+        "caffe-latte"
+      ],
+      "options": [],
+      "comparisonEligible": false,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "cheesecake"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "mini-pancake",
+      "name": "Mini Pancake",
+      "arabicName": "ميني بان كيك",
+      "menuLabel": "Mini Pancake",
+      "kind": "dessert",
+      "category": "desserts",
+      "price": 25,
+      "currency": "QAR",
+      "description": "Small pancakes served with a choice of sweet topping.",
+      "ingredients": [
+        "flour",
+        "milk",
+        "eggs",
+        "sugar",
+        "butter"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "unknown",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 2,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "mini-pancake-served",
+          "temperature": "served",
+          "price": 25,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": null,
+          "volumeStatus": "unknown",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "dessert-plate",
+          "ingredientLayers": [],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Cook small pancakes."
+            },
+            {
+              "order": 2,
+              "action": "Plate and drizzle with selected topping."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "mini-pancake",
+        "vesselId": "dessert-plate",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {},
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Cook small pancakes."
+        },
+        {
+          "order": 2,
+          "action": "Plate and drizzle with selected topping."
+        }
+      ],
+      "pairings": [
+        "americano",
+        "caffe-latte"
+      ],
+      "options": [
+        {
+          "name": "Topping",
+          "choices": [
+            "Lotus",
+            "Nutella",
+            "Pistachio"
+          ],
+          "price": null,
+          "status": "printed-options; price inclusion and allergens unverified"
+        }
+      ],
+      "comparisonEligible": false,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "pancakes"
+        ],
+        "notes": "Nutella may contain hazelnuts; pistachio is a tree nut; check supplier labels for all toppings.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "crepe-ice-cream",
+      "name": "Crepe With Ice-cream Sandwich",
+      "arabicName": "كريب مع آيس كريم",
+      "menuLabel": "Crepe With Ice-cream Sandwich",
+      "kind": "dessert",
+      "category": "desserts",
+      "price": 23,
+      "currency": "QAR",
+      "description": "Thin crepe with ice cream and sweet toppings.",
+      "ingredients": [
+        "flour",
+        "milk",
+        "eggs",
+        "ice cream"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "unknown",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 5,
+        "bitterness": 0,
+        "creaminess": 4,
+        "intensity": 4,
+        "fruitiness": 1,
+        "tartness": 0
+      },
+      "tags": [
+        "sweet",
+        "creamy",
+        "bold"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "crepe-ice-cream-served",
+          "temperature": "served",
+          "price": 23,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": null,
+          "volumeStatus": "unknown",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "dessert-plate",
+          "ingredientLayers": [],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Cook thin crepe."
+            },
+            {
+              "order": 2,
+              "action": "Fold and plate with ice cream."
+            },
+            {
+              "order": 3,
+              "action": "Add chosen toppings."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "crepe-ice-cream",
+        "vesselId": "dessert-plate",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {},
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Cook thin crepe."
+        },
+        {
+          "order": 2,
+          "action": "Fold and plate with ice cream."
+        },
+        {
+          "order": 3,
+          "action": "Add chosen toppings."
+        }
+      ],
+      "pairings": [
+        "americano",
+        "caffe-latte"
+      ],
+      "options": [
+        {
+          "name": "Topping",
+          "choices": [
+            "Lotus",
+            "Nutella"
+          ],
+          "price": null,
+          "status": "printed"
+        },
+        {
+          "name": "Extra fruits and sauce",
+          "choices": [],
+          "price": 5,
+          "status": "printed wording; confirm pricing per extra"
+        }
+      ],
+      "comparisonEligible": false,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "crepe"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "waffle",
+      "name": "Waffle",
+      "arabicName": "وافل",
+      "menuLabel": "Waffle",
+      "kind": "dessert",
+      "category": "desserts",
+      "price": 23,
+      "currency": "QAR",
+      "description": "Golden waffle with optional toppings.",
+      "ingredients": [
+        "flour",
+        "milk",
+        "eggs",
+        "butter",
+        "sugar"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "unknown",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 2,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "waffle-served",
+          "temperature": "served",
+          "price": 23,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": null,
+          "volumeStatus": "unknown",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "dessert-plate",
+          "ingredientLayers": [],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Cook batter in waffle iron."
+            },
+            {
+              "order": 2,
+              "action": "Plate."
+            },
+            {
+              "order": 3,
+              "action": "Add selected toppings."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "waffle",
+        "vesselId": "dessert-plate",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {},
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Cook batter in waffle iron."
+        },
+        {
+          "order": 2,
+          "action": "Plate."
+        },
+        {
+          "order": 3,
+          "action": "Add selected toppings."
+        }
+      ],
+      "pairings": [
+        "americano",
+        "caffe-latte"
+      ],
+      "options": [
+        {
+          "name": "Extra sauce",
+          "choices": [],
+          "price": 5,
+          "status": "printed"
+        },
+        {
+          "name": "Fruit types",
+          "choices": [],
+          "price": 5,
+          "status": "printed"
+        },
+        {
+          "name": "Toppings",
+          "choices": [],
+          "maxSelections": 3,
+          "price": null,
+          "status": "printed; choices and base inclusion unverified"
+        }
+      ],
+      "comparisonEligible": false,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "waffle"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "belgian-waffle",
+      "name": "Belgian Waffle",
+      "arabicName": "وافل بلجيكي",
+      "menuLabel": "Belgium Waffle",
+      "kind": "dessert",
+      "category": "desserts",
+      "price": 23,
+      "currency": "QAR",
+      "description": "Thick, deep-pocketed waffle with a crisp exterior.",
+      "ingredients": [
+        "flour",
+        "milk",
+        "eggs",
+        "butter",
+        "sugar",
+        "leavening"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "wheat",
+        "egg",
+        "milk"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "unknown",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 2,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "sweet"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "belgian-waffle-served",
+          "temperature": "served",
+          "price": 23,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": null,
+          "volumeStatus": "unknown",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "dessert-plate",
+          "ingredientLayers": [],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Cook batter in deep waffle iron."
+            },
+            {
+              "order": 2,
+              "action": "Plate."
+            },
+            {
+              "order": 3,
+              "action": "Add toppings if selected."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "belgian-waffle",
+        "vesselId": "dessert-plate",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {},
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Cook batter in deep waffle iron."
+        },
+        {
+          "order": 2,
+          "action": "Plate."
+        },
+        {
+          "order": 3,
+          "action": "Add toppings if selected."
+        }
+      ],
+      "pairings": [
+        "americano",
+        "caffe-latte"
+      ],
+      "options": [],
+      "comparisonEligible": false,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "waffle"
+        ],
+        "notes": "Confirm recipe, availability, variants, serving size, allergens and cross-contact with barista before public display.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "vanilla-ice-cream",
+      "name": "Vanilla Ice Cream",
+      "arabicName": "آيس كريم فانيلا",
+      "menuLabel": "Vanilla / Vanilla saffron",
+      "kind": "dessert",
+      "category": "ice-cream",
+      "price": 5,
+      "currency": "QAR",
+      "description": "Cold creamy ice cream with vanilla flavour.",
+      "ingredients": [
+        "milk",
+        "cream",
+        "sugar",
+        "vanilla"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk",
+        "egg (possible)"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "unknown",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 5,
+        "intensity": 2,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "vanilla-ice-cream-frozen",
+          "temperature": "frozen",
+          "price": 5,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": null,
+          "volumeStatus": "unknown",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "ice-cream-cone",
+          "ingredientLayers": [],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Dispense ice cream into serving vessel."
+            },
+            {
+              "order": 2,
+              "action": "Serve immediately."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "vanilla-ice-cream",
+        "vesselId": "ice-cream-cone",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {},
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Dispense ice cream into serving vessel."
+        },
+        {
+          "order": 2,
+          "action": "Serve immediately."
+        }
+      ],
+      "pairings": [
+        "americano",
+        "caffe-latte"
+      ],
+      "options": [
+        {
+          "name": "Size",
+          "choices": [
+            {
+              "id": "small",
+              "price": 5
+            },
+            {
+              "id": "medium",
+              "price": 10
+            },
+            {
+              "id": "large",
+              "price": 15
+            }
+          ],
+          "status": "printed prices; weights unknown"
+        }
+      ],
+      "comparisonEligible": false,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "vanilla-shake"
+        ],
+        "notes": "Price is starting price. Both flavours share printed size price list; confirm cone vs cup, formula and weights.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    },
+    {
+      "id": "vanilla-saffron-ice-cream",
+      "name": "Vanilla Saffron Ice Cream",
+      "arabicName": "آيس كريم فانيلا زعفران",
+      "menuLabel": "Vanilla / Vanilla saffron",
+      "kind": "dessert",
+      "category": "ice-cream",
+      "price": 5,
+      "currency": "QAR",
+      "description": "Cold creamy ice cream with vanilla and saffron flavour.",
+      "ingredients": [
+        "milk",
+        "cream",
+        "sugar",
+        "vanilla",
+        "saffron"
+      ],
+      "allergens": null,
+      "estimatedAllergens": [
+        "milk",
+        "egg (possible)"
+      ],
+      "allergenStatus": "unverified",
+      "caffeine": "unknown",
+      "caffeineStatus": "standard-recipe-estimate",
+      "caffeineMg": null,
+      "taste": {
+        "sweetness": 4,
+        "bitterness": 0,
+        "creaminess": 5,
+        "intensity": 3,
+        "fruitiness": 0,
+        "tartness": 0
+      },
+      "tags": [
+        "sweet",
+        "creamy"
+      ],
+      "available": null,
+      "listedOnMenu": true,
+      "bestseller": null,
+      "signature": null,
+      "serves": 1,
+      "variants": [
+        {
+          "id": "vanilla-saffron-ice-cream-frozen",
+          "temperature": "frozen",
+          "price": 5,
+          "priceStatus": "printed-base-price-not-variant-specific",
+          "volumeMl": null,
+          "volumeStatus": "unknown",
+          "availabilityStatus": "unverified-standard-variant",
+          "vesselId": "ice-cream-cone",
+          "ingredientLayers": [],
+          "preparation": [
+            {
+              "order": 1,
+              "action": "Dispense ice cream into serving vessel."
+            },
+            {
+              "order": 2,
+              "action": "Serve immediately."
+            }
+          ]
+        }
+      ],
+      "visual": {
+        "svg": null,
+        "photograph": null,
+        "assetKey": "vanilla-saffron-ice-cream",
+        "vesselId": "ice-cream-cone",
+        "logoPolicy": "Use only the official SMAISMA artwork; no invented mark.",
+        "status": "reference-required"
+      },
+      "properties": {},
+      "preparation": [
+        {
+          "order": 1,
+          "action": "Dispense ice cream into serving vessel."
+        },
+        {
+          "order": 2,
+          "action": "Serve immediately."
+        }
+      ],
+      "pairings": [
+        "americano",
+        "caffe-latte"
+      ],
+      "options": [
+        {
+          "name": "Size",
+          "choices": [
+            {
+              "id": "small",
+              "price": 5
+            },
+            {
+              "id": "medium",
+              "price": 10
+            },
+            {
+              "id": "large",
+              "price": 15
+            }
+          ],
+          "status": "printed prices; weights unknown"
+        }
+      ],
+      "comparisonEligible": false,
+      "verification": {
+        "nameAndBasePrice": "owner-supplied-printed-menu",
+        "arabicName": "printed-menu-or-editorial-translation",
+        "recipe": "researched-standard-not-smaisma-verified",
+        "taste": "editorial-estimate-0-to-5",
+        "visualAndPairings": "provisional",
+        "sources": [
+          "saffron"
+        ],
+        "notes": "Price is starting price. Both flavours share printed size price list; confirm cone vs cup, formula and weights.",
+        "menuSource": "1000243293.jpg",
+        "requiresBaristaReview": true,
+        "safeForPublicAllergenClaims": false
+      }
+    }
+  ]
+}

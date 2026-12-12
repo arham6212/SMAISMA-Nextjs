@@ -1,0 +1,105 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ChevronLeft, Menu, X } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
+import { findProduct, type Language } from "../lib/catalogue";
+import { BottomNavigation, Locale, Wordmark, useLocale } from "./ui";
+import { HomePage } from "./home";
+import { Catalogue, Compare, ProductPage } from "./menu";
+import { Finder } from "./finder";
+import { BrandPage, Inquiry, Rewards } from "./services";
+
+const Preparation = dynamic(() => import("./preparation"));
+const PreparationTemperature = dynamic(() => import("./preparation").then((module) => module.PreparationTemperature));
+
+function Header({ home, immersive, back }: { home?: boolean; immersive?: boolean; back?: string }) {
+  const [open, setOpen] = useState(false);
+  const { t, language, toggle } = useLocale();
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
+
+  return <header className={`app-header${home ? " home-header" : ""}${immersive ? " immersive-header" : ""}`}>
+    <div className="header-inner">
+      {back && <Link href={back} className="icon-button header-back" aria-label={t("Back", "رجوع")}><ChevronLeft className="directional" /></Link>}
+      <Wordmark />
+      {home && <span className="header-location">{t("Al Wakra Souq", "سوق الوكرة")}</span>}
+      <div className="header-actions">
+        <button className="language" onClick={toggle} aria-label={language === "en" ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}><span dir="ltr" lang="en">EN</span><span aria-hidden="true">/</span><span lang="ar">العربية</span></button>
+        {!immersive && <button type="button" className="icon-button" aria-label={open ? t("Close navigation", "أغلق التنقل") : t("Open navigation", "افتح التنقل")} aria-expanded={open} aria-controls="header-menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>}
+      </div>
+      {!immersive && <nav className="header-menu" id="header-menu" hidden={!open} aria-label={t("Explore Smaisma", "استكشف سميسمة")}>
+        <Link href="/menu" onClick={() => setOpen(false)}>{t("Menu", "القائمة")}</Link>
+        <Link href="/finder" onClick={() => setOpen(false)}>{t("Coffee Finder", "اعثر على قهوتك")}</Link>
+        <Link href="/events" onClick={() => setOpen(false)}>{t("Events & Catering", "الفعاليات والضيافة")}</Link>
+        <Link href="/wholesale" onClick={() => setOpen(false)}>{t("Wholesale", "البيع بالجملة")}</Link>
+        <Link href="/story" onClick={() => setOpen(false)}>{t("Our Story", "قصتنا")}</Link>
+      </nav>}
+    </div>
+  </header>;
+}
+
+export function FlavoredSmaisma({ slug }: { slug: string[] }) {
+  const search = useSearchParams();
+  return <Smaisma slug={slug} flavorId={search.get("flavor")} />;
+}
+
+export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string | null }) {
+  const [section = "", id, variant] = slug;
+  const [language, setLanguage] = useState<Language>("en");
+  useEffect(() => {
+    if (localStorage.getItem("smaisma-language") === "ar") setLanguage("ar");
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+  }, [language]);
+
+  const toggle = () => {
+    const nextLanguage = language === "en" ? "ar" : "en";
+    localStorage.setItem("smaisma-language", nextLanguage);
+    setLanguage(nextLanguage);
+  };
+  const product = findProduct(id);
+  const flavor = product?.flavors?.find((option) => option.id === flavorId);
+  const flavorQuery = flavor ? `?flavor=${flavor.id}` : "";
+  const preparation = variant === "iced" ? product?.icedPreparation : product?.preparation;
+  const immersive = section === "prepare" || section === "finder";
+  let back: string | undefined;
+  if (section === "prepare") back = (variant ? `/prepare/${id}` : `/product/${id}`) + flavorQuery;
+  if (section === "finder") back = id === "result" ? "/finder?edit=1" : "/";
+  if (section === "product" || section === "compare") back = "/menu";
+  if (["story", "branches", "events", "wholesale", "feedback"].includes(section)) back = id === "inquiry" ? `/${section}` : "/more";
+  const header = <Header home={!section} immersive={immersive} back={back} />;
+
+  return <Locale.Provider value={{ language, toggle }}>
+    <div className={`app${immersive ? " immersive" : ""}`} data-theme={section === "prepare" ? "dark" : undefined}>
+      {section && header}
+      <main id="main-content">
+        {!section && <HomePage header={header} />}
+        {section === "menu" && <Catalogue category={id} />}
+        {section === "product" && product && <ProductPage key={flavor?.id} product={product} initialFlavor={flavor?.id} />}
+        {section === "compare" && <Compare />}
+        {section === "finder" && <Finder key={id} showResult={id === "result"} />}
+        {section === "prepare" && product && preparation && (
+          product.icedPreparation && !variant
+            ? <PreparationTemperature product={product} hot={preparation} iced={product.icedPreparation} flavor={flavor} />
+            : <Preparation product={product} preparation={preparation} flavor={flavor} />
+        )}
+        {section === "rewards" && <Rewards />}
+        {(section === "feedback" || id === "inquiry") && <Inquiry kind={section} />}
+        {["more", "story", "branches", "events", "wholesale"].includes(section) && !id && <BrandPage section={section} />}
+      </main>
+      {!immersive && <BottomNavigation section={section} />}
+    </div>
+  </Locale.Provider>;
+}
