@@ -76,7 +76,7 @@ To add a product scene: add a `ProductPreparation` to `preparation-scenes.ts`, a
 
 ### 2. Recipe layer fill — `components/recipe-preview.tsx`
 
-"Play steps" dynamically imports `gsap`, scales each `[data-recipe-layer]` up from the bottom (0.4s, 0.16s stagger), and uses `timeline.call` to advance the step caption every 2s. Reduced motion skips it. Pressing prev/next cancels the run (`context.revert()`).
+"Play steps" dynamically imports `gsap`, advances the step caption every 2s with `timeline.call`, and fills the `[data-recipe-layer]`s bottom-up in step with it. Layer *i* starts at step ⌊i·steps/layers⌋ and fills until the next layer's step, so equal counts pair one-to-one and a single layer fills across the whole run. Reduced motion skips it. Pressing prev/next cancels the run (`context.revert()`).
 
 ### Elsewhere: CSS only
 

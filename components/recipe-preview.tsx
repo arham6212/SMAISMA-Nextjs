@@ -53,14 +53,17 @@ function RecipeSequence({ product, variant }: { product: MenuProduct; variant?: 
       const context = gsap.context(() => {
         const fills = element.querySelectorAll("[data-recipe-layer]");
         const timeline = gsap.timeline();
-        if (fills.length) {
-          timeline.fromTo(fills, { scaleY: 0, opacity: 0 }, {
-            scaleY: 1, opacity: 1, transformOrigin: "center bottom", duration: 0.4,
-            stagger: 0.16, ease: "power2.out",
-          }, 0);
-        }
-        // Steps have their own timing. The supplied layer shares describe only the final illustration.
-        steps.forEach((_, index) => timeline.call(() => setStep(index), [], index * 2));
+        const stepSeconds = 2;
+        // Layers and steps rarely pair one-to-one: give each bottom-up layer whole steps, in order, over the run.
+        fills.forEach((fill, index) => {
+          const first = Math.floor(index * steps.length / fills.length);
+          const last = Math.floor((index + 1) * steps.length / fills.length);
+          timeline.fromTo(fill, { scaleY: 0, opacity: 0 }, {
+            scaleY: 1, opacity: 1, transformOrigin: "center bottom",
+            duration: Math.max(last - first, 1) * stepSeconds * 0.8, ease: "power1.inOut",
+          }, first * stepSeconds);
+        });
+        steps.forEach((_, index) => timeline.call(() => setStep(index), [], index * stepSeconds));
       }, element);
       stop.current = () => context.revert();
     }).catch(() => { if (!disposed) setStep(0); });
