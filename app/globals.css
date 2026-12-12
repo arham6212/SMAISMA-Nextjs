@@ -167,7 +167,7 @@ svg { flex: none; stroke-width: 1.65; }
 .lab-intro p { max-width: 57ch; margin-block-start: 10px; color: var(--muted); }
 .lab-intro nav { display: flex; flex-wrap: wrap; column-gap: 18px; margin-block-start: 12px; }
 .lab-intro nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-size: .84rem; font-weight: 750; }
-.lab-intro nav a:hover, .lab-source:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lab-intro nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .lab-chapter { scroll-margin-block-start: 16px; }
 .lab-chapter + .lab-chapter { border-block-start: 1px solid var(--line); margin-block-start: clamp(28px, 5vw, 52px); padding-block-start: clamp(22px, 4vw, 38px); }
 .lab-chapter > p { color: var(--muted); max-width: 66ch; margin-block: 9px 14px; }
@@ -200,7 +200,6 @@ svg { flex: none; stroke-width: 1.65; }
 .lab-brew dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
 .lab-brew dd { margin: 0; font-weight: 750; white-space: nowrap; }
 .lab-brew .text-link, .lab-lessons .text-link { font-size: .82rem; }
-.lab-source { display: flex; align-items: center; min-height: 44px; width: fit-content; font-size: .73rem; color: var(--accent); }
 .lab-chapter > .lab-key-point { background: var(--surface); border-inline-start: 2px solid var(--accent); border-radius: 4px; padding: 12px; margin-block-end: 0; font-size: .84rem; }
 .lab-tasting { display: grid; gap: 15px; padding-inline-start: 22px; list-style: decimal; }
 .lab-tasting li::marker { color: var(--accent); font-weight: 750; }
@@ -281,7 +280,6 @@ svg { flex: none; stroke-width: 1.65; }
 .product-intro .eyebrow:hover { text-decoration: underline; }
 .product-intro h1 { font-size: clamp(32px, 6.5vw, 68px); overflow-wrap: anywhere; }
 .product-intro p { color: var(--muted); font-size: clamp(.8rem, 2.3vw, 1rem); line-height: 1.45; }
-.product-intro small { display: block; margin-block-start: 4px; font-size: .7rem; }
 .product-intro .product-compare { min-height: 44px; margin-block-start: 4px; padding-inline: 10px; gap: 6px; font-size: .76rem; }
 .product-info { grid-area: info; display: grid; gap: 12px; }
 .product-info > .details + .details { border-block-start: 0; margin-block-start: -12px; }
@@ -310,11 +308,10 @@ svg { flex: none; stroke-width: 1.65; }
 .details summary { padding-block: 12px; }
 .details p { padding-block: 0 12px; color: var(--muted); }
 .ingredient-quantities > p { font-size: .83rem; line-height: 1.5; }
+.ingredient-quantities summary small { margin-inline-start: 4px; color: var(--muted); font-weight: 500; }
 .ingredient-quantities dl { margin: 0 0 12px; font-size: .875rem; }
 .ingredient-quantities dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 7px; border-block-end: 1px solid var(--line); }
 .ingredient-quantities dd { margin: 0; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ingredient-sources { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 10px; padding: 0; list-style: none; font-size: .75rem; }
-.ingredient-sources a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .related { margin-top: clamp(28px, 5vw, 48px); }
 .related > h2 { margin-bottom: 12px; }
 .related .product-card img { aspect-ratio: 5 / 4; border-radius: 8px; }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { findProduct, menuDataset } from "../lib/catalogue";
+import { findProduct } from "../lib/catalogue";
 import { ingredientName } from "../lib/menu-copy";
 import { formatPreparationAmount } from "../lib/preparation-quantities";
 import { Arrow, Photo, useLocale } from "./ui";
@@ -48,7 +48,7 @@ function EspressoExplorer() {
         </div>
       </div>
       <div className="coffee-lab-readout" aria-live="polite" aria-atomic="true">
-        <p className="coffee-lab-basis">{t(`Reference per ${amount(basis)}`, `تقدير مرجعي لكل ${amount(basis)}`)}</p>
+        <p className="coffee-lab-basis">{t(`Approx. per ${amount(basis)}`, `تقريباً لكل ${amount(basis)}`)}</p>
         <dl>
           <div><dt><i className="coffee-lab-espresso" aria-hidden="true" />{t("Espresso", "إسبريسو")}</dt><dd>{amount(espresso)}</dd></div>
           <div><dt><i className="coffee-lab-milk" aria-hidden="true" />{t("Milk incl. foam", "الحليب مع الرغوة")}</dt><dd>{amount(milk)}</dd></div>
@@ -88,15 +88,14 @@ export function CoffeeLabPage() {
 
     <section className="lab-chapter" id="espresso-and-milk" aria-labelledby="lab-espresso-title">
       <h2 id="lab-espresso-title">{t("One espresso, four ways to add milk", "إسبريسو بأربع طرق لإضافة الحليب")}</h2>
-      <p>{t("Pick a drink to see its espresso and milk proportions at the same scale. The amounts are reference estimates per 100 mL, and the foam height is illustrative.",
-        "اختر مشروباً لتقارن نسب الإسبريسو والحليب بالمقياس نفسه. الكميات تقديرية لكل ١٠٠ مل وارتفاع الرغوة توضيحي.")}</p>
+      <p>{t("Pick a drink to compare its espresso and milk proportions. The height of the foam is illustrative.",
+        "اختر مشروباً لتقارن نسب الإسبريسو والحليب. ارتفاع الرغوة توضيحي.")}</p>
       <EspressoExplorer />
       <div className="lab-lessons">
         <article>
           <h3>{t("Two ratios, two jobs", "نسبتان لغرضين مختلفين")}</h3>
           <p>{t("A 1:2 espresso brew ratio pairs a dose of 18 g of ground coffee with 36 g of espresso in the cup. The comparison above uses the finished espresso and asks how much milk is added to it.",
             "في نسبة استخلاص الإسبريسو ١:٢، تعطي جرعة ١٨ غ من البن المطحون ٣٦ غ من الإسبريسو في الفنجان. أما المقارنة أعلاه فتقيس كمية الحليب المضافة إلى الإسبريسو الجاهز.")}</p>
-          <a className="lab-source" href="https://sca.coffee/sca-news/25-magazine/issue-3/defining-ever-changing-espresso-25-magazine-issue-3-zyx36" target="_blank" rel="noreferrer">{t("Specialty Coffee Association", "جمعية القهوة المختصة")}</a>
         </article>
         <article>
           <h3>{t("What the foam changes", "كيف تغيّر الرغوة ملمس القهوة")}</h3>
@@ -116,8 +115,8 @@ export function CoffeeLabPage() {
           <Photo name={photo} />
           <div>
             <h3>{style === "hot" ? t("Hot V60", "في ٦٠ ساخنة") : t("Iced V60", "في ٦٠ مثلجة")}</h3>
-            <p className="coffee-lab-basis">{t(`Reference inputs per ${formatPreparationAmount(reference.per, reference.basisUnit, language)} brewed`,
-              `مدخلات مرجعية لكل ${formatPreparationAmount(reference.per, reference.basisUnit, language)} بعد التحضير`)}</p>
+            <p className="coffee-lab-basis">{t(`Approx. amounts per ${formatPreparationAmount(reference.per, reference.basisUnit, language)} brewed`,
+              `كميات تقريبية لكل ${formatPreparationAmount(reference.per, reference.basisUnit, language)} بعد التحضير`)}</p>
             <dl>
               {reference.ingredients.map(({ name, amount, unit }) => amount !== null && <div key={name}>
                 <dt>{localize(ingredientName(name))}</dt><dd>{formatPreparationAmount(amount, unit, language)}</dd>
@@ -126,9 +125,6 @@ export function CoffeeLabPage() {
             <Link className="text-link" href={`/prepare/v60/${style}`}>
               {style === "hot" ? t("Watch hot V60 guide", "شاهد دليل التحضير الساخن") : t("Watch iced V60 guide", "شاهد دليل التحضير المثلج")} <Arrow />
             </Link>
-            {reference.sourceIds[0] && <a className="lab-source" href={menuDataset.sources[reference.sourceIds[0]]} target="_blank" rel="noreferrer">
-              {style === "hot" ? t("Hario brew guide", "دليل هاريو للتحضير") : t("Counter Culture Coffee recipe", "وصفة كاونتر كالتشر كوفي")}
-            </a>}
           </div>
         </article>)}
       </div>
@@ -145,7 +141,6 @@ export function CoffeeLabPage() {
         <li><h3>{t("Notice acidity and sweetness", "لاحظ الحموضة والحلاوة")}</h3><p>{t("Ask how bright the sip feels and whether there is any perceived sweetness. Try describing the character of the acidity, such as citrus-like or apple-like.", "لاحظ مدى انتعاش الرشفة وما إذا كنت تشعر بالحلاوة. جرّب وصف طابع الحموضة، مثل حموضة الحمضيات أو التفاح.")}</p></li>
         <li><h3>{t("Describe the mouthfeel", "صِف الملمس في الفم")}</h3><p>{t("Notice the weight and texture of the sip. Does it feel light, silky, creamy, or drying?", "لاحظ وزن الرشفة وقوامها. هل تبدو خفيفة أم حريرية أم كريمية أم تترك إحساساً بالجفاف؟")}</p></li>
       </ol>
-      <a className="lab-source" href="https://worldcoffeeresearch.org/resources/sensory-lexicon" target="_blank" rel="noreferrer">{t("World Coffee Research sensory lexicon", "معجم التذوّق لمنظمة أبحاث القهوة العالمية")}</a>
     </section>
   </div>;
 }

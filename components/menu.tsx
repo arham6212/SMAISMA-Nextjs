@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeftRight, Play, Search } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { categories, comparable, findProduct, menuDataset, products, type Product } from "../lib/catalogue";
+import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
 import { Arrow, CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
 import { tasteAttributes } from "../lib/drink-discovery";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
@@ -63,25 +63,20 @@ function IngredientQuantities({ reference }: { reference: ReferenceQuantities })
     blended_drink: t("Based on the estimated volume after blending.", "الحساب بحسب الحجم التقريبي بعد الخفق."),
     food_inputs: t("Based on ingredient weight before cooking or churning, excluding optional toppings.", "الحساب بحسب وزن المكونات قبل الطهي أو الخفق والتجميد، دون الإضافات الاختيارية."),
   }[reference.basis];
-  const sources = reference.sourceIds.flatMap((id) => {
-    const url = menuDataset.sources[id];
-    return url ? [url] : [];
-  });
-
   return <details className="details ingredient-quantities">
     <summary>{t(`Ingredients per ${format.format(reference.per)} ${unit(reference.basisUnit)}`,
-      `المكونات لكل ${format.format(reference.per)} ${unit(reference.basisUnit)}`)}</summary>
-    <p>{t("Reference estimate. SMAISMA’s recipe may differ.", "تقدير مرجعي. قد تختلف وصفة سميسمة.")} {basis}</p>
+      `المكونات لكل ${format.format(reference.per)} ${unit(reference.basisUnit)}`)} <small>{t("Approx.", "تقريباً")}</small></summary>
+    <p>{basis}</p>
     <dl>
-      {reference.ingredients.map(({ name, amount, unit: ingredientUnit }) => <div key={name}>
-        <dt>{localize(ingredientName(name))}</dt>
-        <dd>{amount === null ? t("For serving", "للتقديم") : `${format.format(amount)} ${unit(ingredientUnit)}`}</dd>
-      </div>)}
+      {reference.ingredients.map(({ name, amount, unit: ingredientUnit }) => {
+        const label = localize(ingredientName(name));
+        return <div key={name}>
+          <dt>{label.charAt(0).toLocaleUpperCase(language) + label.slice(1)}</dt>
+          <dd>{amount === null ? t("For serving", "للتقديم") : `${format.format(amount)} ${unit(ingredientUnit)}`}</dd>
+        </div>;
+      })}
     </dl>
     {reference.note && <p>{localize(reference.note)}</p>}
-    {sources.length > 0 && <ul className="ingredient-sources" aria-label={t("Recipe references", "مراجع الوصفة")}>
-      {sources.map((url) => <li key={url}><a href={url} target="_blank" rel="noreferrer" dir="ltr">{new URL(url).hostname.replace(/^www\./, "")}</a></li>)}
-    </ul>}
   </details>;
 }
 
@@ -109,8 +104,7 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
           <h1 id="product-title">{localize(product.name)}</h1>
           {product.price !== undefined && <Price amount={product.price} />}
         </div>
-        <p className="product-profile">{localize(product.profile)}{source.verification.requiresBaristaReview &&
-          <small>{t("Reference profile", "وصف مرجعي")}</small>}</p>
+        <p className="product-profile">{localize(product.profile)}</p>
         <CompareDrinkLink product={product} />
       </div>
       <div className="product-info">
