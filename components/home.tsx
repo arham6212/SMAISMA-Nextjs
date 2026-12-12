@@ -1,13 +1,68 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown, Coffee, CupSoda } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Coffee, CupSoda } from "lucide-react";
+import { useRef, useState } from "react";
 import { categories, findProduct } from "../lib/catalogue";
 import { Arrow, Photo, StampRow, useLocale } from "./ui";
 
+const featuredDrinks = ["spanish-latte", "v60", "matcha", "strawberry-mojito"].flatMap((id) => {
+  const product = findProduct(id);
+  return product?.image ? [{ product, image: id === "spanish-latte" ? "featured-latte" : product.image }] : [];
+});
+
+function FeaturedCarousel() {
+  const { t, localize } = useLocale();
+  const rail = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+
+  function goTo(index: number) {
+    const viewport = rail.current;
+    const slide = viewport?.children.item(index);
+    if (!viewport || !slide) return;
+    const offset = slide.getBoundingClientRect().left - viewport.getBoundingClientRect().left;
+    viewport.scrollTo({ left: viewport.scrollLeft + offset });
+  }
+
+  if (!featuredDrinks.length) return null;
+  return <section className="home-featured" aria-labelledby="featured-title">
+    <div className="featured-header">
+      <h2 id="featured-title" className="eyebrow">{t("Featured drinks", "مشروبات مختارة")}</h2>
+      {featuredDrinks.length > 1 && <div className="featured-controls">
+        <button type="button" className="icon-button" aria-controls="featured-drinks" aria-disabled={active === 0}
+          aria-label={t("Previous featured drink", "المشروب المختار السابق")} onClick={() => goTo(active - 1)}>
+          <ChevronLeft size={19} className="directional" aria-hidden="true" />
+        </button>
+        <span className="featured-position" aria-live="polite">
+          <span aria-hidden="true">{active + 1} / {featuredDrinks.length}</span>
+          <span className="sr-only">{localize(featuredDrinks[active].product.name)} · {t(`${active + 1} of ${featuredDrinks.length}`, `${active + 1} من ${featuredDrinks.length}`)}</span>
+        </span>
+        <button type="button" className="icon-button" aria-controls="featured-drinks" aria-disabled={active === featuredDrinks.length - 1}
+          aria-label={t("Next featured drink", "المشروب المختار التالي")} onClick={() => goTo(active + 1)}>
+          <ChevronRight size={19} className="directional" aria-hidden="true" />
+        </button>
+      </div>}
+    </div>
+    <div className="featured-rail" id="featured-drinks" ref={rail} onScroll={(event) => {
+      const { scrollLeft, clientWidth } = event.currentTarget;
+      if (clientWidth) setActive(Math.min(featuredDrinks.length - 1, Math.round(Math.abs(scrollLeft) / clientWidth)));
+    }}>
+      {featuredDrinks.map(({ product, image }) => <article className="home-feature" key={product.id}>
+        <div className="feature-copy">
+          <h3>{localize(product.name)}</h3>
+          <p>{localize(product.profile)}</p>
+          <Link href={product.preparation ? `/prepare/${product.id}` : `/product/${product.id}`} className="text-link">
+            {product.preparation ? t("See how it’s made", "شاهد طريقة التحضير") : t("View drink", "عرض المشروب")} <Arrow />
+          </Link>
+        </div>
+        <div className="feature-media"><Photo name={image} className="feature-image" /></div>
+      </article>)}
+    </div>
+  </section>;
+}
+
 export function HomePage({ header }: { header: React.ReactNode }) {
   const { t, localize } = useLocale();
-  const featured = findProduct("spanish-latte");
   return <>
     <section className="home-hero" data-theme="dark">
       <Photo name="hero-mobile" eager className="hero-image" />
@@ -30,17 +85,7 @@ export function HomePage({ header }: { header: React.ReactNode }) {
         </nav>
       </details>
 
-      {featured?.preparation && <article className="home-feature">
-        <div className="feature-copy">
-          <span className="eyebrow">{t("Featured", "مختاراتنا")}</span>
-          <h2>{localize(featured.name)}</h2>
-          <p>{localize(featured.profile)}</p>
-          <Link href={`/prepare/${featured.id}`} className="text-link">
-            {t("See how it’s made", "شاهد طريقة التحضير")} <Arrow />
-          </Link>
-        </div>
-        <Photo name="featured-latte" className="feature-image" />
-      </article>}
+      <FeaturedCarousel />
 
       <div className="home-discovery">
         <article className="home-finder">
