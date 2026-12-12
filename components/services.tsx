@@ -93,6 +93,21 @@ export function Inquiry({ kind }: { kind: string }) {
   </section>;
 }
 
+export function NotFound() {
+  const { t } = useLocale();
+  return <section className="container inner-page">
+    <div className="page-title">
+      <span className="eyebrow">404</span>
+      <h1>{t("We couldn’t find that page.", "لم نجد هذه الصفحة.")}</h1>
+      <p>{t("The link may be old or mistyped.", "ربما يكون الرابط قديماً أو غير صحيح.")}</p>
+    </div>
+    <div className="button-row">
+      <Link className="button" href="/menu">{t("Explore menu", "استكشف القائمة")} <Arrow /></Link>
+      <Link className="button secondary" href="/">{t("Back to home", "العودة إلى الرئيسية")}</Link>
+    </div>
+  </section>;
+}
+
 export function Rewards() {
   const { t, language } = useLocale();
   const stampTarget = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(brand.rewardTarget);

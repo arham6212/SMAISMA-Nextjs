@@ -5,6 +5,7 @@ import "@fontsource-variable/manrope";
 import "@fontsource/noto-naskh-arabic/arabic-400.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 import "./globals.css";
+import { InlineScript } from "../components/ui";
 
 export const metadata: Metadata = {
   title: { default: "SMAISMA Specialty Coffee", template: "%s | SMAISMA" },
@@ -29,8 +30,8 @@ const showLaunchSplash = `
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" dir="ltr" suppressHydrationWarning>
+    <head><InlineScript html={showLaunchSplash} /></head>
     <body>
-      <script dangerouslySetInnerHTML={{ __html: showLaunchSplash }} />
       <div className="launch-splash" aria-hidden="true" data-theme="dark">
         <img src="/brand/smaisma-logo.png" alt="" width={182} height={74} />
       </div>
