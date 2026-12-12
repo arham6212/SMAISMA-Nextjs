@@ -10,7 +10,7 @@ import { BottomNavigation, Locale, Wordmark, useLocale } from "./ui";
 import { HomePage } from "./home";
 import { Catalogue, Compare, ProductPage } from "./menu";
 import { Finder } from "./finder";
-import { BrandPage, Inquiry, Rewards } from "./services";
+import { BrandPage, Inquiry, NotFound, Rewards } from "./services";
 
 const Preparation = dynamic(() => import("./preparation"));
 const PreparationTemperature = dynamic(() => import("./preparation").then((module) => module.PreparationTemperature));
@@ -101,6 +101,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
             : <Preparation product={product} preparation={preparation} flavor={flavor} />
         )}
         {section === "rewards" && <Rewards />}
+        {section === "not-found" && <NotFound />}
         {(section === "feedback" || id === "inquiry") && <Inquiry kind={section} />}
         {["more", "story", "branches", "events", "wholesale"].includes(section) && !id && <BrandPage section={section} />}
       </main>

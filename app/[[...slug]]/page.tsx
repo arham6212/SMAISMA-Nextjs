@@ -31,7 +31,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
     : undefined;
   const title = pages[[section, id].filter(Boolean).join("/")] ??
     variantTitle ?? product?.name[0] ?? pages[section];
-  return title ? { title } : {};
+  // Only home has no page title; any other untitled path is about to 404.
+  return title ? { title } : section ? { title: "Page not found" } : {};
 }
 
 export default async function Page({ params }: { params: Promise<{ slug?: string[] }> }) {
