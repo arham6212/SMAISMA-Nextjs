@@ -70,6 +70,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+    document.documentElement.removeAttribute("data-language-pending");
   }, [language]);
   // Server metadata only knows English (the language lives in localStorage), and Next writes its <title> after this effect.
   const title = pageTitle(slug);
