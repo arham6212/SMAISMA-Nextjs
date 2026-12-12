@@ -12,7 +12,8 @@ const featuredDrinks = ["spanish-latte", "v60", "matcha", "strawberry-mojito"].f
 });
 
 function FeaturedCarousel() {
-  const { t, localize } = useLocale();
+  const { t, localize, language } = useLocale();
+  const count = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format;
   const rail = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
 
@@ -34,8 +35,8 @@ function FeaturedCarousel() {
           <ChevronLeft size={19} className="directional" aria-hidden="true" />
         </button>
         <span className="featured-position" aria-live="polite">
-          <span aria-hidden="true">{active + 1} / {featuredDrinks.length}</span>
-          <span className="sr-only">{localize(featuredDrinks[active].product.name)} · {t(`${active + 1} of ${featuredDrinks.length}`, `${active + 1} من ${featuredDrinks.length}`)}</span>
+          <span aria-hidden="true">{count(active + 1)} / {count(featuredDrinks.length)}</span>
+          <span className="sr-only">{localize(featuredDrinks[active].product.name)} · {t(`${active + 1} of ${featuredDrinks.length}`, `${count(active + 1)} من ${count(featuredDrinks.length)}`)}</span>
         </span>
         <button type="button" className="icon-button" aria-controls="featured-drinks" aria-disabled={active === featuredDrinks.length - 1}
           aria-label={t("Next featured drink", "المشروب المختار التالي")} onClick={() => goTo(active + 1)}>
