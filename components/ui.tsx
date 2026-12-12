@@ -12,6 +12,12 @@ export function useLocale() {
     localize: (translation: Translation) => translate(context.language, translation) };
 }
 
+// Runs from the server HTML before paint; text/plain on the client stops React's <script> warning.
+export function InlineScript({ html }: { html: string }) {
+  return <script type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
+    suppressHydrationWarning dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
 export function Photo({ name, alt = "", eager = false, className }: { name: string; alt?: string; eager?: boolean; className?: string }) {
   return <img className={className} src={`/images/${name}.webp`} alt={alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} />;
 }
