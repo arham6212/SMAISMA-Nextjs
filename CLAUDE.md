@@ -54,7 +54,7 @@ Used by `/prepare/spanish-latte` and `/prepare/v60/hot|iced`.
 Flow in `components/preparation.tsx`:
 1. Renders every stage as a stacked `.preparation-frame` (only `.current` visible) plus optional overlay rigs: `.preparation-pour`, `.preparation-bar-spoon`, `.preparation-kettle`, `.preparation-brew-drop`, `.preparation-lift`. Without JS/GSAP the up/down buttons just swap `.current`.
 2. If `(prefers-reduced-motion: no-preference) and (min-height: 480px)` matches, it dynamically imports the motion module **and** waits for every frame image to `decode()`, then sets `data-scroll` on the section. CSS then makes the section `100svh + --preparation-distance` tall with a sticky view.
-3. `startPreparationMotion(track, frames, stops, onStageChange)` builds one paused timeline inside `gsap.context` and binds it to a `ScrollTrigger` (`start: "top top"`, `end: "bottom bottom"`, `scrub: 0.26`).
+3. `startPreparationMotion(track, frames, stops, onStageChange)` builds one paused timeline inside `gsap.context` and binds it to a `ScrollTrigger` (`start: "top top"`, `end: "bottom bottom"`, `scrub: 0.5`).
 4. Re-runs if the media query changes; `destroy()` → `context.revert()` on unmount.
 
 Timeline model:
@@ -69,14 +69,14 @@ Timeline model:
   - `stir` — the bar spoon drops in, sweeps left/right, leaves.
   - none → plain crossfade.
   - `framing {x, y, scale}` — CSS vars for small crop alignment.
-- The caption switches at the **midpoint** of each transition (`captionStops`), via the timeline's `onUpdate`.
+- The caption switches when the stage's motion **starts** (`captionStops`, via the timeline's `onUpdate`): at `actionStart` (4% into the segment) for pour, kettle and stir stages, otherwise when the frame starts changing. Keep it past the segment start, or `seek()` would land on the next caption.
 - `seek(index)` scrolls the window to `stops[index]` mapped onto the trigger range; the buttons use it when motion is active.
 
-To add a product scene: add a `ProductPreparation` to `preparation-scenes.ts`, attach it in `lib/catalogue.ts` (`preparation:` line), and put matched WebPs under `public/images/preparation/<product>/`. No new component code. MOTION-PLAN.md has the art direction and asset rules. Its mention of "click a progress segment" is outdated; there is no progress bar.
+To add a product scene: add a `ProductPreparation` to `preparation-scenes.ts`, attach it in `lib/catalogue.ts` (`preparation:` line), and put matched WebPs under `public/images/preparation/<product>/`. No new component code. MOTION-PLAN.md has the art direction and asset rules.
 
 ### 2. Recipe layer fill — `components/recipe-preview.tsx`
 
-"Play steps" dynamically imports `gsap`, scales each `[data-recipe-layer]` up from the bottom (0.4s, 0.16s stagger), and uses `timeline.call` to advance the step caption every 2s. Reduced motion skips it. Pressing prev/next cancels the run (`context.revert()`).
+"Play steps" dynamically imports `gsap`, advances the step caption every 2s with `timeline.call`, and fills the `[data-recipe-layer]`s bottom-up in step with it. Layer *i* starts at step ⌊i·steps/layers⌋ and fills until the next layer's step, so equal counts pair one-to-one and a single layer fills across the whole run. Reduced motion skips it. Pressing prev/next cancels the run (`context.revert()`).
 
 ### Elsewhere: CSS only
 
@@ -87,6 +87,5 @@ The launch splash, hovers and the drawers are CSS transitions/keyframes. The glo
 - `public/` is in `.graphifyignore`, and `graphify-out/` is gitignored. The README sets Graphify up with `uv tool install graphifyy`.
 - `next dev` rewrites the Next.js block in AGENTS.md; commit it rather than fighting it.
 - Next warns that it ignored `~/package-lock.json` (outside the repo). That's harmless.
-- `generated_images/` (21 MB) holds source contact sheets only; nothing in the app references it.
-- Unused assets: `public/images/stage-*.webp`, plus `preparation/spanish-latte/{ice,sweet-milk,espresso,finished,illustrated-*}.webp`. The live scene uses the `soft-*` set.
+- `generated_images/` (21 MB) holds source contact sheets only; nothing in the app references it. Kept as source art (deleting it would not shrink the clone, since it's in history).
 - Product data flags like `verification.requiresBaristaReview` drive the "Reference profile" / "Illustrated brew guide" labels. Don't present those recipes as confirmed.

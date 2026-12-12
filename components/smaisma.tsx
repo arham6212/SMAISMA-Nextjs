@@ -6,6 +6,7 @@ import { ChevronLeft, Menu, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { findProduct, type Language } from "../lib/catalogue";
+import { pageTitle } from "../lib/titles";
 import { BottomNavigation, Locale, Wordmark, useLocale } from "./ui";
 import { HomePage } from "./home";
 import { CoffeeLabPage } from "./coffee-lab";
@@ -70,6 +71,18 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
   }, [language]);
+  // Server metadata only knows English (the language lives in localStorage), and Next writes its <title> after this effect.
+  const title = pageTitle(slug);
+  const titleText = language === "ar"
+    ? (title ? `${title[1]} | سميسمة` : "سميسمة للقهوة المختصة")
+    : (title ? `${title[0]} | SMAISMA` : "SMAISMA Specialty Coffee");
+  useEffect(() => {
+    const apply = () => { if (document.title !== titleText) document.title = titleText; };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [titleText]);
 
   const toggle = () => {
     const nextLanguage = language === "en" ? "ar" : "en";

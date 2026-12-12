@@ -3,13 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { FlavoredSmaisma, Smaisma } from "../../components/smaisma";
 import { categories, findProduct, products, resolveCategory } from "../../lib/catalogue";
-
-const pages: Record<string, string> = {
-  menu: "Menu", rewards: "Rewards",
-  more: "More", compare: "Compare Drinks", finder: "Drink Finder", "finder/result": "Your Drink Match", "coffee-lab": "Coffee Lab",
-  events: "Events & Catering", "events/inquiry": "Event Inquiry", wholesale: "Wholesale Coffee",
-  "wholesale/inquiry": "Wholesale Inquiry", story: "Our Story", branches: "Our Branches", feedback: "Feedback",
-};
+import { pages, pageTitle } from "../../lib/titles";
 
 const retiredRewardPaths = ["rewards/claim", "rewards/redeem", "rewards/voucher"];
 
@@ -24,15 +18,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
-  const [section, id, variant] = (await params).slug ?? [];
-  const product = findProduct(id);
-  const variantTitle = section === "prepare" && product?.icedPreparation
-    ? (variant === "iced" ? product.icedPreparation : variant === "hot" ? product.preparation : undefined)?.title?.[0]
-    : undefined;
-  const title = pages[[section, id].filter(Boolean).join("/")] ??
-    variantTitle ?? product?.name[0] ?? pages[section];
-  // Only home has no page title; any other untitled path is about to 404.
-  return title ? { title } : section ? { title: "Page not found" } : {};
+  const title = pageTitle((await params).slug ?? [])?.[0];
+  return title ? { title } : {};
 }
 
 export default async function Page({ params }: { params: Promise<{ slug?: string[] }> }) {

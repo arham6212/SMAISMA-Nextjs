@@ -96,7 +96,7 @@ function FinderFlow({ showResult = false, restoreChoices = false }: { showResult
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const movingStep = useRef(false);
-  const [taste, setTaste] = useState<TasteChoice>();
+  const [chosenTaste, setTaste] = useState<TasteChoice>();
   const [temperature, setTemperature] = useState<Serving>("any");
   const [family, setFamily] = useState<DrinkFamily>();
   const [otherStyle, setOtherStyle] = useState<OtherDrinkStyle>();
@@ -142,6 +142,9 @@ function FinderFlow({ showResult = false, restoreChoices = false }: { showResult
 
   const lastStep = step === questions.length - 1;
   const other = family === "other";
+  // No coffee on the menu is fruity (V60 tops out at 1/5), so coffee only offers creamy or bold.
+  const tasteOptions = family === "coffee" ? tastes.filter(({ value }) => value !== "fruity") : tastes;
+  const taste = tasteOptions.find(({ value }) => value === chosenTaste)?.value;
   const fruitStep = other && otherStyle === "mojito" && mojitoFlavors.length > 0;
   const teaStep = other && otherStyle === "tea";
   const creamyStep = other && otherStyle === "creamy";
@@ -207,7 +210,7 @@ function FinderFlow({ showResult = false, restoreChoices = false }: { showResult
       {step === 0 && <FinderChoices name="drink-family" options={drinkFamilies} selected={family} onSelect={setFamily} />}
       {step === 1 && other && <FinderChoices name="other-drink-style" options={otherStyles} selected={otherStyle} onSelect={setOtherStyle} />}
       {step === 1 && !other && <fieldset className="finder-taste-grid" aria-labelledby="finder-question">
-        {tastes.map(({ value, title, note, image }) => <label key={value} className="finder-taste">
+        {tasteOptions.map(({ value, title, note, image }) => <label key={value} className="finder-taste">
           <input type="radio" name="taste" value={value} required checked={taste === value} onChange={() => setTaste(value)} />
           <span className="finder-taste-card">
             <Photo name={image} eager />

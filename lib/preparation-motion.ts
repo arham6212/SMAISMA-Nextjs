@@ -1,4 +1,5 @@
 import { gsap } from "gsap";
+import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 export function startPreparationMotion(
@@ -8,7 +9,9 @@ export function startPreparationMotion(
   onStageChange: (index: number) => void,
   fillStops?: number[],
 ) {
-  gsap.registerPlugin(ScrollTrigger);
+  gsap.registerPlugin(ScrollTrigger, MotionPathPlugin);
+  // Curve through the points: straight keyframe segments change direction with a jolt at each one.
+  const curve = (path: { xPercent: number; yPercent: number }[], curviness = 1.25) => ({ path, curviness });
 
   const endTime = stops[stops.length - 1];
   const scrollEnd = endTime + 0.22;
@@ -37,6 +40,8 @@ export function startPreparationMotion(
       const transitionStart = start + distance * (stir === undefined ? 0.13 : 0.24);
       const duration = distance * (stir === undefined ? 0.72 : 0.53);
       const motion = { duration, ease: "sine.inOut" };
+      // Spoon, pour and kettle enter here, before the frame changes. Stays past `start` so seek() lands on the previous caption.
+      const actionStart = start + distance * 0.04;
       if (referenceFill && fillStops && fillStops[index + 1] !== fillStops[index]) {
         timeline.to(referenceFill, { "--motion-fill": `${fillStops[index + 1] * 100}%`, ...motion }, transitionStart);
       }
@@ -44,14 +49,20 @@ export function startPreparationMotion(
       if (spoon && stir !== undefined) {
         timeline.to(spoon, {
           yPercent: 0, opacity: 1, duration: distance * 0.2, ease: "power1.out",
-        }, start + distance * 0.04);
+        }, actionStart);
         timeline.to(spoon, {
-          keyframes: [
-            { rotation: 11, xPercent: 95, yPercent: -3 },
-            { rotation: 3, xPercent: 0, yPercent: 1 },
-            { rotation: -12, xPercent: -95, yPercent: -2 },
-            { rotation: -6, xPercent: 0, yPercent: 0 },
-          ],
+          motionPath: curve([
+            { xPercent: 0, yPercent: 0 },
+            { xPercent: 95, yPercent: -3 },
+            { xPercent: 0, yPercent: 1 },
+            { xPercent: -95, yPercent: -2 },
+            { xPercent: 0, yPercent: 0 },
+          ], 0.4), // Sharp reversals: a looser curve lifts the spoon out of the glass.
+          duration,
+          ease: "sine.inOut",
+        }, transitionStart);
+        timeline.to(spoon, {
+          keyframes: { rotation: [11, 3, -12, -6], easeEach: "sine.inOut" },
           duration,
           ease: "none",
         }, transitionStart);
@@ -61,22 +72,22 @@ export function startPreparationMotion(
       }
 
       if (stream && pour) {
-        const pourStart = start + distance * 0.04;
         timeline.set(stream, {
           attr: { "data-liquid": pour },
-          opacity: 0.92,
+          opacity: 0,
           clipPath: "inset(0 0 100% 0)",
-        }, pourStart);
+        }, actionStart);
         timeline.to(stream, {
           clipPath: "inset(0 0 0% 0)",
+          opacity: 0.92,
           duration: distance * 0.15,
-          ease: "power1.in",
-        }, pourStart);
+          ease: "sine.out",
+        }, actionStart);
         timeline.to(stream, {
           clipPath: "inset(100% 0 0% 0)",
           opacity: 0,
           duration: distance * 0.2,
-          ease: "power1.in",
+          ease: "sine.inOut",
         }, start + distance * 0.64);
       }
 
@@ -90,7 +101,8 @@ export function startPreparationMotion(
         }, start + distance * 0.15);
         if (kettle === "spiral") {
           timeline.to(kettleRig, {
-            keyframes: [
+            motionPath: curve([
+              { xPercent: 0, yPercent: 0 },
               { xPercent: 5, yPercent: -1 },
               { xPercent: 9, yPercent: 1 },
               { xPercent: 5, yPercent: 3 },
@@ -102,9 +114,9 @@ export function startPreparationMotion(
               { xPercent: 13, yPercent: 0 },
               { xPercent: 9, yPercent: 5 },
               { xPercent: 0, yPercent: 5 },
-            ],
+            ]),
             duration: distance * 0.57,
-            ease: "none",
+            ease: "sine.inOut",
           }, start + distance * 0.2);
         }
         timeline.to(water, { clipPath: "inset(100% 0 0% 0)", duration: distance * 0.1 }, start + distance * 0.74);
@@ -142,7 +154,7 @@ export function startPreparationMotion(
       }
 
       timeline.set(frames[index], { opacity: 0 }, transitionStart + duration);
-      return transitionStart + duration / 2;
+      return pour || kettle || stir !== undefined ? actionStart : transitionStart;
     });
 
     timeline.to({}, { duration: 0.22 }, endTime);
@@ -161,7 +173,7 @@ export function startPreparationMotion(
       animation: timeline,
       start: "top top",
       end: "bottom bottom",
-      scrub: 0.26,
+      scrub: 0.5,
     });
   }, track);
 
