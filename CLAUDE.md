@@ -54,7 +54,7 @@ Used by `/prepare/spanish-latte` and `/prepare/v60/hot|iced`.
 Flow in `components/preparation.tsx`:
 1. Renders every stage as a stacked `.preparation-frame` (only `.current` visible) plus optional overlay rigs: `.preparation-pour`, `.preparation-bar-spoon`, `.preparation-kettle`, `.preparation-brew-drop`, `.preparation-lift`. Without JS/GSAP the up/down buttons just swap `.current`.
 2. If `(prefers-reduced-motion: no-preference) and (min-height: 480px)` matches, it dynamically imports the motion module **and** waits for every frame image to `decode()`, then sets `data-scroll` on the section. CSS then makes the section `100svh + --preparation-distance` tall with a sticky view.
-3. `startPreparationMotion(track, frames, stops, onStageChange)` builds one paused timeline inside `gsap.context` and binds it to a `ScrollTrigger` (`start: "top top"`, `end: "bottom bottom"`, `scrub: 0.26`).
+3. `startPreparationMotion(track, frames, stops, onStageChange)` builds one paused timeline inside `gsap.context` and binds it to a `ScrollTrigger` (`start: "top top"`, `end: "bottom bottom"`, `scrub: 0.5`).
 4. Re-runs if the media query changes; `destroy()` → `context.revert()` on unmount.
 
 Timeline model:
