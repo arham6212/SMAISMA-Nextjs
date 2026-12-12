@@ -99,8 +99,8 @@ export function CoffeeLabPage() {
         </article>
         <article>
           <h3>{t("What the foam changes", "كيف تغيّر الرغوة ملمس القهوة")}</h3>
-          <p>{t("Compare Flat White and Cappuccino. Their espresso proportions are close in this model. A flat white has a thin layer of fine, silky bubbles, while the cappuccino has a thicker foam cap. Notice the difference in the first sip.",
-            "قارن الفلات وايت بالكابتشينو. نسبة الإسبريسو متقاربة في هذا النموذج. يتميّز الفلات وايت بطبقة رقيقة من الفقاعات الناعمة، بينما تعلو الكابتشينو رغوة أكثر سماكة. لاحظ الفرق من أول رشفة.")}</p>
+          <p>{t("Compare Flat White and Cappuccino. Their espresso proportions are close. A flat white has a thin layer of fine, silky bubbles, while the cappuccino has a thicker foam cap. Notice the difference in the first sip.",
+            "قارن الفلات وايت بالكابتشينو. نسبة الإسبريسو متقاربة. يتميّز الفلات وايت بطبقة رقيقة من الفقاعات الناعمة، بينما تعلو الكابتشينو رغوة أكثر سماكة. لاحظ الفرق من أول رشفة.")}</p>
           <Link href="/compare?left=flat-white&right=cappuccino" className="text-link">{t("Compare Flat White and Cappuccino", "قارن الفلات وايت بالكابتشينو")} <Arrow /></Link>
         </article>
       </div>

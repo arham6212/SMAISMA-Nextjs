@@ -2,7 +2,7 @@ import type { IngredientLayer, ReferenceQuantities } from "./menu-schema";
 
 export function formatPreparationAmount(amount: number, unit: "mL" | "g", language: "en" | "ar") {
   const label = language === "ar" ? (unit === "mL" ? "مل" : "غ") : unit;
-  return `${new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en", { maximumFractionDigits: 2 }).format(amount)} ${label}`;
+  return `${new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en", { maximumFractionDigits: amount < 10 ? 1 : 0 }).format(amount)} ${label}`;
 }
 
 export function referenceIngredientForLayer(ingredient: string, reference?: ReferenceQuantities) {

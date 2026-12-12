@@ -2855,7 +2855,7 @@
       "category": "matcha",
       "price": 18,
       "currency": "QAR",
-      "description": "Earthy green tea with a creamy milk base in this reference recipe.",
+      "description": "Earthy green tea with a creamy milk base.",
       "ingredients": [
         "matcha powder",
         "water",
@@ -3638,7 +3638,7 @@
       "category": "mojitos",
       "price": 15,
       "currency": "QAR",
-      "description": "Cold, sparkling strawberry-flavoured refresher with citrus and mint in a typical virgin recipe.",
+      "description": "Cold, sparkling strawberry-flavoured refresher with citrus and mint.",
       "ingredients": [
         "strawberry flavour (fruit or syrup)",
         "lime juice",
@@ -3824,7 +3824,7 @@
       "category": "mojitos",
       "price": 15,
       "currency": "QAR",
-      "description": "Cold, sparkling blueberry-flavoured refresher with citrus and mint in a typical virgin recipe.",
+      "description": "Cold, sparkling blueberry-flavoured refresher with citrus and mint.",
       "ingredients": [
         "blueberry flavour (fruit or syrup)",
         "lime juice",
@@ -4010,7 +4010,7 @@
       "category": "mojitos",
       "price": 15,
       "currency": "QAR",
-      "description": "Cold, sparkling watermelon-flavoured refresher with citrus and mint in a typical virgin recipe.",
+      "description": "Cold, sparkling watermelon-flavoured refresher with citrus and mint.",
       "ingredients": [
         "watermelon flavour (fruit or syrup)",
         "lime juice",
@@ -4196,7 +4196,7 @@
       "category": "mojitos",
       "price": 15,
       "currency": "QAR",
-      "description": "Cold, sparkling pomegranate-flavoured refresher with citrus and mint in a typical virgin recipe.",
+      "description": "Cold, sparkling pomegranate-flavoured refresher with citrus and mint.",
       "ingredients": [
         "pomegranate flavour (fruit or syrup)",
         "lime juice",

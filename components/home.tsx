@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Coffee, CupSoda } from "lucide-react";
 import { useRef, useState } from "react";
 import { categories, findProduct } from "../lib/catalogue";
-import { Arrow, Photo, StampRow, useLocale } from "./ui";
+import { Arrow, Photo, Price, StampRow, useLocale } from "./ui";
 
 const featuredDrinks = ["spanish-latte", "v60", "matcha", "strawberry-mojito"].flatMap((id) => {
   const product = findProduct(id);
@@ -51,6 +51,7 @@ function FeaturedCarousel() {
       {featuredDrinks.map(({ product, image }) => <article className="home-feature" key={product.id}>
         <div className="feature-copy">
           <h3>{localize(product.name)}</h3>
+          {product.price !== undefined && <Price amount={product.price} />}
           <p>{localize(product.profile)}</p>
           <Link href={product.preparation ? `/prepare/${product.id}` : `/product/${product.id}`} className="text-link">
             {product.preparation ? t("See how it’s made", "شاهد طريقة التحضير") : t("View drink", "عرض المشروب")} <Arrow />

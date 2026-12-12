@@ -119,8 +119,8 @@ export function Rewards() {
     <div className="loyalty-card">
       <h2>{t("Your sixth coffee is on us.", "قهوتك السادسة علينا.")}</h2>
       <StampRow />
-      <p>{t(`Once rewards launch, earn one stamp per qualifying coffee. Collect ${stampTarget} stamps to get a free coffee.`,
-        `عند إطلاق البرنامج، ستحصل على ختم مع كل قهوة مؤهلة. اجمع ${stampTarget} أختام لتحصل على قهوة مجانية.`)}</p>
+      <p>{t(`Once rewards launch, earn one stamp per qualifying coffee. Buy ${stampTarget}, and your sixth coffee is free.`,
+        `عند إطلاق البرنامج، ستحصل على ختم مع كل قهوة مؤهلة. اشترِ ${stampTarget} واحصل على القهوة السادسة مجاناً.`)}</p>
     </div>
   </section>;
 }
