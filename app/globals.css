@@ -550,8 +550,10 @@ svg { flex: none; stroke-width: 1.65; }
 .stage-controls .icon-button { border: 0; background: transparent; }
 .stage-controls .icon-button[aria-disabled="true"] { opacity: .48; cursor: default; }
 @media (max-height: 650px) {
-  .preparation-view { gap: 6px; padding-top: calc(67px + env(safe-area-inset-top)); }
-  .preparation-media { --preparation-media-height: clamp(145px, 44svh, 290px); }
+  /* Keep the default top padding: the fixed header is 73–82px. `safe` starts an overflowing view below it. */
+  .preparation-view { gap: 6px; align-content: safe center; }
+  /* Image takes what the heading, caption and buttons leave, so they fit while the view is pinned. */
+  .preparation-media { --preparation-media-height: clamp(120px, calc(100svh - 345px), 290px); }
   .preparation-heading h1 { font-size: clamp(30px, 6vw, 45px); }
 }
 
