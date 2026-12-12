@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
 import { Arrow, CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
+import { OrderOnWhatsApp } from "./visit";
 import { tasteAttributes } from "../lib/drink-discovery";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
 import type { ReferenceQuantities } from "../lib/menu-schema";
@@ -55,7 +56,7 @@ export function Catalogue({ category }: { category?: string }) {
 
 function IngredientQuantities({ reference }: { reference: ReferenceQuantities }) {
   const { t, localize, language } = useLocale();
-  const format = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en", { maximumFractionDigits: 2 });
+  const format = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en", { maximumFractionDigits: 1 });
   const unit = (value: "mL" | "g") => value === "mL" ? t("mL", "مل") : t("g", "غ");
   const basis = {
     drink_mix: t("Based on the mixed drink before any serving ice melts.", "الحساب للمشروب بعد المزج وقبل ذوبان ثلج التقديم."),
@@ -106,6 +107,7 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
         </div>
         <p className="product-profile">{localize(product.profile)}</p>
         <CompareDrinkLink product={product} />
+        {product.source.available !== false && <OrderOnWhatsApp name={localize(product.name)} />}
       </div>
       <div className="product-info">
         {product.flavors && <fieldset className="coffee-flavors">
@@ -128,7 +130,7 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
             <p>{product.icedPreparation ? t("Choose hot or iced", "اختر ساخنة أو مثلجة") : t("See how it’s made", "شاهد طريقة التحضير")}</p>
           </div><Play size={23} />
         </Link>}
-        {source.referenceQuantities && <IngredientQuantities reference={source.referenceQuantities} />}
+        {source.referenceQuantities && source.referenceQuantities.ingredients.length > 1 && <IngredientQuantities reference={source.referenceQuantities} />}
         {(source.preparation.length > 0 || source.variants.some(({ ingredientLayers, preparation }) => ingredientLayers.length || preparation.length)) &&
           <RecipePreview product={source} />}
       </div>

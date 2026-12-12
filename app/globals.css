@@ -788,3 +788,10 @@ svg { flex: none; stroke-width: 1.65; }
 .recipe-controls { display: flex; align-items: center; justify-content: center; gap: 6px; margin-block-start: 6px; }
 .recipe-controls button:disabled { opacity: .4; }
 
+
+.visit-card { margin-block: 28px 8px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.visit-card h2 { margin: 0 0 12px; }
+.visit-card p { display: flex; align-items: center; gap: 9px; margin: 6px 0; color: var(--muted); }
+.visit-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.visit-actions .button { padding-inline: 14px; }
+.order-whatsapp { margin-top: 12px; }

@@ -18,8 +18,14 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
-  const title = pageTitle((await params).slug ?? [])?.[0];
-  return title ? { title } : {};
+  const slug = (await params).slug ?? [];
+  const title = pageTitle(slug)?.[0];
+  const [section, id] = slug;
+  const product = (section === "product" || section === "prepare") ? findProduct(id) : undefined;
+  const category = section === "menu" ? categories.find((item) => item.id === resolveCategory(id)) : undefined;
+  const description = product ? `${product.name[0]}: ${product.profile[0]}` :
+    category ? `${category.name[0]} at SMAISMA, Al Wakra Souq. See the full menu with prices.` : undefined;
+  return { ...(title && { title }), ...(description && { description }) };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug?: string[] }> }) {

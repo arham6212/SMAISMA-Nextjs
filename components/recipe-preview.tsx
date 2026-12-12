@@ -126,11 +126,11 @@ export function RecipePreview({ product }: { product: MenuProduct }) {
   const [variantId, setVariantId] = useState(product.variants[0]?.id);
   const variant = product.variants.find(({ id }) => id === variantId) ?? product.variants[0];
   return <details className="details recipe-preview" onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary>{t("Reference preparation", "التحضير المرجعي")}</summary>
+    <summary>{t("How it is prepared", "طريقة التحضير")}</summary>
     {open && <>
       <p>{t("An illustrative guide. Ask the team to confirm the café recipe and serving options.", "دليل توضيحي. اسأل الفريق عن وصفة المقهى وخيارات التقديم.")}</p>
       {product.variants.length > 1 && <label className="recipe-variant">
-        {t("Reference serving style", "طريقة التقديم المرجعية")}
+        {t("Serving style", "طريقة التقديم")}
         <select value={variant?.id} onChange={(event) => setVariantId(event.target.value)}>
           {product.variants.map(({ id, temperature }) => <option key={id} value={id}>{localize(temperatureNames[temperature])}</option>)}
         </select>
