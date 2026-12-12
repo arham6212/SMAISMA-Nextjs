@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
 import { Arrow, CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
+import { OrderOnWhatsApp } from "./visit";
 import { tasteAttributes } from "../lib/drink-discovery";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
 import type { ReferenceQuantities } from "../lib/menu-schema";
@@ -106,6 +107,7 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
         </div>
         <p className="product-profile">{localize(product.profile)}</p>
         <CompareDrinkLink product={product} />
+        {product.source.available !== false && <OrderOnWhatsApp name={localize(product.name)} />}
       </div>
       <div className="product-info">
         {product.flavors && <fieldset className="coffee-flavors">

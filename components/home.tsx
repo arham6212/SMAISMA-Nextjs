@@ -5,6 +5,7 @@ import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Coffee, CupSoda }
 import { useRef, useState } from "react";
 import { categories, findProduct } from "../lib/catalogue";
 import { Arrow, Photo, Price, StampRow, useLocale } from "./ui";
+import { VisitCard } from "./visit";
 
 const featuredDrinks = ["spanish-latte", "v60", "matcha", "strawberry-mojito"].flatMap((id) => {
   const product = findProduct(id);
@@ -123,6 +124,7 @@ export function HomePage({ header }: { header: React.ReactNode }) {
         </div>
         <StampRow compact />
       </Link>
+      <VisitCard />
     </div>
   </>;
 }

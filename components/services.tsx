@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, MapPin, MessageSquare } from "lucide-react";
+import { ChevronRight, MessageSquare } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { brand, type Translation } from "../lib/catalogue";
 import { Arrow, Photo, StampRow, useLocale } from "./ui";
+import { VisitCard } from "./visit";
 
 const brandPages: Record<string, { title: Translation; body: Translation; image: string }> = {
   story: { title: ["A Qatari Coffee Journey", "رحلة قهوة قطرية"], body: ["Rooted in Qatari hospitality, from the traditional dallah to specialty coffee.", "جذورنا في الضيافة القطرية، من الدلّة التقليدية إلى القهوة المختصة."], image: "story" },
@@ -30,7 +31,7 @@ export function BrandPage({ section }: { section: string }) {
   const page = brandPages[section];
   return <section className="container inner-page">
     <div className="business-hero" data-theme="dark"><Photo name={page.image} eager /><div><h1>{localize(page.title)}</h1><p>{localize(page.body)}</p></div></div>
-    {section === "branches" && <a className="button secondary" href="https://www.google.com/maps/search/?api=1&query=Smaisma+Coffee+Al+Wakra+Souq" target="_blank" rel="noreferrer"><MapPin size={18} /> {t("Find on Google Maps", "اعثر علينا في خرائط Google")}</a>}
+    {section === "branches" && <VisitCard />}
     {section === "events" && <Link className="button" href="/events/inquiry">{t("Plan your event", "خطّط لفعاليتك")} <Arrow /></Link>}
     {section === "wholesale" && <Link className="button" href="/wholesale/inquiry">{t("Request a wholesale quote", "اطلب عرض سعر للجملة")} <Arrow /></Link>}
     {section === "story" && <Link className="button secondary" href="/menu">{t("Explore menu", "استكشف القائمة")} <Arrow /></Link>}
