@@ -578,7 +578,8 @@ svg { flex: none; stroke-width: 1.65; }
 .loyalty-card .stamps svg { width: 56%; height: 56%; }
 .loyalty-card p { font-size: .875rem; color: var(--muted); max-width: 42ch; margin-inline: auto; }
 
-@media (min-width: 375px) {
+/* Below 390px the location label runs into the language toggle. */
+@media (min-width: 390px) {
   .header-location { display: inline-block; }
 }
 @media (min-width: 700px) {
