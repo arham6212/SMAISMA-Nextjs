@@ -120,13 +120,14 @@ export default function Preparation({ product, preparation, flavor }: { product:
   }
 
   const activeStage = stages[stage];
+  const formatNumber = (value: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(value);
   const amounts = activeStage.referenceIngredients?.flatMap((name) => {
     const ingredient = reference?.ingredients.find((item) => item.name === name);
     return ingredient && ingredient.amount !== null ? [{ ...ingredient, amount: ingredient.amount }] : [];
   });
 
   return <section className="preparation" ref={track}
-    style={{ "--preparation-distance": stops[stops.length - 1] * 80 + "svh" } as CSSProperties}>
+    style={{ "--preparation-distance": stops[stops.length - 1] * 68 + "svh" } as CSSProperties}>
     <div className="preparation-view container">
       <div className="preparation-heading">
         {preparation.title && <span className="eyebrow">
@@ -178,7 +179,8 @@ export default function Preparation({ product, preparation, flavor }: { product:
         </div>
       </div>}
       <div className="preparation-caption">
-        <div aria-live="polite" aria-atomic="true">
+        <div aria-live="polite" aria-atomic="true" className="preparation-caption-copy" key={stage}>
+          <span className="preparation-step">{t("Step", "الخطوة")} {formatNumber(stage + 1)} / {formatNumber(stages.length)}</span>
           <h2>{localize(activeStage.name)}</h2>
           {Boolean(amounts?.length) && <ul className="preparation-amounts">
             {amounts?.map(({ name, amount, unit }) => <li key={name}>
@@ -188,6 +190,9 @@ export default function Preparation({ product, preparation, flavor }: { product:
             </li>)}
           </ul>}
           {activeStage.note && <p className="preparation-note">{localize(activeStage.note)}</p>}
+        </div>
+        <div className="preparation-dots" aria-hidden="true">
+          {stages.map((_, index) => <span key={index} data-current={index === stage ? "" : undefined} data-done={index < stage ? "" : undefined} />)}
         </div>
         <div className="stage-controls">
           <button type="button" className="icon-button" aria-label={t("Previous stage", "المرحلة السابقة")}

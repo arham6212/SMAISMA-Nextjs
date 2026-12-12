@@ -15,7 +15,7 @@ const brandPages: Record<string, { title: Translation; body: Translation; image:
 };
 
 export function BrandPage({ section }: { section: string }) {
-  const { t, language, toggle, localize } = useLocale();
+  const { t, localize } = useLocale();
   if (section === "more") return <section className="container inner-page">
     <div className="business-hero" data-theme="dark"><Photo name="story" eager /><div><h1>{t("Discover Smaisma", "اكتشف سميسمة")}</h1>
       <p>{t("Our story, locations and more ways to connect.", "قصتنا وفروعنا وطرق التواصل معنا.")}</p></div></div>
@@ -25,7 +25,6 @@ export function BrandPage({ section }: { section: string }) {
           href === "events" ? t("Events & Catering", "الفعاليات والضيافة") : t("Wholesale Coffee", "قهوة بالجملة")}</h2><ChevronRight className="directional" /></Link>)}
       <Link href="/feedback"><MessageSquare /><h2>{t("Share Your Feedback", "شاركنا رأيك")}</h2><ChevronRight className="directional" /></Link>
     </div>
-    <button className="button secondary" onClick={toggle}>{language === "en" ? "العربية" : "English"}</button>
   </section>;
 
   const page = brandPages[section];
