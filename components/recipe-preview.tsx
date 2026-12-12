@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { ingredientName, stepName, temperatureNames } from "../lib/menu-copy";
-import type { IngredientLayer, MenuProduct, MenuVariant } from "../lib/menu-schema";
+import type { IngredientLayer, MenuProduct, MenuVariant, ReferenceQuantities } from "../lib/menu-schema";
+import { formatPreparationAmount, measuredLiquidLayers, referenceIngredientForLayer } from "../lib/preparation-quantities";
 import { useLocale } from "./ui";
 
 const vesselShapes: Record<string, string> = {
@@ -13,8 +14,8 @@ const vesselShapes: Record<string, string> = {
   dallah: "pot", teapot: "pot", "water-bottle": "bottle", "ice-cream-cone": "cone", "dessert-plate": "plate",
 };
 
-function ServingVessel({ vesselId, layers }: { vesselId: string; layers: IngredientLayer[] }) {
-  const { localize } = useLocale();
+function ServingVessel({ vesselId, layers, reference }: { vesselId: string; layers: IngredientLayer[]; reference?: ReferenceQuantities }) {
+  const { localize, language } = useLocale();
   return <div className="recipe-composition">
     <div className="recipe-vessel" data-shape={vesselShapes[vesselId] ?? "glass"} aria-hidden="true">
       <div className="recipe-fill">
@@ -23,18 +24,26 @@ function ServingVessel({ vesselId, layers }: { vesselId: string; layers: Ingredi
       </div>
     </div>
     <ul className="recipe-ingredients">
-      {layers.map(({ ingredient, color }, index) => <li key={index}>
-        <span aria-hidden="true" style={{ backgroundColor: color }} />{localize(ingredientName(ingredient))}
-      </li>)}
+      {layers.map(({ ingredient, color }, index) => {
+        const measured = referenceIngredientForLayer(ingredient, reference);
+        return <li key={index}>
+          <span aria-hidden="true" style={{ backgroundColor: color }} />{localize(ingredientName(measured?.name ?? ingredient))}
+          {measured?.amount != null && <strong>{formatPreparationAmount(measured.amount, measured.unit, language)}</strong>}
+        </li>;
+      })}
     </ul>
   </div>;
 }
 
 function RecipeSequence({ product, variant }: { product: MenuProduct; variant?: MenuVariant }) {
-  const { t, localize } = useLocale();
+  const { t, localize, language } = useLocale();
   const steps = useMemo(() => [...(variant?.preparation.length ? variant.preparation : product.preparation)]
     .sort((a, b) => a.order - b.order), [variant, product]);
-  const layers = variant?.ingredientLayers.filter((layer) => layer.relativeVolume > 0) ?? [];
+  const reference = (variant && product.referenceQuantitiesByTemperature?.[variant.temperature]) ?? product.referenceQuantities;
+  const illustrations = useMemo(() => variant?.ingredientLayers.filter((layer) => layer.relativeVolume > 0) ?? [], [variant]);
+  const measuredLayers = useMemo(() => measuredLiquidLayers(illustrations, reference), [illustrations, reference]);
+  const layers = measuredLayers ?? illustrations;
+  const hasLayerAmounts = layers.some((layer) => referenceIngredientForLayer(layer.ingredient, reference)?.amount != null);
   const [step, setStep] = useState(0);
   const [run, setRun] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -54,15 +63,23 @@ function RecipeSequence({ product, variant }: { product: MenuProduct; variant?: 
         const fills = element.querySelectorAll("[data-recipe-layer]");
         const timeline = gsap.timeline();
         const stepSeconds = 2;
-        // Layers and steps rarely pair one-to-one: give each bottom-up layer whole steps, in order, over the run.
-        fills.forEach((fill, index) => {
-          const first = Math.floor(index * steps.length / fills.length);
-          const last = Math.floor((index + 1) * steps.length / fills.length);
-          timeline.fromTo(fill, { scaleY: 0, opacity: 0 }, {
+        if (measuredLayers) {
+          // Measured layers fill by volume. Preparation steps retain their own timing.
+          [...fills].forEach((fill, index) => timeline.fromTo(fill, { scaleY: 0, opacity: 0 }, {
             scaleY: 1, opacity: 1, transformOrigin: "center bottom",
-            duration: Math.max(last - first, 1) * stepSeconds * 0.8, ease: "power1.inOut",
-          }, first * stepSeconds);
-        });
+            duration: 0.16 + measuredLayers[index].relativeVolume / 100, ease: "power2.out", immediateRender: true,
+          }));
+        } else {
+          // Layers and steps rarely pair one-to-one: give each bottom-up layer whole steps, in order, over the run.
+          fills.forEach((fill, index) => {
+            const first = Math.floor(index * steps.length / fills.length);
+            const last = Math.floor((index + 1) * steps.length / fills.length);
+            timeline.fromTo(fill, { scaleY: 0, opacity: 0 }, {
+              scaleY: 1, opacity: 1, transformOrigin: "center bottom",
+              duration: Math.max(last - first, 1) * stepSeconds * 0.8, ease: "power1.inOut",
+            }, first * stepSeconds);
+          });
+        }
         steps.forEach((_, index) => timeline.call(() => setStep(index), [], index * stepSeconds));
       }, element);
       stop.current = () => context.revert();
@@ -72,7 +89,7 @@ function RecipeSequence({ product, variant }: { product: MenuProduct; variant?: 
       stop.current?.();
       stop.current = undefined;
     };
-  }, [run, steps]);
+  }, [run, steps, measuredLayers]);
 
   function move(nextStep: number) {
     setRun(0);
@@ -81,8 +98,10 @@ function RecipeSequence({ product, variant }: { product: MenuProduct; variant?: 
 
   return <div ref={root} className="recipe-sequence">
     {layers.length > 0 && <>
-      <p>{t("Illustrative layers", "طبقات توضيحية")}</p>
-      <ServingVessel vesselId={variant?.vesselId ?? product.visual.vesselId} layers={layers} />
+      <p>{measuredLayers ? t("Reference liquid proportions", "نسب السوائل المرجعية") : t("Illustrative layers", "طبقات توضيحية")}
+        {reference && hasLayerAmounts && <> · {t("per", "لكل")} {formatPreparationAmount(reference.per, reference.basisUnit, language)}</>}
+      </p>
+      <ServingVessel vesselId={variant?.vesselId ?? product.visual.vesselId} layers={layers} reference={reference} />
     </>}
     {steps.length > 0 && <>
       <p className="recipe-step" aria-live="polite">

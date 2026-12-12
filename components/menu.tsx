@@ -4,10 +4,11 @@ import Link from "next/link";
 import { ArrowLeftRight, Play, Search } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
+import { categories, comparable, findProduct, menuDataset, products, type Product } from "../lib/catalogue";
 import { Arrow, CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
 import { tasteAttributes } from "../lib/drink-discovery";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
+import type { ReferenceQuantities } from "../lib/menu-schema";
 import { RecipePreview } from "./recipe-preview";
 
 export function Catalogue({ category }: { category?: string }) {
@@ -52,6 +53,38 @@ export function Catalogue({ category }: { category?: string }) {
   </section>;
 }
 
+function IngredientQuantities({ reference }: { reference: ReferenceQuantities }) {
+  const { t, localize, language } = useLocale();
+  const format = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en", { maximumFractionDigits: 2 });
+  const unit = (value: "mL" | "g") => value === "mL" ? t("mL", "مل") : t("g", "غ");
+  const basis = {
+    drink_mix: t("Based on the mixed drink before any serving ice melts.", "الحساب للمشروب بعد المزج وقبل ذوبان ثلج التقديم."),
+    brewed_drink: t("Scaled to estimated brewed volume. The amounts are inputs used to brew it.", "الحساب بحسب الحجم التقريبي بعد التحضير. الكميات تخص المكونات المستخدمة في التحضير."),
+    blended_drink: t("Based on the estimated volume after blending.", "الحساب بحسب الحجم التقريبي بعد الخفق."),
+    food_inputs: t("Based on ingredient weight before cooking or churning, excluding optional toppings.", "الحساب بحسب وزن المكونات قبل الطهي أو الخفق والتجميد، دون الإضافات الاختيارية."),
+  }[reference.basis];
+  const sources = reference.sourceIds.flatMap((id) => {
+    const url = menuDataset.sources[id];
+    return url ? [url] : [];
+  });
+
+  return <details className="details ingredient-quantities">
+    <summary>{t(`Ingredients per ${format.format(reference.per)} ${unit(reference.basisUnit)}`,
+      `المكونات لكل ${format.format(reference.per)} ${unit(reference.basisUnit)}`)}</summary>
+    <p>{t("Reference estimate. SMAISMA’s recipe may differ.", "تقدير مرجعي. قد تختلف وصفة سميسمة.")} {basis}</p>
+    <dl>
+      {reference.ingredients.map(({ name, amount, unit: ingredientUnit }) => <div key={name}>
+        <dt>{localize(ingredientName(name))}</dt>
+        <dd>{amount === null ? t("For serving", "للتقديم") : `${format.format(amount)} ${unit(ingredientUnit)}`}</dd>
+      </div>)}
+    </dl>
+    {reference.note && <p>{localize(reference.note)}</p>}
+    {sources.length > 0 && <ul className="ingredient-sources" aria-label={t("Recipe references", "مراجع الوصفة")}>
+      {sources.map((url) => <li key={url}><a href={url} target="_blank" rel="noreferrer" dir="ltr">{new URL(url).hostname.replace(/^www\./, "")}</a></li>)}
+    </ul>}
+  </details>;
+}
+
 export function ProductPage({ product, initialFlavor }: { product: Product; initialFlavor?: string }) {
   const { t, localize } = useLocale();
   const [flavor, setFlavor] = useState(initialFlavor);
@@ -67,7 +100,9 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
 
   return <div className="container inner-page product-page">
     <section className="product-detail" aria-labelledby="product-title">
-      {product.image && <Photo name={product.image} alt={localize(product.name)} eager />}
+      {product.image && <figure className="product-media">
+        <Photo name={product.image} alt={localize(product.name)} eager />
+      </figure>}
       <div className="product-intro">
         <div className="product-identity">
           {category && <Link className="eyebrow" href={`/menu/${category.id}`}>{localize(category.name)}</Link>}
@@ -99,6 +134,7 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
             <p>{product.icedPreparation ? t("Choose hot or iced", "اختر ساخنة أو مثلجة") : t("See how it’s made", "شاهد طريقة التحضير")}</p>
           </div><Play size={23} />
         </Link>}
+        {source.referenceQuantities && <IngredientQuantities reference={source.referenceQuantities} />}
         {(source.preparation.length > 0 || source.variants.some(({ ingredientLayers, preparation }) => ingredientLayers.length || preparation.length)) &&
           <RecipePreview product={source} />}
       </div>

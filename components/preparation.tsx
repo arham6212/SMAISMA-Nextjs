@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import Link from "next/link";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { CoffeeFlavor, Product, ProductPreparation } from "../lib/catalogue";
+import { ingredientName } from "../lib/menu-copy";
+import { formatPreparationAmount, measuredLiquidLayers } from "../lib/preparation-quantities";
 import { Arrow, Photo, useLocale, Wordmark } from "./ui";
 
 export function PreparationTemperature({ product, hot, iced, flavor }: { product: Product; hot: ProductPreparation; iced: ProductPreparation; flavor?: CoffeeFlavor }) {
@@ -26,8 +28,24 @@ export function PreparationTemperature({ product, hot, iced, flavor }: { product
 }
 
 export default function Preparation({ product, preparation, flavor }: { product: Product; preparation: ProductPreparation; flavor?: CoffeeFlavor }) {
-  const { t, localize } = useLocale();
+  const { t, localize, language } = useLocale();
   const { stages } = preparation;
+  const temperature = preparation.referenceTemperature;
+  const reference = temperature === "iced"
+    ? product.source.referenceQuantitiesByTemperature?.iced
+    : product.source.referenceQuantities;
+  const layers = useMemo(() => preparation.showReferenceFill
+    ? measuredLiquidLayers(product.source.variants[0]?.ingredientLayers ?? [], reference)
+    : undefined, [preparation.showReferenceFill, product, reference]);
+  const fillStops = useMemo(() => {
+    if (!layers) return undefined;
+    const added = new Set<string>();
+    const total = layers.reduce((sum, layer) => sum + layer.relativeVolume, 0);
+    return stages.map((step) => {
+      step.referenceIngredients?.forEach((ingredient) => added.add(ingredient));
+      return layers.reduce((sum, layer) => sum + (added.has(layer.ingredient) ? layer.relativeVolume : 0), 0) / total;
+    });
+  }, [layers, stages]);
   const liftIndex = stages.findIndex(({ lift }) => lift);
   const stops = useMemo(() => {
     const times = [0];
@@ -38,7 +56,7 @@ export default function Preparation({ product, preparation, flavor }: { product:
   }, [stages]);
 
   const track = useRef<HTMLElement>(null);
-  const seek = useRef<((index: number) => void) | undefined>(undefined);
+  const seek = useRef<((index: number, behavior?: ScrollBehavior) => void) | undefined>(undefined);
   const lastStage = useRef(0);
   const [stage, setStage] = useState(0);
 
@@ -73,7 +91,7 @@ export default function Preparation({ product, preparation, flavor }: { product:
         const motion = startPreparationMotion(element, frames, stops, (index) => {
           lastStage.current = index;
           setStage(index);
-        });
+        }, fillStops);
         destroy = motion.destroy;
         seek.current = motion.seek;
         if (selectedStage !== 0) motion.seek(selectedStage, "instant");
@@ -91,10 +109,10 @@ export default function Preparation({ product, preparation, flavor }: { product:
       seek.current = undefined;
       delete element.dataset.scroll;
     };
-  }, [stops]);
+  }, [stops, fillStops]);
 
   function move(index: number) {
-    if (seek.current) seek.current(index);
+    if (seek.current) seek.current(index, "instant");
     else {
       lastStage.current = index;
       setStage(index);
@@ -102,6 +120,10 @@ export default function Preparation({ product, preparation, flavor }: { product:
   }
 
   const activeStage = stages[stage];
+  const amounts = activeStage.referenceIngredients?.flatMap((name) => {
+    const ingredient = reference?.ingredients.find((item) => item.name === name);
+    return ingredient && ingredient.amount !== null ? [{ ...ingredient, amount: ingredient.amount }] : [];
+  });
 
   return <section className="preparation" ref={track}
     style={{ "--preparation-distance": stops[stops.length - 1] * 80 + "svh" } as CSSProperties}>
@@ -111,7 +133,10 @@ export default function Preparation({ product, preparation, flavor }: { product:
           {localize(preparation.title)}{flavor && <> · {localize(flavor.name)}</>}
         </span>}
         <h1>{localize(product.name)}</h1>
-        {product.source.verification.requiresBaristaReview &&
+        {reference ? <p className="preparation-reference">
+          {t("Reference amounts per", "كميات مرجعية لكل")} {formatPreparationAmount(reference.per, reference.basisUnit, language)}
+          {reference.basis === "brewed_drink" && <> {t("brewed", "بعد التحضير")}</>}
+        </p> : product.source.verification.requiresBaristaReview &&
           <p className="preparation-reference">{t("Illustrated brew guide", "دليل تحضير توضيحي")}</p>}
       </div>
       <div className="preparation-media">
@@ -147,9 +172,21 @@ export default function Preparation({ product, preparation, flavor }: { product:
           {preparation.glassWordmark && <Wordmark decorative />}
         </div>
       </div>
+      {layers && fillStops && <div className="preparation-fill" aria-hidden="true">
+        <div className="preparation-fill-layers" style={{ "--stage-fill": `${fillStops[stage] * 100}%` } as CSSProperties}>
+          {layers.map((layer) => <span key={layer.ingredient} style={{ flexGrow: layer.relativeVolume, backgroundColor: layer.color }} />)}
+        </div>
+      </div>}
       <div className="preparation-caption">
         <div aria-live="polite" aria-atomic="true">
           <h2>{localize(activeStage.name)}</h2>
+          {Boolean(amounts?.length) && <ul className="preparation-amounts">
+            {amounts?.map(({ name, amount, unit }) => <li key={name}>
+              {localize(name === "water" && reference?.basis === "brewed_drink"
+                ? [ "Total brew water", "إجمالي ماء التحضير" ] : ingredientName(name))}
+              <strong>{formatPreparationAmount(amount, unit, language)}</strong>
+            </li>)}
+          </ul>}
           {activeStage.note && <p className="preparation-note">{localize(activeStage.note)}</p>}
         </div>
         <div className="stage-controls">

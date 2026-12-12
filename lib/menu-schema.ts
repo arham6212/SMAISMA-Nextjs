@@ -15,6 +15,17 @@ export interface IngredientLayer {
   color: string;
 }
 
+export interface ReferenceQuantities {
+  status: "reference_estimate";
+  basis: "drink_mix" | "brewed_drink" | "blended_drink" | "food_inputs";
+  per: 100;
+  basisUnit: "mL" | "g";
+  referenceYield: number;
+  sourceIds: string[];
+  ingredients: { name: string; amount: number | null; unit: "mL" | "g" }[];
+  note?: Translation;
+}
+
 export interface RecipeStep {
   order: number;
   action: string;
@@ -94,6 +105,8 @@ export interface MenuProduct {
   currency: "QAR";
   description: string;
   ingredients: string[];
+  referenceQuantities?: ReferenceQuantities;
+  referenceQuantitiesByTemperature?: Partial<Record<Temperature, ReferenceQuantities>>;
   allergens: string[] | null;
   estimatedAllergens: string[];
   allergenStatus: string;

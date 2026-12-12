@@ -20,6 +20,10 @@ const ingredients: Record<string, string> = {
   leavening: "مادة رافعة", vanilla: "فانيليا", saffron: "زعفران",
   strawberry: "فراولة", blueberry: "توت أزرق", watermelon: "بطيخ", pomegranate: "رمان", peach: "خوخ",
   "passion fruit": "باشن فروت", chocolate: "شوكولاتة",
+  "strawberry syrup": "شراب الفراولة", "blueberry syrup": "شراب التوت الأزرق", "watermelon syrup": "شراب البطيخ",
+  "pomegranate syrup": "شراب الرمان", "peach syrup": "شراب الخوخ", "passion fruit syrup": "شراب الباشن فروت",
+  "pistachio syrup": "شراب الفستق", "sour cream": "كريمة حامضة", "baking soda": "بيكربونات الصوديوم",
+  "baking powder": "بيكنج باودر", "citric acid": "حمض الستريك", salt: "ملح", buttermilk: "لبن رائب", yeast: "خميرة",
 };
 
 export function ingredientName(value: string): Translation {
