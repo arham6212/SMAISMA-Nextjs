@@ -69,7 +69,7 @@ Timeline model:
   - `stir` — the bar spoon drops in, sweeps left/right, leaves.
   - none → plain crossfade.
   - `framing {x, y, scale}` — CSS vars for small crop alignment.
-- The caption switches at the **midpoint** of each transition (`captionStops`), via the timeline's `onUpdate`.
+- The caption switches when the stage's motion **starts** (`captionStops`, via the timeline's `onUpdate`): at `actionStart` (4% into the segment) for pour, kettle and stir stages, otherwise when the frame starts changing. Keep it past the segment start, or `seek()` would land on the next caption.
 - `seek(index)` scrolls the window to `stops[index]` mapped onto the trigger range; the buttons use it when motion is active.
 
 To add a product scene: add a `ProductPreparation` to `preparation-scenes.ts`, attach it in `lib/catalogue.ts` (`preparation:` line), and put matched WebPs under `public/images/preparation/<product>/`. No new component code. MOTION-PLAN.md has the art direction and asset rules. Its mention of "click a progress segment" is outdated; there is no progress bar.

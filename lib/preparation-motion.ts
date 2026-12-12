@@ -34,11 +34,13 @@ export function startPreparationMotion(
       const transitionStart = start + distance * (stir === undefined ? 0.13 : 0.24);
       const duration = distance * (stir === undefined ? 0.72 : 0.53);
       const motion = { duration, ease: "sine.inOut" };
+      // Spoon, pour and kettle enter here, before the frame changes. Stays past `start` so seek() lands on the previous caption.
+      const actionStart = start + distance * 0.04;
 
       if (spoon && stir !== undefined) {
         timeline.to(spoon, {
           yPercent: 0, opacity: 1, duration: distance * 0.2, ease: "power1.out",
-        }, start + distance * 0.04);
+        }, actionStart);
         timeline.to(spoon, {
           keyframes: [
             { rotation: 11, xPercent: 95, yPercent: -3 },
@@ -55,17 +57,16 @@ export function startPreparationMotion(
       }
 
       if (stream && pour) {
-        const pourStart = start + distance * 0.04;
         timeline.set(stream, {
           attr: { "data-liquid": pour },
           opacity: 0.92,
           clipPath: "inset(0 0 100% 0)",
-        }, pourStart);
+        }, actionStart);
         timeline.to(stream, {
           clipPath: "inset(0 0 0% 0)",
           duration: distance * 0.15,
           ease: "power1.in",
-        }, pourStart);
+        }, actionStart);
         timeline.to(stream, {
           clipPath: "inset(100% 0 0% 0)",
           opacity: 0,
@@ -136,7 +137,7 @@ export function startPreparationMotion(
       }
 
       timeline.set(frames[index], { opacity: 0 }, transitionStart + duration);
-      return transitionStart + duration / 2;
+      return pour || kettle || stir !== undefined ? actionStart : transitionStart;
     });
 
     timeline.to({}, { duration: 0.22 }, endTime);
