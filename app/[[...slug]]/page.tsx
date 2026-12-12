@@ -6,7 +6,7 @@ import { categories, findProduct, products, resolveCategory } from "../../lib/ca
 
 const pages: Record<string, string> = {
   menu: "Menu", rewards: "Rewards",
-  more: "More", compare: "Compare Drinks", finder: "Drink Finder", "finder/result": "Your Drink Match",
+  more: "More", compare: "Compare Drinks", finder: "Drink Finder", "finder/result": "Your Drink Match", "coffee-lab": "Coffee Lab",
   events: "Events & Catering", "events/inquiry": "Event Inquiry", wholesale: "Wholesale Coffee",
   "wholesale/inquiry": "Wholesale Inquiry", story: "Our Story", branches: "Our Branches", feedback: "Feedback",
 };

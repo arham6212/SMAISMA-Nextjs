@@ -6,6 +6,7 @@ export function startPreparationMotion(
   frames: HTMLElement[],
   stops: number[],
   onStageChange: (index: number) => void,
+  fillStops?: number[],
 ) {
   gsap.registerPlugin(ScrollTrigger);
 
@@ -24,6 +25,8 @@ export function startPreparationMotion(
     const water = kettleRig?.querySelector(".preparation-kettle-water");
     const brewDrop = track.querySelector(".preparation-brew-drop");
     const dripper = track.querySelector(".preparation-lift");
+    const referenceFill = track.querySelector(".preparation-fill-layers");
+    if (referenceFill && fillStops) gsap.set(referenceFill, { "--motion-fill": `${fillStops[0] * 100}%` });
     if (spoon) gsap.set(spoon, { yPercent: -105, rotation: -14 });
     const timeline = gsap.timeline({ paused: true });
     const captionStops = stops.slice(1).map((stop, index) => {
@@ -34,6 +37,9 @@ export function startPreparationMotion(
       const transitionStart = start + distance * (stir === undefined ? 0.13 : 0.24);
       const duration = distance * (stir === undefined ? 0.72 : 0.53);
       const motion = { duration, ease: "sine.inOut" };
+      if (referenceFill && fillStops && fillStops[index + 1] !== fillStops[index]) {
+        timeline.to(referenceFill, { "--motion-fill": `${fillStops[index + 1] * 100}%`, ...motion }, transitionStart);
+      }
 
       if (spoon && stir !== undefined) {
         timeline.to(spoon, {

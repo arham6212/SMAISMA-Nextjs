@@ -3,6 +3,8 @@ import type { Translation } from "./menu-schema";
 export type ProductPreparation = {
   title?: Translation;
   glassWordmark?: boolean;
+  referenceTemperature?: "hot" | "iced";
+  showReferenceFill?: boolean;
   stages: [PreparationStage, PreparationStage, ...PreparationStage[]];
 };
 
@@ -17,16 +19,19 @@ type PreparationStage = {
   drain?: boolean;
   lift?: boolean;
   stir?: boolean;
+  referenceIngredients?: string[];
   framing?: { x: number; y: number; scale: number };
 };
 
 export const hotV60 = {
   title: ["Hot V60", "في ٦٠ ساخنة"],
   glassWordmark: true,
+  referenceTemperature: "hot",
   stages: [
     {
       name: ["Prepare the filter", "جهّز الفلتر"],
       image: "preparation/v60/grounds",
+      referenceIngredients: ["ground coffee"],
       note: ["Rinse the paper, discard the rinse water, then level the grounds made from SMAISMA-sourced beans.", "اشطف الفلتر وتخلّص من ماء الشطف، ثم سوِّ سطح البن المطحون من حبوب سميسمة."],
     },
     {
@@ -39,6 +44,7 @@ export const hotV60 = {
     {
       name: ["Spiral pour", "السكب الدائري"],
       image: "preparation/v60/pour",
+      referenceIngredients: ["water"],
       note: ["Pour in slow circles over the coffee bed, keeping the stream away from the paper.", "اسكب الماء ببطء في دوائر فوق البن، وأبقِ تدفّق الماء بعيدًا عن الورق."],
       scrollWeight: 1.75,
       kettle: "spiral",
@@ -64,11 +70,13 @@ const [v60Grounds, v60Bloom, v60Pour, v60Drain, v60Serve] = hotV60.stages;
 export const icedV60: ProductPreparation = {
   title: ["Iced V60", "في ٦٠ مثلجة"],
   glassWordmark: true,
+  referenceTemperature: "iced",
   stages: [
     {
       ...v60Grounds,
       name: ["Ice in the server", "الثلج في الإبريق"],
       image: "preparation/v60/iced-grounds",
+      referenceIngredients: ["ground coffee", "ice"],
       note: ["Rinse the filter, discard the rinse water, then put ice in the server below the SMAISMA coffee grounds.", "اشطف الفلتر وتخلّص من ماء الشطف، ثم ضع الثلج في الإبريق أسفل بن سميسمة."],
     },
     { ...v60Bloom, image: "preparation/v60/iced-bloom" },
@@ -93,6 +101,7 @@ export const icedV60: ProductPreparation = {
 
 export const spanishLatte = {
   glassWordmark: true,
+  showReferenceFill: true,
   stages: [
     {
       name: ["Ice", "الثلج"],
@@ -102,6 +111,7 @@ export const spanishLatte = {
     {
       name: ["Sweet milk", "الحليب المحلّى"],
       image: "preparation/spanish-latte/soft-milk",
+      referenceIngredients: ["sweetened condensed milk", "milk"],
       note: ["Stir sweetened condensed milk into cold milk for a creamy base.", "اخلط الحليب المكثف المحلّى مع الحليب البارد لتحضير قاعدة كريمية."],
       scrollWeight: 1.05,
       reveal: "rise",
@@ -110,6 +120,7 @@ export const spanishLatte = {
     {
       name: ["Espresso", "الإسبريسو"],
       image: "preparation/spanish-latte/soft-espresso",
+      referenceIngredients: ["espresso"],
       note: ["Pour espresso from SMAISMA-sourced beans slowly over ice to see it ribbon through the milk.", "اسكب إسبريسو سميسمة ببطء فوق الثلج لترى تموّجاته في الحليب."],
       scrollWeight: 1.3,
       reveal: "rise",

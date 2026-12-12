@@ -86,6 +86,13 @@ export function HomePage({ header }: { header: React.ReactNode }) {
       </details>
 
       <FeaturedCarousel />
+      <Link className="home-lab-link" href="/coffee-lab">
+        <div>
+          <h2>{t("Coffee Lab", "مختبر القهوة")}</h2>
+          <p>{t("Explore espresso, milk texture, and how V60 is brewed.", "اكتشف الإسبريسو وقوام الحليب وطريقة تحضير في ٦٠.")}</p>
+        </div>
+        <Arrow />
+      </Link>
 
       <div className="home-discovery">
         <article className="home-finder">

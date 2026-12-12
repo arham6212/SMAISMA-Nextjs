@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "brand": "SMAISMA",
   "currency": "QAR",
   "datasetStatus": "development-seed-not-approved-for-public-recipe-or-allergen-claims",
@@ -19,7 +19,8 @@
     "null": "Unknown/unverified, not false.",
     "pairings": "Editorial suggestions, not owner recommendations.",
     "preparation": "Reference steps for animation only; not the café recipe.",
-    "menuCompleteness": "Other items known from earlier discussions are not in the two supplied photos; add after confirming name and price."
+    "menuCompleteness": "Other items known from earlier discussions are not in the two supplied photos; add after confirming name and price.",
+    "referenceQuantities": "External recipe models only, pending SMAISMA confirmation. Per 100 mL of modeled drink before serving ice, or per 100 g of reference recipe inputs before cooking or churning. Brew water and grounds are preparation inputs, not retained components. Blended volumes and unmeasured yields are estimates. Null amount means unmeasured. Optional toppings and production losses are excluded; these are not serving sizes or nutrition or allergen information."
   },
   "categories": [
     {
@@ -98,7 +99,37 @@
     "crepe": "https://www.kingarthurbaking.com/recipes/buttermilk-pancake-crepes-recipe",
     "waffle": "https://www.kingarthurbaking.com/recipes/belgian-style-yeast-waffles-recipe",
     "saffron": "https://panmacmillan.co.in/blogs/lifestyle-wellbeing/how-to-make-persian-saffron-ice-cream",
-    "allergens": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies"
+    "allergens": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies",
+    "quantity-coffee-ratios": "https://beansespresso.com/coffee-calculators/coffee-drink-recipe-calculator/",
+    "quantity-roaster-guide": "https://www.monmouthcoffeeroasters.com/brew-guides/espresso-drinks-explained",
+    "quantity-turkish": "https://www.coffeebook.co.uk/guides/turkish-coffee-cezve",
+    "quantity-v60": "https://www.hario.co.uk/pages/brew-guides-v60-expert",
+    "quantity-spanish": "https://www.nestleprofessional.ph/recipe/spanish-latte",
+    "quantity-pistachio": "https://www.torani.com/pistachio-latte.html",
+    "quantity-lotus": "https://www.lotusbiscoff.com/sites/default/files/2023-07/Biscoff%20Latte%20recipe%20sheet.pdf#page=2",
+    "quantity-white-mocha": "https://www.torani.com/white-chocolate-iced-mocha.html",
+    "quantity-mocha": "https://www.torani.com/black-white-mocha.html",
+    "quantity-cocoa": "https://www.hersheyland.com/recipes/hot-cocoa-for-one.html",
+    "quantity-matcha": "https://global.ippodo-tea.co.jp/blogs/tea-recipe/matcha-latte",
+    "quantity-boba": "https://www.nespresso.com/static/us/solutions/b2b/documents/NESP_POD_RecipeBookPDF_Digital_041425_v7-02.pdf#page=66",
+    "quantity-gulf-coffee": "https://meerathkitchen.com/en/recipes/emirati-arabic-coffee.html",
+    "quantity-black-tea": "https://innnes.is/media/hdkbhx0j/109604_f17530-twinings-english-breakfast-10x50x2g_71266_109604.pdf#page=2",
+    "quantity-strawberry-mojito": "https://monin.us/products/strawberry-mojito",
+    "quantity-blueberry-mojito": "https://monin.us/products/blueberry-mojito",
+    "quantity-watermelon-mojito": "https://monin.in/products/watermelon-mojito",
+    "quantity-pomegranate-mojito": "https://monin.us/products/pomegranate-mojito",
+    "quantity-peach-tea": "https://monin.in/products/peach-ice-tea",
+    "quantity-strawberry-tea": "https://monin.us/products/strawberry-tea",
+    "quantity-passion-fruit-tea": "https://monin.us/products/passion-fruit-iced-tea",
+    "quantity-milkshakes": "https://ninjakitchen.co.uk/INTERSHOP/web/WFS/SharkNinja-GB-Site/en_GB/ninja-responsive/GBP/ViewProductAttachment-OpenFile?DirectoryPath=&FileName=NC300UK_IG_MP_210611_Mv1_LR.pdf&LocaleId=&UnitName=SharkNinja-GB#page=19",
+    "quantity-honey-cake": "https://app.samsungfood.com/recipes/1077a2ef72d93804203a93035c1a8551167",
+    "quantity-mini-pancakes": "https://www.kingarthurbaking.com/recipes/simply-perfect-pancakes-recipe",
+    "quantity-crepe": "https://www.kingarthurbaking.com/recipes/parisian-street-vendor-crepes-recipe",
+    "quantity-crepe-filling": "https://www.recipesource.com/desserts/crepes/00/rec0026.html",
+    "quantity-waffle": "https://www.kingarthurbaking.com/recipes/classic-buttermilk-waffles-recipe",
+    "quantity-vanilla-ice-cream": "https://www.cuisinart.com/recipes/desserts/icecream/soft-serve-vanilla-ice-cream-recipe.html",
+    "quantity-saffron": "https://www.epicurious.com/recipes/food/views/saffron-ice-cream-379901",
+    "quantity-v60-flash-brew": "https://counterculturecoffee.com/pages/flash-brew"
   },
   "products": [
     {
@@ -114,6 +145,23 @@
       "ingredients": [
         "espresso"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 100,
+        "sourceIds": [
+          "quantity-roaster-guide"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 100,
+            "unit": "mL"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -217,6 +265,28 @@
         "espresso",
         "water"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 186,
+        "sourceIds": [
+          "quantity-coffee-ratios"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 19.4,
+            "unit": "mL"
+          },
+          {
+            "name": "water",
+            "amount": 80.6,
+            "unit": "mL"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -364,6 +434,33 @@
         "milk",
         "milk foam"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 156,
+        "sourceIds": [
+          "quantity-coffee-ratios",
+          "flat-white"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 23.1,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 76.9,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "Milk includes the portion frothed for the drink.",
+          "تشمل كمية الحليب الجزء المخفوق لصنع الرغوة."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk"
@@ -497,6 +594,28 @@
         "espresso",
         "milk"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 76,
+        "sourceIds": [
+          "quantity-coffee-ratios"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 47.4,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 52.6,
+            "unit": "mL"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk"
@@ -624,6 +743,32 @@
         "finely ground coffee",
         "water"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "brewed_drink",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 60,
+        "sourceIds": [
+          "quantity-turkish"
+        ],
+        "ingredients": [
+          {
+            "name": "finely ground coffee",
+            "amount": 10,
+            "unit": "g"
+          },
+          {
+            "name": "water",
+            "amount": 108.3,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "Reference brew assumes about 60 mL poured from 65 mL water. Grounds are a brewing input.",
+          "يفترض التحضير المرجعي نحو ٦٠ مل في الفنجان من ٦٥ مل من الماء. يُذكر البن المطحون ضمن مدخلات التحضير."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -744,6 +889,33 @@
         "milk",
         "milk foam"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 136,
+        "sourceIds": [
+          "quantity-coffee-ratios",
+          "quantity-roaster-guide"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 26.5,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 73.5,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "Milk includes the portion frothed for the drink.",
+          "تشمل كمية الحليب الجزء المخفوق لصنع الرغوة."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk"
@@ -876,6 +1048,32 @@
         "milk",
         "milk foam"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 216,
+        "sourceIds": [
+          "quantity-coffee-ratios"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 16.7,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 83.3,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "Milk includes the portion frothed for the drink.",
+          "تشمل كمية الحليب الجزء المخفوق لصنع الرغوة."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk"
@@ -1044,6 +1242,65 @@
         "ground coffee",
         "water"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "brewed_drink",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 220,
+        "sourceIds": [
+          "quantity-v60"
+        ],
+        "ingredients": [
+          {
+            "name": "ground coffee",
+            "amount": 6.8,
+            "unit": "g"
+          },
+          {
+            "name": "water",
+            "amount": 113.6,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "Hot V60 example. The model assumes about 220 mL brewed from 250 mL water. The filter retains grounds and some water.",
+          "مثال لتحضير في ٦٠ ساخنة. يفترض النموذج الحصول على نحو ٢٢٠ مل من ٢٥٠ مل من الماء، إذ يحتفظ المرشح بالبن وبعض الماء."
+        ]
+      },
+      "referenceQuantitiesByTemperature": {
+        "iced": {
+          "status": "reference_estimate",
+          "basis": "brewed_drink",
+          "per": 100,
+          "basisUnit": "mL",
+          "referenceYield": 473,
+          "sourceIds": [
+            "quantity-v60-flash-brew"
+          ],
+          "ingredients": [
+            {
+              "name": "ground coffee",
+              "amount": 6.3,
+              "unit": "g"
+            },
+            {
+              "name": "water",
+              "amount": 70.8,
+              "unit": "mL"
+            },
+            {
+              "name": "ice",
+              "amount": 34.9,
+              "unit": "g"
+            }
+          ],
+          "note": [
+            "Flash brew reference scaled from an approximate 473 mL yield. The measured ice chills and dilutes the brew.",
+            "مرجع للتقطير السريع مُحتسب من ناتج تقريبي قدره ٤٧٣ مل. يبرّد الثلج المقاس القهوة ويخفّف تركيزها."
+          ]
+        }
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -1225,6 +1482,33 @@
         "milk",
         "sweetened condensed milk"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 280,
+        "sourceIds": [
+          "quantity-spanish"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 10.7,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 78.6,
+            "unit": "mL"
+          },
+          {
+            "name": "sweetened condensed milk",
+            "amount": 10.7,
+            "unit": "mL"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk"
@@ -1424,6 +1708,38 @@
         "milk",
         "sweetened condensed milk"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 86,
+        "sourceIds": [
+          "quantity-coffee-ratios",
+          "quantity-spanish"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 41.9,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 46.5,
+            "unit": "mL"
+          },
+          {
+            "name": "sweetened condensed milk",
+            "amount": 11.6,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "Cortado proportions adapted with condensed milk. The condensed-milk amount is a reference choice.",
+          "نسب كورتادو معدّلة بإضافة الحليب المكثف. كميته اختيار مرجعي."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk"
@@ -1557,6 +1873,38 @@
         "milk",
         "pistachio sauce"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 327,
+        "sourceIds": [
+          "quantity-pistachio",
+          "pistachio"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 18.3,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 72.5,
+            "unit": "mL"
+          },
+          {
+            "name": "pistachio syrup",
+            "amount": 9.2,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "The reference uses pistachio syrup. A pistachio sauce or paste will have different proportions.",
+          "يستخدم المرجع شراب الفستق. وقد تختلف النسب عند استخدام صلصة الفستق أو معجونه."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk",
@@ -1735,6 +2083,37 @@
         "milk",
         "Biscoff spread"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 230,
+        "sourceIds": [
+          "quantity-lotus"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 26.1,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 69.6,
+            "unit": "mL"
+          },
+          {
+            "name": "Biscoff spread",
+            "amount": 6.5,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Estimated mixed volume includes the spread. Optional toppings are excluded.",
+          "يشمل الحجم التقديري كريمة بسكوف. الإضافات الاختيارية غير مشمولة."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk",
@@ -1923,6 +2302,33 @@
         "milk",
         "white chocolate sauce"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 327,
+        "sourceIds": [
+          "quantity-white-mocha"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 18.3,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 72.5,
+            "unit": "mL"
+          },
+          {
+            "name": "white chocolate sauce",
+            "amount": 9.2,
+            "unit": "mL"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk",
@@ -2097,6 +2503,37 @@
         "milk",
         "chocolate sauce"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 327,
+        "sourceIds": [
+          "quantity-mocha"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 18.3,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 72.5,
+            "unit": "mL"
+          },
+          {
+            "name": "chocolate sauce",
+            "amount": 9.2,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "Adapted with dark chocolate sauce only.",
+          "وصفة معدّلة تستخدم صلصة الشوكولاتة الداكنة فقط."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk",
@@ -2271,6 +2708,37 @@
         "cocoa",
         "sugar"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 250,
+        "sourceIds": [
+          "quantity-cocoa"
+        ],
+        "ingredients": [
+          {
+            "name": "milk",
+            "amount": 94.8,
+            "unit": "mL"
+          },
+          {
+            "name": "cocoa",
+            "amount": 2,
+            "unit": "g"
+          },
+          {
+            "name": "sugar",
+            "amount": 10,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Approximate volume after mixing the cocoa and sugar into milk.",
+          "حجم تقريبي بعد مزج الكاكاو والسكر بالحليب."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk",
@@ -2393,6 +2861,37 @@
         "water",
         "milk"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 190,
+        "sourceIds": [
+          "quantity-matcha"
+        ],
+        "ingredients": [
+          {
+            "name": "matcha powder",
+            "amount": 1.6,
+            "unit": "g"
+          },
+          {
+            "name": "water",
+            "amount": 47.4,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 52.6,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "Milk quantity is a reference choice. The tea maker suggests adjusting it to taste.",
+          "كمية الحليب اختيار مرجعي ويمكن تعديلها حسب الذوق."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk"
@@ -2555,6 +3054,42 @@
         "tapioca pearls",
         "sugar syrup"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 295,
+        "sourceIds": [
+          "quantity-boba"
+        ],
+        "ingredients": [
+          {
+            "name": "espresso",
+            "amount": 13.6,
+            "unit": "mL"
+          },
+          {
+            "name": "milk",
+            "amount": 55.3,
+            "unit": "mL"
+          },
+          {
+            "name": "tapioca pearls",
+            "amount": 20.3,
+            "unit": "mL"
+          },
+          {
+            "name": "sugar syrup",
+            "amount": 10.2,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "Pearls are measured cooked, in a measuring cup. The model adds pearl and liquid volumes as an approximation.",
+          "تُقاس الحبيبات بعد الطهي بكوب قياس. يجمع النموذج حجم الحبيبات والسوائل تقريبياً."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk"
@@ -2696,6 +3231,38 @@
         "water",
         "cardamom"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "brewed_drink",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 460,
+        "sourceIds": [
+          "arabic",
+          "quantity-gulf-coffee"
+        ],
+        "ingredients": [
+          {
+            "name": "ground coffee",
+            "amount": 6.5,
+            "unit": "g"
+          },
+          {
+            "name": "water",
+            "amount": 108.7,
+            "unit": "mL"
+          },
+          {
+            "name": "cardamom",
+            "amount": 0.22,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "The modeled yield after simmering and straining is 460 mL. Coffee and cardamom are brewing inputs.",
+          "الحجم التقديري بعد الغلي الهادئ والتصفية هو ٤٦٠ مل. البن والهيل من مدخلات التحضير."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -2827,6 +3394,32 @@
         "black tea",
         "water"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "brewed_drink",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 195,
+        "sourceIds": [
+          "quantity-black-tea"
+        ],
+        "ingredients": [
+          {
+            "name": "black tea",
+            "amount": 1,
+            "unit": "g"
+          },
+          {
+            "name": "water",
+            "amount": 102.6,
+            "unit": "mL"
+          }
+        ],
+        "note": [
+          "The model estimates a 195 mL pour from 200 mL of brewing water. The leaf weight is a brewing input.",
+          "يفترض النموذج الحصول على ١٩٥ مل من ٢٠٠ مل من ماء التحضير. وزن الشاي من مدخلات التحضير."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -2943,6 +3536,21 @@
       "ingredients": [
         "mineral water"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 100,
+        "sourceIds": [],
+        "ingredients": [
+          {
+            "name": "mineral water",
+            "amount": 100,
+            "unit": "mL"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -3038,6 +3646,48 @@
         "sparkling water",
         "ice"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 195,
+        "sourceIds": [
+          "mojito",
+          "quantity-strawberry-mojito"
+        ],
+        "ingredients": [
+          {
+            "name": "strawberry syrup",
+            "amount": 15.4,
+            "unit": "mL"
+          },
+          {
+            "name": "lime juice",
+            "amount": 7.7,
+            "unit": "mL"
+          },
+          {
+            "name": "mint",
+            "amount": 0.26,
+            "unit": "g"
+          },
+          {
+            "name": "sparkling water",
+            "amount": 76.9,
+            "unit": "mL"
+          },
+          {
+            "name": "ice",
+            "amount": null,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Ice is added for serving. Fruit syrup is the reference flavouring.",
+          "يضاف الثلج عند التقديم. استُخدم شراب الفاكهة في الوصفة المرجعية."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -3182,6 +3832,48 @@
         "sparkling water",
         "ice"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 190,
+        "sourceIds": [
+          "mojito",
+          "quantity-blueberry-mojito"
+        ],
+        "ingredients": [
+          {
+            "name": "blueberry syrup",
+            "amount": 13.2,
+            "unit": "mL"
+          },
+          {
+            "name": "lime juice",
+            "amount": 7.9,
+            "unit": "mL"
+          },
+          {
+            "name": "mint",
+            "amount": 0.26,
+            "unit": "g"
+          },
+          {
+            "name": "sparkling water",
+            "amount": 78.9,
+            "unit": "mL"
+          },
+          {
+            "name": "ice",
+            "amount": null,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Ice is added for serving. Fruit syrup is the reference flavouring.",
+          "يضاف الثلج عند التقديم. استُخدم شراب الفاكهة في الوصفة المرجعية."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -3326,6 +4018,48 @@
         "sparkling water",
         "ice"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 185,
+        "sourceIds": [
+          "mojito",
+          "quantity-watermelon-mojito"
+        ],
+        "ingredients": [
+          {
+            "name": "watermelon syrup",
+            "amount": 10.8,
+            "unit": "mL"
+          },
+          {
+            "name": "lime juice",
+            "amount": 8.1,
+            "unit": "mL"
+          },
+          {
+            "name": "mint",
+            "amount": 0.27,
+            "unit": "g"
+          },
+          {
+            "name": "sparkling water",
+            "amount": 81.1,
+            "unit": "mL"
+          },
+          {
+            "name": "ice",
+            "amount": null,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Ice is added for serving. Fruit syrup is the reference flavouring.",
+          "يضاف الثلج عند التقديم. استُخدم شراب الفاكهة في الوصفة المرجعية."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -3470,6 +4204,48 @@
         "sparkling water",
         "ice"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 195,
+        "sourceIds": [
+          "mojito",
+          "quantity-pomegranate-mojito"
+        ],
+        "ingredients": [
+          {
+            "name": "pomegranate syrup",
+            "amount": 15.4,
+            "unit": "mL"
+          },
+          {
+            "name": "lime juice",
+            "amount": 7.7,
+            "unit": "mL"
+          },
+          {
+            "name": "mint",
+            "amount": 0.26,
+            "unit": "g"
+          },
+          {
+            "name": "sparkling water",
+            "amount": 76.9,
+            "unit": "mL"
+          },
+          {
+            "name": "ice",
+            "amount": null,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Ice is added for serving. Fruit syrup is the reference flavouring.",
+          "يضاف الثلج عند التقديم. استُخدم شراب الفاكهة في الوصفة المرجعية."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -3614,6 +4390,42 @@
         "ice",
         "lemon juice"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 155,
+        "sourceIds": [
+          "quantity-peach-tea"
+        ],
+        "ingredients": [
+          {
+            "name": "brewed tea",
+            "amount": 77.4,
+            "unit": "mL"
+          },
+          {
+            "name": "peach syrup",
+            "amount": 16.1,
+            "unit": "mL"
+          },
+          {
+            "name": "lemon juice",
+            "amount": 6.5,
+            "unit": "mL"
+          },
+          {
+            "name": "ice",
+            "amount": null,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Ice is added for serving. Fruit syrup is the reference flavouring.",
+          "يضاف الثلج عند التقديم. استُخدم شراب الفاكهة في الوصفة المرجعية."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -3748,6 +4560,42 @@
         "ice",
         "lemon juice"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 242,
+        "sourceIds": [
+          "quantity-strawberry-tea"
+        ],
+        "ingredients": [
+          {
+            "name": "brewed tea",
+            "amount": 85.5,
+            "unit": "mL"
+          },
+          {
+            "name": "strawberry syrup",
+            "amount": 12.4,
+            "unit": "mL"
+          },
+          {
+            "name": "lemon juice",
+            "amount": 2.1,
+            "unit": "mL"
+          },
+          {
+            "name": "ice",
+            "amount": null,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Ice is added for serving. Fruit syrup is the reference flavouring.",
+          "يضاف الثلج عند التقديم. استُخدم شراب الفاكهة في الوصفة المرجعية."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -3883,6 +4731,42 @@
         "ice",
         "lemon juice"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "drink_mix",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 242,
+        "sourceIds": [
+          "quantity-passion-fruit-tea"
+        ],
+        "ingredients": [
+          {
+            "name": "brewed tea",
+            "amount": 85.5,
+            "unit": "mL"
+          },
+          {
+            "name": "passion fruit syrup",
+            "amount": 12.4,
+            "unit": "mL"
+          },
+          {
+            "name": "lemon juice",
+            "amount": 2.1,
+            "unit": "mL"
+          },
+          {
+            "name": "ice",
+            "amount": null,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Ice is added for serving. Fruit syrup is the reference flavouring.",
+          "يضاف الثلج عند التقديم. استُخدم شراب الفاكهة في الوصفة المرجعية."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [],
       "allergenStatus": "unverified",
@@ -4018,6 +4902,32 @@
         "milk",
         "chocolate ice cream"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "blended_drink",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 320,
+        "sourceIds": [
+          "quantity-milkshakes"
+        ],
+        "ingredients": [
+          {
+            "name": "milk",
+            "amount": 31.3,
+            "unit": "mL"
+          },
+          {
+            "name": "chocolate ice cream",
+            "amount": 68.8,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "The reference swaps chocolate ice cream into the vanilla base.",
+          "يستبدل المرجع آيس كريم الفانيليا بآيس كريم الشوكولاتة."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk",
@@ -4142,6 +5052,33 @@
         "strawberries",
         "vanilla ice cream"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "blended_drink",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 410,
+        "sourceIds": [
+          "quantity-milkshakes"
+        ],
+        "ingredients": [
+          {
+            "name": "milk",
+            "amount": 20.7,
+            "unit": "mL"
+          },
+          {
+            "name": "strawberries",
+            "amount": 24.4,
+            "unit": "g"
+          },
+          {
+            "name": "vanilla ice cream",
+            "amount": 53.7,
+            "unit": "g"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk"
@@ -4264,6 +5201,28 @@
         "milk",
         "vanilla ice cream"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "blended_drink",
+        "per": 100,
+        "basisUnit": "mL",
+        "referenceYield": 320,
+        "sourceIds": [
+          "quantity-milkshakes"
+        ],
+        "ingredients": [
+          {
+            "name": "milk",
+            "amount": 31.3,
+            "unit": "mL"
+          },
+          {
+            "name": "vanilla ice cream",
+            "amount": 68.8,
+            "unit": "g"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk"
@@ -4389,6 +5348,67 @@
         "sugar",
         "cream"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "food_inputs",
+        "per": 100,
+        "basisUnit": "g",
+        "referenceYield": 1364.5,
+        "sourceIds": [
+          "quantity-honey-cake"
+        ],
+        "ingredients": [
+          {
+            "name": "flour",
+            "amount": 28.6,
+            "unit": "g"
+          },
+          {
+            "name": "honey",
+            "amount": 7.9,
+            "unit": "g"
+          },
+          {
+            "name": "eggs",
+            "amount": 6.6,
+            "unit": "g"
+          },
+          {
+            "name": "butter",
+            "amount": 8.1,
+            "unit": "g"
+          },
+          {
+            "name": "sugar",
+            "amount": 11.4,
+            "unit": "g"
+          },
+          {
+            "name": "cream",
+            "amount": 22,
+            "unit": "g"
+          },
+          {
+            "name": "sour cream",
+            "amount": 14.7,
+            "unit": "g"
+          },
+          {
+            "name": "baking soda",
+            "amount": 0.66,
+            "unit": "g"
+          },
+          {
+            "name": "citric acid",
+            "amount": 0.18,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "A layered honey-cake example with cream frosting.",
+          "مثال لكعكة عسل بطبقات مع تغطية بالكريمة."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "wheat",
@@ -4496,6 +5516,53 @@
         "biscuit crumbs",
         "butter"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "food_inputs",
+        "per": 100,
+        "basisUnit": "g",
+        "referenceYield": 952.75,
+        "sourceIds": [
+          "cheesecake"
+        ],
+        "ingredients": [
+          {
+            "name": "cream cheese",
+            "amount": 47.4,
+            "unit": "g"
+          },
+          {
+            "name": "sugar",
+            "amount": 16.9,
+            "unit": "g"
+          },
+          {
+            "name": "eggs",
+            "amount": 10.5,
+            "unit": "g"
+          },
+          {
+            "name": "biscuit crumbs",
+            "amount": 15.7,
+            "unit": "g"
+          },
+          {
+            "name": "butter",
+            "amount": 8.9,
+            "unit": "g"
+          },
+          {
+            "name": "vanilla",
+            "amount": 0.42,
+            "unit": "g"
+          },
+          {
+            "name": "salt",
+            "amount": 0.08,
+            "unit": "g"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "wheat",
@@ -4603,6 +5670,53 @@
         "sugar",
         "butter"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "food_inputs",
+        "per": 100,
+        "basisUnit": "g",
+        "referenceYield": 643.5,
+        "sourceIds": [
+          "quantity-mini-pancakes"
+        ],
+        "ingredients": [
+          {
+            "name": "flour",
+            "amount": 28,
+            "unit": "g"
+          },
+          {
+            "name": "milk",
+            "amount": 44,
+            "unit": "g"
+          },
+          {
+            "name": "eggs",
+            "amount": 15.5,
+            "unit": "g"
+          },
+          {
+            "name": "sugar",
+            "amount": 3.9,
+            "unit": "g"
+          },
+          {
+            "name": "butter",
+            "amount": 6.7,
+            "unit": "g"
+          },
+          {
+            "name": "baking powder",
+            "amount": 1.2,
+            "unit": "g"
+          },
+          {
+            "name": "salt",
+            "amount": 0.7,
+            "unit": "g"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "wheat",
@@ -4719,6 +5833,53 @@
         "eggs",
         "ice cream"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "food_inputs",
+        "per": 100,
+        "basisUnit": "g",
+        "referenceYield": 1560,
+        "sourceIds": [
+          "quantity-crepe",
+          "quantity-crepe-filling"
+        ],
+        "ingredients": [
+          {
+            "name": "flour",
+            "amount": 15.4,
+            "unit": "g"
+          },
+          {
+            "name": "milk",
+            "amount": 21.8,
+            "unit": "g"
+          },
+          {
+            "name": "eggs",
+            "amount": 12.8,
+            "unit": "g"
+          },
+          {
+            "name": "butter",
+            "amount": 3.7,
+            "unit": "g"
+          },
+          {
+            "name": "salt",
+            "amount": 0.19,
+            "unit": "g"
+          },
+          {
+            "name": "ice cream",
+            "amount": 46.2,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "This example models one 60 g scoop with each crêpe from a 12-crêpe batch.",
+          "يفترض المثال كرة آيس كريم بوزن ٦٠ غ لكل قطعة من دفعة تضم ١٢ قطعة كريب."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "wheat",
@@ -4851,6 +6012,58 @@
         "butter",
         "sugar"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "food_inputs",
+        "per": 100,
+        "basisUnit": "g",
+        "referenceYield": 858.5,
+        "sourceIds": [
+          "quantity-waffle"
+        ],
+        "ingredients": [
+          {
+            "name": "flour",
+            "amount": 24.5,
+            "unit": "g"
+          },
+          {
+            "name": "buttermilk",
+            "amount": 46.2,
+            "unit": "g"
+          },
+          {
+            "name": "eggs",
+            "amount": 11.6,
+            "unit": "g"
+          },
+          {
+            "name": "butter",
+            "amount": 13.2,
+            "unit": "g"
+          },
+          {
+            "name": "sugar",
+            "amount": 2.9,
+            "unit": "g"
+          },
+          {
+            "name": "baking powder",
+            "amount": 0.93,
+            "unit": "g"
+          },
+          {
+            "name": "baking soda",
+            "amount": 0.29,
+            "unit": "g"
+          },
+          {
+            "name": "salt",
+            "amount": 0.35,
+            "unit": "g"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "wheat",
@@ -4986,6 +6199,62 @@
         "sugar",
         "leavening"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "food_inputs",
+        "per": 100,
+        "basisUnit": "g",
+        "referenceYield": 808.2,
+        "sourceIds": [
+          "waffle"
+        ],
+        "ingredients": [
+          {
+            "name": "flour",
+            "amount": 29.7,
+            "unit": "g"
+          },
+          {
+            "name": "milk",
+            "amount": 42.1,
+            "unit": "g"
+          },
+          {
+            "name": "eggs",
+            "amount": 12.4,
+            "unit": "g"
+          },
+          {
+            "name": "butter",
+            "amount": 10.5,
+            "unit": "g"
+          },
+          {
+            "name": "sugar",
+            "amount": 3.7,
+            "unit": "g"
+          },
+          {
+            "name": "yeast",
+            "amount": 0.58,
+            "unit": "g"
+          },
+          {
+            "name": "vanilla",
+            "amount": 0.49,
+            "unit": "g"
+          },
+          {
+            "name": "salt",
+            "amount": 0.56,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Yeasted waffle reference with sugar in place of the optional maple syrup.",
+          "وصفة وافل مرجعية بالخميرة والسكر بدلاً من شراب القيقب الاختياري."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "wheat",
@@ -5099,6 +6368,38 @@
         "sugar",
         "vanilla"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "food_inputs",
+        "per": 100,
+        "basisUnit": "g",
+        "referenceYield": 879,
+        "sourceIds": [
+          "quantity-vanilla-ice-cream"
+        ],
+        "ingredients": [
+          {
+            "name": "milk",
+            "amount": 27.9,
+            "unit": "g"
+          },
+          {
+            "name": "cream",
+            "amount": 54.2,
+            "unit": "g"
+          },
+          {
+            "name": "sugar",
+            "amount": 17.1,
+            "unit": "g"
+          },
+          {
+            "name": "vanilla",
+            "amount": 0.91,
+            "unit": "g"
+          }
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk",
@@ -5224,6 +6525,48 @@
         "vanilla",
         "saffron"
       ],
+      "referenceQuantities": {
+        "status": "reference_estimate",
+        "basis": "food_inputs",
+        "per": 100,
+        "basisUnit": "g",
+        "referenceYield": 879.25,
+        "sourceIds": [
+          "quantity-vanilla-ice-cream",
+          "quantity-saffron"
+        ],
+        "ingredients": [
+          {
+            "name": "milk",
+            "amount": 27.9,
+            "unit": "g"
+          },
+          {
+            "name": "cream",
+            "amount": 54.1,
+            "unit": "g"
+          },
+          {
+            "name": "sugar",
+            "amount": 17.1,
+            "unit": "g"
+          },
+          {
+            "name": "vanilla",
+            "amount": 0.91,
+            "unit": "g"
+          },
+          {
+            "name": "saffron",
+            "amount": 0.03,
+            "unit": "g"
+          }
+        ],
+        "note": [
+          "Vanilla ice cream base adapted with a small saffron infusion.",
+          "قاعدة آيس كريم فانيليا معدّلة بإضافة منقوع قليل من الزعفران."
+        ]
+      },
       "allergens": null,
       "estimatedAllergens": [
         "milk",

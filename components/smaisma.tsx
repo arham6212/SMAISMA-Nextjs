@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { findProduct, type Language } from "../lib/catalogue";
 import { BottomNavigation, Locale, Wordmark, useLocale } from "./ui";
 import { HomePage } from "./home";
+import { CoffeeLabPage } from "./coffee-lab";
 import { Catalogue, Compare, ProductPage } from "./menu";
 import { Finder } from "./finder";
 import { BrandPage, Inquiry, NotFound, Rewards } from "./services";
@@ -40,6 +41,7 @@ function Header({ home, immersive, back }: { home?: boolean; immersive?: boolean
       {!immersive && <nav className="header-menu" id="header-menu" hidden={!open} aria-label={t("Explore Smaisma", "استكشف سميسمة")}>
         <Link href="/menu" onClick={() => setOpen(false)}>{t("Menu", "القائمة")}</Link>
         <Link href="/finder" onClick={() => setOpen(false)}>{t("Coffee Finder", "اعثر على قهوتك")}</Link>
+        <Link href="/coffee-lab" onClick={() => setOpen(false)}>{t("Coffee Lab", "مختبر القهوة")}</Link>
         <Link href="/events" onClick={() => setOpen(false)}>{t("Events & Catering", "الفعاليات والضيافة")}</Link>
         <Link href="/wholesale" onClick={() => setOpen(false)}>{t("Wholesale", "البيع بالجملة")}</Link>
         <Link href="/story" onClick={() => setOpen(false)}>{t("Our Story", "قصتنا")}</Link>
@@ -82,6 +84,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
   let back: string | undefined;
   if (section === "prepare") back = (variant ? `/prepare/${id}` : `/product/${id}`) + flavorQuery;
   if (section === "finder") back = id === "result" ? "/finder?edit=1" : "/";
+  if (section === "coffee-lab") back = "/";
   if (section === "product" || section === "compare") back = "/menu";
   if (["story", "branches", "events", "wholesale", "feedback"].includes(section)) back = id === "inquiry" ? `/${section}` : "/more";
   const header = <Header home={!section} immersive={immersive} back={back} />;
@@ -95,6 +98,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
         {section === "product" && product && <ProductPage key={flavor?.id} product={product} initialFlavor={flavor?.id} />}
         {section === "compare" && <Compare />}
         {section === "finder" && <Finder key={id} showResult={id === "result"} />}
+        {section === "coffee-lab" && <CoffeeLabPage />}
         {section === "prepare" && product && preparation && (
           product.icedPreparation && !variant
             ? <PreparationTemperature product={product} hot={preparation} iced={product.icedPreparation} flavor={flavor} />
