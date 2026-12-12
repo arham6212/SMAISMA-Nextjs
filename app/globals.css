@@ -55,6 +55,9 @@ img { max-width: 100%; display: block; }
 svg { flex: none; stroke-width: 1.65; }
 [hidden] { display: none !important; }
 
+/* Set by the layout script for a saved Arabic choice; Smaisma removes it once Arabic renders. Reveals anyway after 1.5s if it never does. */
+[data-language-pending] body > :not(.launch-splash) { visibility: hidden; animation: language-pending-reveal 0s 1.5s forwards; }
+@keyframes language-pending-reveal { to { visibility: visible; } }
 .launch-splash { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   [data-launch-splash] .launch-splash {

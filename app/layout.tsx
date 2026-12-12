@@ -28,9 +28,21 @@ const showLaunchSplash = `
   }
 `;
 
+// The server renders English. For a saved Arabic choice, flip direction now and hide the English copy until React applies Arabic.
+const applySavedLanguage = `
+  try {
+    if (localStorage.getItem("smaisma-language") === "ar") {
+      const root = document.documentElement;
+      root.lang = "ar";
+      root.dir = "rtl";
+      root.setAttribute("data-language-pending", "");
+    }
+  } catch {}
+`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" dir="ltr" suppressHydrationWarning>
-    <head><InlineScript html={showLaunchSplash} /></head>
+    <head><InlineScript html={applySavedLanguage} /><InlineScript html={showLaunchSplash} /></head>
     <body>
       <div className="launch-splash" aria-hidden="true" data-theme="dark">
         <img src="/brand/smaisma-logo.png" alt="" width={182} height={74} />
