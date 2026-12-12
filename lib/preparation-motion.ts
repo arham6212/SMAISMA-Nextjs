@@ -83,6 +83,10 @@ export function startPreparationMotion(
           duration: distance * 0.15,
           ease: "sine.out",
         }, actionStart);
+        timeline.fromTo(stream, { scaleX: 1 }, {
+          keyframes: { scaleX: [1.25, 0.85, 1.15, 0.9, 1], easeEach: "sine.inOut" },
+          duration: distance * 0.5, ease: "none", immediateRender: false,
+        }, actionStart + distance * 0.1);
         timeline.to(stream, {
           clipPath: "inset(100% 0 0% 0)",
           opacity: 0,
@@ -137,7 +141,13 @@ export function startPreparationMotion(
       if (dripper && lift !== undefined) {
         timeline.set(incoming, { opacity: 1 }, transitionStart);
         timeline.set(dripper, { opacity: 1 }, transitionStart);
-        timeline.to(dripper, { yPercent: -32, opacity: 0, ...motion }, transitionStart);
+        timeline.to(dripper, { yPercent: -32, ...motion }, transitionStart);
+        timeline.to(dripper, { opacity: 0, duration: duration * 0.45, ease: "power1.in" }, transitionStart + duration * 0.55);
+        // Once the dripper is gone, bring the server up and closer so the last frame is not half empty.
+        const served = incoming.querySelector(".preparation-shot");
+        if (served) timeline.fromTo(served, { scale: 1, yPercent: 0 }, {
+          scale: 1.22, yPercent: -13, duration: distance * 0.4, ease: "sine.inOut", immediateRender: false,
+        }, transitionStart + duration * 0.7);
       } else if (reveal === "rise" || reveal === "sink") {
         const direction = reveal === "rise" ? 1 : -1;
         const window = incoming.querySelector(".preparation-window");
@@ -173,7 +183,15 @@ export function startPreparationMotion(
       animation: timeline,
       start: "top top",
       end: "bottom bottom",
-      scrub: 0.5,
+      scrub: 0.8,
+      // Settle on a finished step when scrolling stops, so no frame is left half-way.
+      snap: {
+        snapTo: stops.map((stop) => stop / scrollEnd).concat(1),
+        duration: { min: 0.25, max: 0.7 },
+        delay: 0.12,
+        ease: "power2.inOut",
+        inertia: false,
+      },
     });
   }, track);
 
