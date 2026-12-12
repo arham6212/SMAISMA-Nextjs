@@ -2,15 +2,15 @@
 
 ## First release
 
-Spanish Latte is the first complete GSAP experience. The existing homepage feature and product-detail link both lead to `/prepare/spanish-latte`. It runs through ice, sweet milk, espresso and the finished drink. The upgraded set uses four matched, generated product photographs of the same glass. Milk rises from the bottom and espresso spreads from the top through a soft reveal, with the vessel and countertop held in place. The last stage dissolves into the finished marbling. A quarter-second of GSAP scrub smoothing absorbs small wheel jumps. A visible flowing stream or moving pitcher would require matched footage or a rendered sequence.
+Spanish Latte is the first complete GSAP experience. The existing homepage feature and product-detail link both lead to `/prepare/spanish-latte`. It runs through ice, sweet milk, espresso and the finished drink. It uses four matched illustrated stills of the same glass (`soft-ice`, `soft-milk`, `soft-espresso`, `soft-latte`). Milk rises from the bottom and espresso spreads from the top through a soft reveal, with the vessel and countertop held in place. The last stage dissolves into the finished marbling. A quarter-second of GSAP scrub smoothing absorbs small wheel jumps. A visible flowing stream or moving pitcher would require matched footage or a rendered sequence.
 
-The scroll position controls the playhead in both directions. Users can also move one stage at a time or click a progress segment to jump straight to it. The current caption, counter and selected control follow the same stage. Arabic keeps the physical shot orientation and mirrors the interface. Reduced-motion and short viewports use the same images and controls in a step-by-step view.
+The scroll position controls the playhead in both directions. Users can also move one stage at a time with the previous and next buttons. The caption follows the same stage. Arabic keeps the physical shot orientation and mirrors the interface. Reduced-motion and short viewports use the same images and controls in a step-by-step view.
 
 ## How products share the engine
 
 | Piece | Responsibility |
 | --- | --- |
-| `lib/catalogue.ts` | Optional preparation entry with two or more ordered stages. Each has English and Arabic labels and a WebP name. Add a localized experience title for a product that needs its own heading, an incoming scroll weight for timing, a `rise` or `sink` reveal for a matched pair, or framing offsets for a crop that needs alignment. An omitted reveal uses a crossfade. |
+| `lib/preparation-scenes.ts` (attached in `lib/catalogue.ts`) | Optional preparation entry with two or more ordered stages. Each has English and Arabic labels and a WebP name. Add a localized experience title for a product that needs its own heading, an incoming scroll weight for timing, a `rise` or `sink` reveal for a matched pair, or framing offsets for a crop that needs alignment. An omitted reveal uses a crossfade. |
 | `components/preparation.tsx` | Shared portrait viewer, captions, navigation and fallback. Starts GSAP only on the selected preparation screen after its images can be decoded and the viewport and motion preference allow it. |
 | `lib/preparation-motion.ts` | One reversible timeline and ScrollTrigger. Reveals matched frames using counter-moving transforms and a soft mask, or blends adjacent frames with opacity. It maps the playhead to the caption and reverts the animation and trigger when the component leaves the page. |
 | Product detail and prepare route | A catalogue entry enables the product-detail link and its static preparation route. New stages use the existing component without product-specific timeline code. |
@@ -37,7 +37,7 @@ The café should confirm ingredients, order and product names before the storybo
 1. Pick the vessel or plate, a portrait crop close to 4:5, and a single lighting setup. Shoot a clean starting frame and a finished frame under the same conditions.
 2. Lock tripod, lens, focus, exposure and white balance. Mark the rim and base of the glass or the center of the plate against a reference overlay. Frame hands, a kettle or a pitcher so each can enter without shifting the subject.
 3. Capture the stable visual state before and after each action. For a hero pour, crack or drizzle, also capture a matched run of frames covering the action. Review neighboring stills overlaid at 50% opacity and correct common landmarks before export.
-4. Export WebPs sized for the portrait panel. Start with the README standard budget of 300–700 KB for the entire selected sequence. Review real-device sharpness before increasing it. Spanish Latte currently uses four 456 × 570 WebPs totaling 110,888 bytes. Their uncompressed pixel data is about 4.2 MB at four bytes per pixel, before compositor overhead.
+4. Export WebPs sized for the portrait panel. Start with the README standard budget of 300–700 KB for the entire selected sequence. Review real-device sharpness before increasing it. Spanish Latte currently uses four 561 × 701 WebPs totaling 67,710 bytes. Their uncompressed pixel data is about 6.3 MB at four bytes per pixel, before compositor overhead.
 5. Add the catalogue record, confirm the product-detail link and direct route, and test forward, reverse and direct selection in both languages. Check the first frame on a slow connection and the final stage on a phone. Confirm the home and menu requests contain no preparation-image downloads.
 
 ## Why this playback works
@@ -55,7 +55,7 @@ For a real café shoot, use a locked tripod, one lens and exposure, continuous l
 
 ## Spanish Latte art direction
 
-The source sheet was created with built-in image generation and saved as `generated_images/exec-e538adec-4dd9-401c-ab08-e239c42b22b1.png`. The WebPs are under `public/images/preparation/spanish-latte/`. Each crop uses the same coordinates within its quadrant.
+The source sheet was created with built-in image generation and saved as `generated_images/exec-e538adec-4dd9-401c-ab08-e239c42b22b1.png`. That sheet produced the earlier photographic set, which has since been replaced by the illustrated `soft-*` WebPs under `public/images/preparation/spanish-latte/`.
 
 > Create a high-resolution 2 × 2 contact sheet of four macro photographs from the same locked cinema camera and dark walnut café set. Give it four equal panels with no gutters, outlines, labels, or lettering. Keep the camera position, backdrop, lighting, counter, glass, rim, base, and ice aligned. Use a centered clear heavy-bottom rocks tumbler, seen from slightly above the rim, with the whole base visible. Use a low-key espresso-brown wall, warm directional light, subdued walnut reflections, restrained ivory and caramel, natural condensation, and realistic refraction. Show ice in the upper left, sweet ivory milk around the ice in the upper right, espresso tendrils entering the cream in the lower left, and a finished caramel-marble Spanish Latte in the lower right. Use one unbranded vessel per panel, with no hands, pitcher, saucer, or camera change.
 

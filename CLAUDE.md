@@ -72,7 +72,7 @@ Timeline model:
 - The caption switches when the stage's motion **starts** (`captionStops`, via the timeline's `onUpdate`): at `actionStart` (4% into the segment) for pour, kettle and stir stages, otherwise when the frame starts changing. Keep it past the segment start, or `seek()` would land on the next caption.
 - `seek(index)` scrolls the window to `stops[index]` mapped onto the trigger range; the buttons use it when motion is active.
 
-To add a product scene: add a `ProductPreparation` to `preparation-scenes.ts`, attach it in `lib/catalogue.ts` (`preparation:` line), and put matched WebPs under `public/images/preparation/<product>/`. No new component code. MOTION-PLAN.md has the art direction and asset rules. Its mention of "click a progress segment" is outdated; there is no progress bar.
+To add a product scene: add a `ProductPreparation` to `preparation-scenes.ts`, attach it in `lib/catalogue.ts` (`preparation:` line), and put matched WebPs under `public/images/preparation/<product>/`. No new component code. MOTION-PLAN.md has the art direction and asset rules.
 
 ### 2. Recipe layer fill — `components/recipe-preview.tsx`
 
@@ -87,6 +87,5 @@ The launch splash, hovers and the drawers are CSS transitions/keyframes. The glo
 - `public/` is in `.graphifyignore`, and `graphify-out/` is gitignored. The README sets Graphify up with `uv tool install graphifyy`.
 - `next dev` rewrites the Next.js block in AGENTS.md; commit it rather than fighting it.
 - Next warns that it ignored `~/package-lock.json` (outside the repo). That's harmless.
-- `generated_images/` (21 MB) holds source contact sheets only; nothing in the app references it.
-- Unused assets: `public/images/stage-*.webp`, plus `preparation/spanish-latte/{ice,sweet-milk,espresso,finished,illustrated-*}.webp`. The live scene uses the `soft-*` set.
+- `generated_images/` (21 MB) holds source contact sheets only; nothing in the app references it. Kept as source art (deleting it would not shrink the clone, since it's in history).
 - Product data flags like `verification.requiresBaristaReview` drive the "Reference profile" / "Illustrated brew guide" labels. Don't present those recipes as confirmed.
