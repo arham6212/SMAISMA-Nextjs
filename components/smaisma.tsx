@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ChevronLeft, Menu, X } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -48,6 +48,14 @@ function Header({ home, immersive, back }: { home?: boolean; immersive?: boolean
   </header>;
 }
 
+// Read the saved language during render so each page remount starts in it, not in English.
+const languageListeners = new Set<() => void>();
+const subscribeLanguage = (listener: () => void) => {
+  languageListeners.add(listener);
+  return () => { languageListeners.delete(listener); };
+};
+const savedLanguage = (): Language => localStorage.getItem("smaisma-language") === "ar" ? "ar" : "en";
+
 export function FlavoredSmaisma({ slug }: { slug: string[] }) {
   const search = useSearchParams();
   return <Smaisma slug={slug} flavorId={search.get("flavor")} />;
@@ -55,10 +63,7 @@ export function FlavoredSmaisma({ slug }: { slug: string[] }) {
 
 export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string | null }) {
   const [section = "", id, variant] = slug;
-  const [language, setLanguage] = useState<Language>("en");
-  useEffect(() => {
-    if (localStorage.getItem("smaisma-language") === "ar") setLanguage("ar");
-  }, []);
+  const language = useSyncExternalStore(subscribeLanguage, savedLanguage, (): Language => "en");
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
@@ -67,7 +72,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
   const toggle = () => {
     const nextLanguage = language === "en" ? "ar" : "en";
     localStorage.setItem("smaisma-language", nextLanguage);
-    setLanguage(nextLanguage);
+    languageListeners.forEach((listener) => listener());
   };
   const product = findProduct(id);
   const flavor = product?.flavors?.find((option) => option.id === flavorId);
