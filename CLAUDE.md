@@ -1,0 +1,92 @@
+@AGENTS.md
+
+# SMAISMA — working notes for Claude
+
+Side project. Keep it out of GoalSquare: nothing from here goes in that repo, and nothing from there comes here.
+
+**Ponytail is on for this project** (full level): smallest complete change, reuse what exists, no new dependencies for a few lines. AGENTS.md says the same.
+
+## Stack and commands
+
+Next.js 16.5 (App Router, Turbopack), React 19, TypeScript strict, Tailwind 4 via PostCSS (styles are mostly hand-written in `app/globals.css`), GSAP 3.13 + ScrollTrigger, lucide-react, Fontsource fonts. No backend, no env vars, no `next.config`.
+
+```sh
+npm run dev        # http://localhost:3000
+npm run typecheck  # tsc --noEmit
+npm run build      # static export of 76 routes; must stay green
+```
+
+There are no tests. Verify in the browser at a 375px mobile viewport first; the app is mobile-first.
+
+## Map
+
+| Path | What it is |
+| --- | --- |
+| `app/[[...slug]]/page.tsx` | The only route. Validates the slug, issues redirects for retired paths, `generateStaticParams` prerenders every page. Static page titles live in `pages`. |
+| `app/layout.tsx` | Fonts, metadata, launch-splash inline script (first visit / installed PWA only). |
+| `components/smaisma.tsx` | Client shell: header, language state (`localStorage["smaisma-language"]`), `dir`/`lang` on `<html>`, picks the screen from `slug[0]`. `prepare` and `finder` are "immersive" (no bottom nav). |
+| `components/ui.tsx` | `Locale` context + `useLocale()` (`t(en, ar)`, `localize([en, ar])`), `Photo`, `ProductCard`, `Price` (QAR via Intl), `BottomNavigation`, `StampRow`. |
+| `components/home.tsx` | Home: hero, category drawer, featured Spanish Latte, finder/dessert/rewards teasers. |
+| `components/menu.tsx` | `Catalogue` (search + category), `ProductPage`, `Compare` (taste table, `?left=&right=`). |
+| `components/finder.tsx` | 3-question drink finder. Answers saved to `sessionStorage` (`smaisma-finder-*`), result at `/finder/result`. |
+| `components/preparation.tsx` | Scroll-driven preparation viewer + hot/iced chooser. Lazy-loaded with `next/dynamic`. |
+| `components/recipe-preview.tsx` | "Reference preparation" disclosure on product pages: CSS vessel with coloured layers + step player. |
+| `components/services.tsx` | More/Story/Branches/Events/Wholesale pages, inquiry & feedback forms (produce a copyable draft, nothing is sent), Rewards (coming soon). |
+| `smaisma-menu.json` | Source of truth for products, categories, prices, taste scores, verification flags. Schema in `lib/menu-schema.ts`. |
+| `lib/catalogue.ts` | Turns the JSON into `products`/`categories`: Arabic category names, image mapping (`productImages`), which products get a preparation scene. `filtered-coffee` is exposed as id `v60`. |
+| `lib/menu-copy.ts` | Arabic for ingredients, recipe steps, descriptions. |
+| `lib/drink-discovery.ts` | Finder scoring (`recommendDrinks`) and the shared `tasteAttributes`. |
+| `lib/preparation-scenes.ts` | Stage data for the GSAP scenes: `spanishLatte`, `hotV60`, `icedV60`. |
+| `lib/preparation-motion.ts` | The GSAP timeline + ScrollTrigger engine. |
+
+Routes: `/`, `/menu[/category]`, `/product/:id[?flavor=]`, `/prepare/:id[/hot|iced]`, `/compare`, `/finder[/result]`, `/rewards`, `/more`, `/story`, `/branches`, `/events[/inquiry]`, `/wholesale[/inquiry]`, `/feedback`.
+
+All copy is bilingual as a `[english, arabic]` tuple. Any new string needs both.
+
+## GSAP
+
+GSAP is used in exactly two places, both loaded on demand (never on home/menu).
+
+### 1. Preparation scroll scenes — `lib/preparation-motion.ts`
+
+Used by `/prepare/spanish-latte` and `/prepare/v60/hot|iced`.
+
+Flow in `components/preparation.tsx`:
+1. Renders every stage as a stacked `.preparation-frame` (only `.current` visible) plus optional overlay rigs: `.preparation-pour`, `.preparation-bar-spoon`, `.preparation-kettle`, `.preparation-brew-drop`, `.preparation-lift`. Without JS/GSAP the up/down buttons just swap `.current`.
+2. If `(prefers-reduced-motion: no-preference) and (min-height: 480px)` matches, it dynamically imports the motion module **and** waits for every frame image to `decode()`, then sets `data-scroll` on the section. CSS then makes the section `100svh + --preparation-distance` tall with a sticky view.
+3. `startPreparationMotion(track, frames, stops, onStageChange)` builds one paused timeline inside `gsap.context` and binds it to a `ScrollTrigger` (`start: "top top"`, `end: "bottom bottom"`, `scrub: 0.26`).
+4. Re-runs if the media query changes; `destroy()` → `context.revert()` on unmount.
+
+Timeline model:
+- **Stops**: stage *i* starts at the cumulative sum of `scrollWeight` (default 1). Scroll distance is `lastStop * 80svh`.
+- Each transition into stage *i* starts at `start + 13%` of its segment and lasts 72% (stir stages: 24% / 53%).
+- Stage flags in `preparation-scenes.ts` choose the effect, read back from `data-*` attributes on the frame:
+  - `reveal: "rise" | "sink"` — the incoming frame's window slides in while its shot counter-translates, so the glass stays still and only the liquid line moves. Window is 125% of the shot (CSS).
+  - `pour: "milk" | "espresso"` — the stream clip-path grows down, then drains; colour from `[data-liquid]` in CSS.
+  - `kettle: "bloom" | "spiral"` — the kettle slides in, water clip grows; `spiral` adds an 11-point circular keyframe path.
+  - `drain` — three falling drops.
+  - `lift` — the previous frame's image is shown on `.preparation-lift` and lifted away (dripper removed).
+  - `stir` — the bar spoon drops in, sweeps left/right, leaves.
+  - none → plain crossfade.
+  - `framing {x, y, scale}` — CSS vars for small crop alignment.
+- The caption switches at the **midpoint** of each transition (`captionStops`), via the timeline's `onUpdate`.
+- `seek(index)` scrolls the window to `stops[index]` mapped onto the trigger range; the buttons use it when motion is active.
+
+To add a product scene: add a `ProductPreparation` to `preparation-scenes.ts`, attach it in `lib/catalogue.ts` (`preparation:` line), and put matched WebPs under `public/images/preparation/<product>/`. No new component code. MOTION-PLAN.md has the art direction and asset rules. Its mention of "click a progress segment" is outdated; there is no progress bar.
+
+### 2. Recipe layer fill — `components/recipe-preview.tsx`
+
+"Play steps" dynamically imports `gsap`, scales each `[data-recipe-layer]` up from the bottom (0.4s, 0.16s stagger), and uses `timeline.call` to advance the step caption every 2s. Reduced motion skips it. Pressing prev/next cancels the run (`context.revert()`).
+
+### Elsewhere: CSS only
+
+The launch splash, hovers and the drawers are CSS transitions/keyframes. The global `prefers-reduced-motion: reduce` rule shortens all CSS animations. README §12 has the motion tokens (100/180/280/450/700–1000ms).
+
+## Gotchas
+
+- `public/` is in `.graphifyignore`, and `graphify-out/` is gitignored. The README sets Graphify up with `uv tool install graphifyy`.
+- `next dev` rewrites the Next.js block in AGENTS.md; commit it rather than fighting it.
+- Next warns that it ignored `~/package-lock.json` (outside the repo). That's harmless.
+- `generated_images/` (21 MB) holds source contact sheets only; nothing in the app references it.
+- Unused assets: `public/images/stage-*.webp`, plus `preparation/spanish-latte/{ice,sweet-milk,espresso,finished,illustrated-*}.webp`. The live scene uses the `soft-*` set.
+- Product data flags like `verification.requiresBaristaReview` drive the "Reference profile" / "Illustrated brew guide" labels. Don't present those recipes as confirmed.
