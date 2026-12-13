@@ -122,3 +122,9 @@ Photos upload to the public Storage bucket `menu-photos`. The admin resizes them
 ## Opening hours and specials banner
 
 Staff edit these in the admin's **Hours & banner** tab. They live in the single row of Supabase `site_settings` (`id = 1`). `scripts/pull-menu-overrides.mjs` writes it to `lib/site-settings.json` (gitignored) and `lib/site-settings.ts` reads it. Empty hours fall back to `defaultHours`. The banner (`SpecialsBanner` in `components/visit.tsx`) shows on the home page and menu only when one language is filled; the other language falls back to it. The banner has no end date: staff clear it and publish. Run `supabase/migrations/20261213040000_site_settings.sql` after the other migrations.
+
+## Rewards stamp card
+
+Staff stamp cards in the admin's **Rewards** tab by the customer's phone (`normalizePhone` in `lib/contact.ts` adds 974 to 8-digit numbers). Cards live in Supabase `reward_cards`, every change in `reward_events` with the staff account. Only admins can read either table; changes go through the `reward_add` and `reward_new_token` functions, which check the caller is an admin.
+
+Customers never look up a phone number. Staff send a link (`/rewards?card=<token>`) to the customer's WhatsApp; the rewards page saves the token on that device, removes it from the address bar, and reads the stamp count live through `reward_card(token)`. **Make a new link** replaces the token if a link leaks. The link uses `contact.site`, because the admin runs on its own domain. Without Supabase env the page shows the old "Coming soon" card. Run `supabase/migrations/20261213050000_reward_cards.sql` after the other migrations.

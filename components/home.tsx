@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { categories, featuredProducts } from "../lib/catalogue";
 import { Arrow, Photo, Price, StampRow, useLocale } from "./ui";
 import { SpecialsBanner, VisitCard } from "./visit";
+import { rewardsLive } from "./services";
 
 const featuredDrinks = featuredProducts.map((product) => ({ product, image: product.id === "spanish-latte" ? "featured-latte" : product.image! }));
 
@@ -117,7 +118,7 @@ export function HomePage({ header }: { header: React.ReactNode }) {
       <Link className="home-reward" href="/rewards" data-theme="dark">
         <Coffee className="reward-cup" size={27} />
         <div className="home-reward-copy">
-          <span className="eyebrow">{t("Coming soon", "قريباً")}</span>
+          <span className="eyebrow">{rewardsLive ? t("Rewards", "المكافآت") : t("Coming soon", "قريباً")}</span>
           <h2>{t("Your sixth coffee is on us.", "قهوتك السادسة علينا.")}</h2>
         </div>
         <StampRow compact />

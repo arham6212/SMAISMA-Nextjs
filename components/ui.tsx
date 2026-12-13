@@ -49,9 +49,9 @@ export function Arrow() {
   return <ArrowRight className="directional" aria-hidden="true" size={19} />;
 }
 
-export function StampRow({ compact = false }: { compact?: boolean }) {
-  return <div className={`stamps${compact ? " compact" : ""}`} aria-hidden="true">
-    {Array.from({ length: brand.rewardTarget }, (_, index) => <span key={index}><Coffee /></span>)}
+export function StampRow({ compact = false, filled }: { compact?: boolean; filled?: number }) {
+  return <div className={`stamps${compact ? " compact" : ""}${filled === undefined ? "" : " live"}`} aria-hidden="true">
+    {Array.from({ length: brand.rewardTarget }, (_, index) => <span key={index} className={index < (filled ?? 0) ? "stamped" : undefined}><Coffee /></span>)}
     <span className="reward-stamp"><Gift /></span>
   </div>;
 }

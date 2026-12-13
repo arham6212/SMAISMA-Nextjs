@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { AddedProduct, MenuOverride } from "../lib/catalogue";
 import { defaultHours, type SiteSettings } from "../lib/site-settings";
+import { brand } from "../lib/catalogue";
+import { contact, normalizePhone } from "../lib/contact";
 import { Photo } from "./ui";
 
 export interface AdminItem {
@@ -74,7 +76,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"menu" | "site" | "inbox">("menu");
+  const [tab, setTab] = useState<"menu" | "site" | "rewards" | "inbox">("menu");
 
   useEffect(() => setToken(sessionStorage.getItem(tokenKey)), []);
 
@@ -240,15 +242,16 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     .map(({ item }) => overrides?.[item.id]?.name_en ?? item.name_en);
 
   return <AdminShell actions={<>
-    {tab !== "inbox" && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
+    {(tab === "menu" || tab === "site") && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
     <button className="button secondary" type="button" onClick={() => signOut()}>Sign out</button>
   </>}>
     <nav className="admin-tabs" aria-label="Admin sections">
-      {(["menu", "site", "inbox"] as const).map((name) => <button key={name} type="button" aria-pressed={tab === name}
+      {(["menu", "site", "rewards", "inbox"] as const).map((name) => <button key={name} type="button" aria-pressed={tab === name}
         onClick={() => { setTab(name); setMessage(""); }}>{tabLabels[name]}</button>)}
     </nav>
     <p className="admin-status" role="status">{message}</p>
-    {tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} /> : <>
+    {tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} />
+      : tab === "rewards" ? <RewardsDesk token={token} run={run} done={setMessage} /> : <>
     {overrides && <p className="admin-featured"><strong>Homepage carousel:</strong> {featuredOrder.join(" → ") || "empty"}</p>}
     {overrides && <details className="admin-item admin-new">
       <summary>Add a product</summary>
@@ -310,7 +313,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   </AdminShell>;
 }
 
-const tabLabels = { menu: "Menu", site: "Hours & banner", inbox: "Inbox" };
+const tabLabels = { menu: "Menu", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox" };
 const siteFields = ["hours_en", "hours_ar", "banner_en", "banner_ar"] as const;
 
 function SiteForm({ token, run, done }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void }) {
@@ -346,6 +349,66 @@ function SiteForm({ token, run, done }: { token: string; run: (task: () => Promi
     <p>The banner shows on the home page and menu. Clear both fields and publish to remove it.</p>
     <span className="admin-buttons"><button className="button">Save</button></span>
   </form>;
+}
+
+interface RewardCard { phone: string; token: string; stamps: number }
+
+function RewardsDesk({ token, run, done }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void }) {
+  const [phone, setPhone] = useState("");
+  // undefined: not looked up yet; null: no card for this number.
+  const [card, setCard] = useState<RewardCard | null>();
+  const target = brand.rewardTarget;
+
+  const find = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const number = normalizePhone(phone);
+    if (!/^\d{8,15}$/.test(number)) return done("Enter the customer's phone number.");
+    void run(async () => {
+      const [row]: RewardCard[] = await api(`/rest/v1/reward_cards?select=phone,token,stamps&phone=eq.${number}`, token);
+      setPhone(number);
+      setCard(row ?? null);
+      done(row ? "" : "No card yet. Add a stamp to start one.");
+    });
+  };
+
+  const call = (fn: string, body: object, message: (row: RewardCard) => string) => void run(async () => {
+    const row: RewardCard = await api(`/rest/v1/rpc/${fn}`, token, { method: "POST", body: JSON.stringify(body) });
+    setCard(row);
+    done(message(row));
+  });
+  const change = (amount: number, message: (row: RewardCard) => string) => call("reward_add", { p_phone: phone, p_change: amount }, message);
+
+  const link = card && `${contact.site}/rewards?card=${card.token}`;
+  const whatsapp = link && `https://wa.me/${card.phone}?text=${encodeURIComponent(
+    `Your Smaisma stamp card: ${link}\nبطاقة أختام سميسمة: ${link}`)}`;
+
+  return <section className="admin-group">
+    <form className="admin-row" onSubmit={find}>
+      <label>Customer phone<input type="tel" inputMode="tel" autoComplete="off" value={phone} placeholder="5555 1234"
+        onChange={(event) => { setPhone(event.target.value); setCard(undefined); }} /></label>
+      <span className="admin-buttons"><button className="button">Find</button></span>
+    </form>
+    {card !== undefined && <div className="admin-item">
+      <p><strong>+{phone}</strong>: {card ? `${card.stamps} of ${target} stamps` : "new customer"}
+        {card && card.stamps >= target && <> <span className="admin-edited">Free coffee ready</span></>}</p>
+      <span className="admin-buttons">
+        <button className="button" type="button" onClick={() => change(1, (row) => `Stamp added: ${row.stamps} of ${target}.`)}>Add stamp</button>
+        {card && card.stamps > 0 && <button className="button secondary" type="button"
+          onClick={() => change(-1, (row) => `Stamp removed: ${row.stamps} of ${target}.`)}>Remove stamp</button>}
+        {card && card.stamps >= target && <button className="button" type="button"
+          onClick={() => change(-target, () => "Free coffee redeemed.")}>Redeem free coffee</button>}
+      </span>
+      {card && whatsapp && <>
+        <p>Send the card link to the customer's WhatsApp so they can see their stamps. Only someone with the link can see the card.</p>
+        <span className="admin-buttons">
+          <a className="button secondary" href={whatsapp} target="_blank" rel="noreferrer">Send card link on WhatsApp</a>
+          <button className="button secondary" type="button" onClick={() => {
+            if (confirm("The old link will stop working. Make a new link?")) call("reward_new_token", { p_phone: phone }, () => "New link made. Send it to the customer.");
+          }}>Make a new link</button>
+        </span>
+      </>}
+    </div>}
+  </section>;
 }
 
 interface Message {

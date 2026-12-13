@@ -4,8 +4,16 @@ export const contact = {
   phoneLabel: "+974 6626 9696",
   whatsapp: "97470810302",
   instagram: "https://www.instagram.com/smaismaqtr/",
+  // The admin runs on its own domain, so reward links name the customer site.
+  site: "https://smaisma.vercel.app",
   map: "https://www.google.com/maps/search/?api=1&query=Smaisma+for+specialty+coffee+Souq+Al+Wakrah&query_place_id=ChIJn_-ON9_bRT4R4vFwjb1bc2M",
 };
 
 export const whatsappLink = (text?: string) =>
   `https://wa.me/${contact.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+
+// Customer phone as stored on reward cards: digits only, with Qatar's 974 added to local 8-digit numbers.
+export function normalizePhone(input: string) {
+  const digits = input.replace(/\D/g, "").replace(/^00/, "");
+  return digits.length === 8 ? `974${digits}` : digits;
+}

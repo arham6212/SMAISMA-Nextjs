@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRight, MessageSquare } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { brand, type Translation } from "../lib/catalogue";
 import { Arrow, Photo, StampRow, useLocale } from "./ui";
 import { VisitCard } from "./visit";
@@ -140,19 +140,61 @@ export function NotFound() {
   </section>;
 }
 
+export const rewardsLive = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+const rewardCardKey = "smaisma-reward-card";
+
+// The card link staff send on WhatsApp carries a secret token; keep it on this device and take it out of the address bar.
+function useRewardCard() {
+  const [card, setCard] = useState<number | "loading" | "none" | "gone" | "error">("loading");
+  useEffect(() => {
+    if (!rewardsLive) return;
+    const fromLink = new URLSearchParams(window.location.search).get("card");
+    if (fromLink) {
+      localStorage.setItem(rewardCardKey, fromLink);
+      window.history.replaceState(null, "", "/rewards");
+    }
+    const token = fromLink ?? localStorage.getItem(rewardCardKey);
+    if (!token) return setCard("none");
+    fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/reward_card`, {
+      method: "POST",
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, "content-type": "application/json" },
+      body: JSON.stringify({ p_token: token }),
+    }).then(async (response) => {
+      // 400 is a malformed token; null is a token staff replaced.
+      const stamps: number | null = response.status === 400 ? null : response.ok ? await response.json() : Promise.reject(response.status);
+      if (stamps === null) localStorage.removeItem(rewardCardKey);
+      setCard(stamps ?? "gone");
+    }).catch(() => setCard("error"));
+  }, []);
+  return card;
+}
+
 export function Rewards() {
   const { t, language } = useLocale();
-  const stampTarget = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(brand.rewardTarget);
+  const number = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format;
+  const stampTarget = number(brand.rewardTarget);
+  const card = useRewardCard();
+  const stamps = typeof card === "number" ? card : undefined;
+  const ready = stamps !== undefined && stamps >= brand.rewardTarget;
   return <section className="container inner-page rewards" aria-labelledby="rewards-title">
     <div className="page-title centered">
-      <span className="eyebrow">{t("Coming soon", "قريباً")}</span>
+      <span className="eyebrow">{rewardsLive ? t("Your stamp card", "بطاقة الأختام") : t("Coming soon", "قريباً")}</span>
       <h1 id="rewards-title">{t("Loyalty Rewards", "مكافآت الولاء")}</h1>
     </div>
     <div className="loyalty-card">
-      <h2>{t("Your sixth coffee is on us.", "قهوتك السادسة علينا.")}</h2>
-      <StampRow />
-      <p>{t(`Once rewards launch, earn one stamp per qualifying coffee. Buy ${stampTarget}, and your sixth coffee is free.`,
+      <h2>{ready ? t("Your next coffee is free.", "قهوتك القادمة مجانية.") : t("Your sixth coffee is on us.", "قهوتك السادسة علينا.")}</h2>
+      <StampRow filled={stamps} />
+      {!rewardsLive ? <p>{t(`Once rewards launch, earn one stamp per qualifying coffee. Buy ${stampTarget}, and your sixth coffee is free.`,
         `عند إطلاق البرنامج، ستحصل على ختم مع كل قهوة مؤهلة. اشترِ ${stampTarget} واحصل على القهوة السادسة مجاناً.`)}</p>
+      : stamps !== undefined ? <p role="status">{ready
+        ? t("Show this card at the counter to claim it.", "اعرض هذه البطاقة عند الكاونتر لتحصل عليها.")
+        : t(`${stamps} of ${brand.rewardTarget} stamps. Buy ${stampTarget}, and your sixth coffee is free.`,
+          `${number(stamps)} من ${stampTarget} أختام. اشترِ ${stampTarget} واحصل على القهوة السادسة مجاناً.`)}</p>
+      : card === "loading" ? <p>{t("Loading your card…", "جارٍ تحميل بطاقتك…")}</p>
+      : card === "error" ? <p role="alert">{t("We couldn't load your card. Please try again.", "تعذّر تحميل بطاقتك. حاول مرة أخرى.")}</p>
+      : <p>{card === "gone" ? t("This card link no longer works. Ask at the counter and we'll send you a new one.", "رابط هذه البطاقة لم يعد يعمل. اسألنا عند الكاونتر وسنرسل لك رابطاً جديداً.")
+        : t(`Earn one stamp per coffee. Ask at the counter and we'll send your card to your WhatsApp. Buy ${stampTarget}, and your sixth coffee is free.`,
+          `احصل على ختم مع كل قهوة. اسألنا عند الكاونتر وسنرسل بطاقتك إلى واتساب. اشترِ ${stampTarget} واحصل على القهوة السادسة مجاناً.`)}</p>}
     </div>
   </section>;
 }
