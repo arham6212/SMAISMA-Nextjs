@@ -4,6 +4,8 @@ import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 import "@fontsource-variable/manrope";
 import "@fontsource/noto-naskh-arabic/arabic-400.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
 import "./globals.css";
 import { InlineScript } from "../components/ui";
 

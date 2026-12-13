@@ -5,8 +5,8 @@ import { ArrowLeftRight, Check, RotateCcw } from "lucide-react";
 import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { categories, comparable, type Product } from "../lib/catalogue";
-import { drinkFacts, INGREDIENT_WEIGHT, isCoffeeDrink, reasons, similarity, TASTE_WEIGHT, tasteRows,
-  type DrinkFacts, type Reason, type RecipeItem } from "../lib/compare";
+import { drinkFacts, isCoffeeDrink, reasons, similarity, tasteRows,
+  type DrinkFacts, type Reason } from "../lib/compare";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
 import type { TasteAttribute, Translation } from "../lib/menu-schema";
 import { Arrow, Photo, Price, useLocale } from "./ui";
@@ -89,9 +89,6 @@ function useFormat() {
     `${items.slice(0, -1).join(t(", ", "، "))}${t(" and ", " و")}${items.at(-1)}`;
   return { t, localize, language, num, pct, unit, amount, money, name, lower, list };
 }
-
-// Arabic-Indic digits pull the neutral signs between them right to left; marks keep a formula reading left to right.
-const math = (text: string) => text.replace(/([|−+÷×=])/g, "\u200e$1\u200e");
 
 /* ---------- pickers (unchanged behaviour) ---------- */
 
@@ -186,54 +183,11 @@ function MatchRing({ value, duration, ease, restart }: { value: number; duration
   </div>;
 }
 
-const radarKeys: TasteAttribute[] = ["sweetness", "creaminess", "intensity", "bitterness", "tartness", "fruitiness"];
-const RADIUS = 74;
-const point = (index: number, value: number) => {
-  const angle = (index / radarKeys.length) * Math.PI * 2 - Math.PI / 2;
-  return [Math.cos(angle) * RADIUS * value / 5, Math.sin(angle) * RADIUS * value / 5];
-};
-
-function RadarShape({ product, tone }: { product: Product; tone: "a" | "b" }) {
-  const { ready } = useContext(Motion);
-  const shape = useRef<SVGPolygonElement>(null);
-  useTween(radarKeys.map((key) => ready ? product.source.taste[key] ?? 0 : 0), (values) => shape.current?.setAttribute("points",
-    values.map((value, index) => point(index, value).map((n) => n.toFixed(1)).join(",")).join(" ")));
-  return <polygon ref={shape} className={`cmp-radar-shape ${tone}`} />;
-}
-
-function Radar({ a, b }: { a: Product; b: Product }) {
-  const { localize, t } = useFormat();
-  const labels = Object.fromEntries(tasteRows(a, b).map(({ key, label }) => [key, label]));
-  return <svg className="cmp-radar" viewBox="-128 -104 256 210" role="img"
-    aria-label={t("Taste shape of both drinks on six notes", "شكل المذاق للمشروبين على ست صفات")}>
-    {[1, 2, 3, 4, 5].map((ring) => <polygon key={ring} className="cmp-radar-grid"
-      points={radarKeys.map((_, index) => point(index, ring).join(",")).join(" ")} />)}
-    {radarKeys.map((key, index) => {
-      const [x, y] = point(index, 5);
-      const [lx, ly] = point(index, 6.35);
-      return <g key={key}>
-        <line x1={0} y1={0} x2={x} y2={y} className="cmp-radar-grid" />
-        <text x={lx} y={ly + 4} textAnchor={Math.abs(lx) < 4 ? "middle" : lx > 0 ? "start" : "end"}>{localize(labels[key])}</text>
-      </g>;
-    })}
-    <RadarShape product={a} tone="a" />
-    <RadarShape product={b} tone="b" />
-  </svg>;
-}
-
 function Bar({ value, max = 1, tone }: { value: number; max?: number; tone?: "a" | "b" }) {
   const { ready } = useContext(Motion);
   return <span className={`cmp-meter${tone ? ` ${tone}` : ""}`} aria-hidden="true">
     <i style={{ transform: `scaleX(${ready ? Math.min(1, value / max) : 0})` }} />
   </span>;
-}
-
-function HowWeCalculated({ children, title }: { children: ReactNode; title?: string }) {
-  const { t } = useFormat();
-  return <details className="cmp-how">
-    <summary>{title ?? t("How we calculated", "كيف حسبنا ذلك")}</summary>
-    <div>{children}</div>
-  </details>;
 }
 
 /* ---------- analysis sequence ---------- */
@@ -335,9 +289,8 @@ function useReasonText() {
 function Comparison({ left, right, onPick, onSwap }: {
   left?: Product; right?: Product; onPick: (side: "left" | "right", id: string) => void; onSwap: () => void;
 }) {
-  const { t, localize, num, pct, unit, amount, money, name, lower, list } = useFormat();
+  const { t, localize, num, money, list } = useFormat();
   const reasonText = useReasonText();
-  const [tasteView, setTasteView] = useState<"scores" | "shape">("scores");
   const [shown, setShown] = useState<[Product, Product] | null>(null);
   const [step, setStep] = useState(STEPS);
   const [running, setRunning] = useState(false);
@@ -411,79 +364,43 @@ function Comparison({ left, right, onPick, onSwap }: {
   const sweepMs = STEPS * stepMs;
   const pourMs = running ? Math.round(sweepMs * 0.55) : 1100;
 
-  /* difference badges, taste first */
+  /* plain-language differences: up to three about the drink, then price */
   type Badge = { who?: Product; text: string };
   const badges: Badge[] = [];
-  const intensityA = a.source.taste.intensity;
-  const intensityB = b.source.taste.intensity;
-  if (intensityA && intensityB && intensityA !== intensityB) {
-    const strong = intensityA > intensityB ? a : b;
-    const ratio = Math.max(intensityA, intensityB) / Math.min(intensityA, intensityB);
-    badges.push({ who: strong, text: isCoffeeDrink(strong) ? t(`×${num(ratio, 1)} stronger taste`, `مذاق أقوى ×${num(ratio, 1)}`) : t(`×${num(ratio, 1)} bolder`, `أقوى ×${num(ratio, 1)}`) });
-  }
-  const sweetA = a.source.taste.sweetness;
-  const sweetB = b.source.taste.sweetness;
-  if (sweetA != null && sweetB != null && sweetA !== sweetB)
-    badges.push({ who: sweetA > sweetB ? a : b, text: t(`+${num(Math.abs(sweetA - sweetB))} sweetness`, `حلاوة +${num(Math.abs(sweetA - sweetB))}`) });
-  const diffItem = (pick: (facts: DrinkFacts) => RecipeItem | undefined, label: (value: string) => string) => {
-    if (!fa.basis || !fb.basis) return;
-    const x = pick(fa)?.serving ?? 0;
-    const y = pick(fb)?.serving ?? 0;
-    if (!x && !y) return;
-    const gap = x - y;
-    if (Math.abs(gap) < 1) badges.push({ text: label(t("Same", "نفس الكمية")) });
-    else badges.push({ who: gap > 0 ? a : b, text: label(`+${amount(Math.abs(gap), "mL")}`) });
-  };
-  diffItem((facts) => facts.espresso, (value) => t(`${value} espresso`, `${value} إسبريسو`));
-  diffItem((facts) => facts.milk, (value) => t(`${value} milk`, `${value} حليب`));
-  if (fa.sweeteners.length !== fb.sweeteners.length && (!fa.sweeteners.length || !fb.sweeteners.length)) {
-    const sweet = fa.sweeteners.length ? fa : fb;
-    const item = sweet.sweeteners[0];
-    badges.push({ who: sweet.product, text: `+${amount(item.serving, item.unit)} ${lower(item.name)}` });
-  }
-  if (fa.shots != null && fb.shots != null && fa.shots !== fb.shots)
-    badges.push({ who: fa.shots > fb.shots ? a : b, text: t(`×${num(Math.max(fa.shots, fb.shots) / Math.min(fa.shots, fb.shots), 1)} espresso shots`, `جرعات إسبريسو ×${num(Math.max(fa.shots, fb.shots) / Math.min(fa.shots, fb.shots), 1)}`) });
+  const higher = (x?: number | null, y?: number | null, minGap = 1) => x != null && y != null && Math.abs(x - y) >= minGap ? (x > y ? a : b) : undefined;
+  const stronger = fa.espressoShare != null && fb.espressoShare != null && Math.abs(fa.espressoShare - fb.espressoShare) >= 0.02
+    ? fa.espressoShare > fb.espressoShare ? a : b
+    : higher(a.source.taste.intensity, b.source.taste.intensity);
+  if (stronger) badges.push({ who: stronger, text: isCoffeeDrink(stronger) ? t("Stronger coffee", "قهوة أقوى") : t("Bolder taste", "مذاق أقوى") });
+  const sweeter = higher(a.source.taste.sweetness, b.source.taste.sweetness);
+  if (sweeter) badges.push({ who: sweeter, text: t("Sweeter", "أحلى") });
+  const creamier = higher(a.source.taste.creaminess, b.source.taste.creaminess)
+    ?? (fa.milk && fb.milk && Math.abs(fa.milk.serving - fb.milk.serving) >= 20 ? fa.milk.serving > fb.milk.serving ? a : b : undefined);
+  if (creamier) badges.push({ who: creamier, text: t("Creamier", "أكثر كريمية") });
+  const fruitier = higher(a.source.taste.fruitiness, b.source.taste.fruitiness);
+  if (fruitier) badges.push({ who: fruitier, text: t("Fruitier", "طابع فاكهي أكثر") });
+  const bitterer = higher(a.source.taste.bitterness, b.source.taste.bitterness);
+  if (bitterer) badges.push({ who: bitterer, text: t("More bitter", "أكثر مرارة") });
+  badges.splice(3);
   if (a.price != null && b.price != null)
     badges.push(a.price === b.price ? { text: t("Same price", "نفس السعر") }
-      : { who: a.price < b.price ? a : b, text: t(`${money(Math.abs(a.price - b.price))} less`, `أقل بـ ${money(Math.abs(a.price - b.price))}`) });
+      : { who: a.price < b.price ? a : b, text: t(`${money(Math.abs(a.price - b.price))} cheaper`, `أرخص بـ ${money(Math.abs(a.price - b.price))}`) });
   const keyBadges = badges.slice(0, 4);
 
   /* one-sentence verdict */
   const wants = (self: Product, other: Product) => list(reasons(self, other).slice(0, 2).map((reason) => reasonText(reason, self)));
   const forA = wants(a, b);
   const forB = wants(b, a);
-  const verdict = forA && forB
+  const sentence = (text: string) => text.replace(/\.([\u200e\u200f]*)\.$/, ".$1"); // a price ending in "ر.ق." already closes the sentence
+  const verdict = sentence(forA && forB
     ? t(`Pick ${localize(a.name)} for ${forA}, or ${localize(b.name)} for ${forB}.`, `اختر ${localize(a.name)} إذا أردت ${forA}، أو ${localize(b.name)} إذا أردت ${forB}.`)
-    : forA || forB ? t(`Pick ${localize((forA ? a : b).name)} for ${forA || forB}.`, `اختر ${localize((forA ? a : b).name)} إذا أردت ${forA || forB}.`) : "";
+    : forA || forB ? t(`Pick ${localize((forA ? a : b).name)} for ${forA || forB}.`, `اختر ${localize((forA ? a : b).name)} إذا أردت ${forA || forB}.`) : "");
 
   /* one teaching line per section */
-  const differenceLesson = (() => {
-    if (fa.espressoShare != null && fb.espressoShare != null && Math.abs(fa.espressoShare - fb.espressoShare) >= 0.02) {
-      const [strong, mild] = fa.espressoShare > fb.espressoShare ? [fa, fb] : [fb, fa];
-      return t(`${localize(strong.product.name)} is ${pct(strong.espressoShare!, 0)} espresso against ${pct(mild.espressoShare!, 0)}: less milk means the coffee tastes stronger.`,
-        `${localize(strong.product.name)} فيه ${pct(strong.espressoShare!, 0)} إسبريسو مقابل ${pct(mild.espressoShare!, 0)}: حليب أقل يعني مذاق قهوة أقوى.`);
-    }
-    if (fa.sweeteners.length !== fb.sweeteners.length && (!fa.sweeteners.length || !fb.sweeteners.length)) {
-      const sweet = fa.sweeteners.length ? fa : fb;
-      const item = sweet.sweeteners[0];
-      return t(`${localize(sweet.product.name)} adds ${amount(item.serving, item.unit)} ${lower(item.name)}, which is where its extra sweetness comes from.`,
-        `يضيف ${localize(sweet.product.name)} ${amount(item.serving, item.unit)} ${lower(item.name)}، ومن هنا تأتي حلاوته الزائدة.`);
-    }
-    if (fa.espresso && !fb.espresso || fb.espresso && !fa.espresso) {
-      const coffee = fa.espresso ? a : b;
-      return t(`Only ${localize(coffee.name)} has espresso, so only it gives a coffee kick.`, `${localize(coffee.name)} وحده فيه إسبريسو، لذا هو وحده يمنح دفعة القهوة.`);
-    }
-    return t("Each card shows which drink has more, and by how much.", "كل بطاقة تبيّن أي المشروبين فيه أكثر وبكم.");
-  })();
   const tasteLesson = biggest && biggest.gap > 0
-    ? t(`They differ most in ${localize(biggest.label).toLocaleLowerCase()}: ${localize(a.name)} scores ${num(biggest.a!)} and ${localize(b.name)} ${num(biggest.b!)} out of 5.`,
-      `أكبر فرق بينهما في ${localize(biggest.label)}: ${localize(a.name)} ${num(biggest.a!)} و${localize(b.name)} ${num(biggest.b!)} من ٥.`)
-    : t("Their taste scores match on every note.", "درجات المذاق متطابقة في كل الصفات.");
-  const cupLesson = fa.espressoShare != null || fb.espressoShare != null
-    ? t("Espresso share is espresso divided by the whole drink: the higher it is, the stronger the coffee.", "حصة الإسبريسو هي الإسبريسو مقسوماً على المشروب كله: كلما زادت كانت القهوة أقوى.")
-    : fa.grounds || fb.grounds
-      ? t("Brew ratio is coffee or tea to water: a smaller second number makes a stronger cup.", "نسبة التحضير هي البن أو الشاي إلى الماء: كلما صغر الرقم الثاني كان الكوب أقوى.")
-      : t("Reference amounts for one serving, from the menu data.", "كميات مرجعية لحصة واحدة من بيانات القائمة.");
+    ? t(`The biggest gap is ${localize(biggest.label).toLocaleLowerCase()}. Scores are out of 5.`, `أكبر فرق في ${localize(biggest.label)}. الدرجات من ٥.`)
+    : t("They taste alike on every note. Scores are out of 5.", "مذاقهما متشابه في كل الصفات. الدرجات من ٥.");
+  const cupLesson = t("The main ingredients in each drink.", "المكونات الأساسية في كل مشروب.");
 
   const tone = (product: Product) => product === a ? "a" : "b";
   const servedIn = (facts: DrinkFacts) => facts.temperature ? localize(temperatureNames[facts.temperature]) : "";
@@ -511,7 +428,6 @@ function Comparison({ left, right, onPick, onSwap }: {
     <div className="cmp-results" data-busy={running || undefined}>
       {keyBadges.length > 0 && <section className="cmp-section" aria-labelledby="cmp-differences">
         <h2 id="cmp-differences">{t("Key differences", "أهم الفروق")}</h2>
-        <p className="cmp-lesson">{differenceLesson}</p>
         <ul className="cmp-badges">
           {keyBadges.map(({ who, text }, index) => <li key={index} className={who ? tone(who) : "same"} style={{ "--i": index } as CSSProperties}>
             <span key={text}><small>{who ? localize(who.name) : t("Both", "كلاهما")}</small><b>{text}</b></span>
@@ -520,19 +436,13 @@ function Comparison({ left, right, onPick, onSwap }: {
       </section>}
 
       <section className="cmp-section" aria-labelledby="cmp-taste">
-        <div className="cmp-section-head">
-          <h2 id="cmp-taste">{t("Taste", "المذاق")}</h2>
-          <div className="cmp-switch" role="group" aria-label={t("Taste view", "عرض المذاق")}>
-            <button type="button" aria-pressed={tasteView === "scores"} onClick={() => setTasteView("scores")}>{t("Scores", "الدرجات")}</button>
-            <button type="button" aria-pressed={tasteView === "shape"} onClick={() => setTasteView("shape")}>{t("Shape", "الشكل")}</button>
-          </div>
-        </div>
+        <h2 id="cmp-taste">{t("Taste", "المذاق")}</h2>
         <p className="cmp-lesson">{tasteLesson}</p>
+        <div className="cmp-card">
         <ul className="cmp-legend" aria-hidden="true">
           <li className="a">{localize(a.name)}</li><li className="b">{localize(b.name)}</li>
         </ul>
-        {tasteView === "shape" ? <Radar a={a} b={b} />
-          : <ul className="cmp-taste" aria-label={t("Taste estimates on a 0 to 5 scale", "تقديرات المذاق من ٠ إلى ٥")}>
+        <ul className="cmp-taste" aria-label={t("Taste estimates on a 0 to 5 scale", "تقديرات المذاق من ٠ إلى ٥")}>
             {rows.map(({ key, label, a: x, b: y }) => <li key={key}>
               <Bar value={x ?? 0} max={5} tone="a" />
               <span className="cmp-taste-mid">
@@ -543,7 +453,8 @@ function Comparison({ left, right, onPick, onSwap }: {
               <Bar value={y ?? 0} max={5} tone="b" />
               <span className="sr-only">{`${localize(a.name)} ${x ?? "—"}, ${localize(b.name)} ${y ?? "—"}`}</span>
             </li>)}
-          </ul>}
+          </ul>
+        </div>
       </section>
 
       <section className="cmp-section" aria-labelledby="cmp-inside">
@@ -554,145 +465,25 @@ function Comparison({ left, right, onPick, onSwap }: {
         </div>
       </section>
 
-      <section className="cmp-section cmp-more" aria-labelledby="cmp-more">
-        <h2 id="cmp-more">{t("More details", "تفاصيل أكثر")}</h2>
+      <div className="cmp-verdict-links">
+        {[a, b].map((product) => <Link key={product.id} className="text-link" href={`/product/${product.id}`}>
+          {t(`See ${localize(product.name)}`, `عرض ${localize(product.name)}`)} <Arrow /></Link>)}
+      </div>
 
-        <HowWeCalculated title={t("How we calculated the match", "كيف حسبنا التطابق")}>
-          <p className="cmp-match-total"><Count value={match.overall} format={(v) => pct(v, 0)} /><small>{t("overall match", "تطابق إجمالي")}</small></p>
-          {match.taste != null && <div className="cmp-match-row">
-            <span>{t(`Taste (${pct(TASTE_WEIGHT, 0)} of the score)`, `المذاق (${pct(TASTE_WEIGHT, 0)} من النتيجة)`)}</span>
-            <b><Count value={match.taste} format={(v) => pct(v)} /></b>
-            <Bar value={match.taste} />
-          </div>}
-          <div className="cmp-match-row">
-            <span>{t(`Ingredients (${pct(INGREDIENT_WEIGHT, 0)} of the score)`, `المكونات (${pct(INGREDIENT_WEIGHT, 0)} من النتيجة)`)}</span>
-            <b><Count value={match.ingredients} format={(v) => pct(v)} /></b>
-            <Bar value={match.ingredients} />
-          </div>
-          {match.taste != null && <p>{t("Taste:", "المذاق:")} <span className="cmp-math" dir="ltr">{math(`${match.scored.map(({ a: x, b: y }) => `|${num(x!)} − ${num(y!)}|`).join(" + ")} = ${num(match.gapSum)}`)}</span>
-            <span className="cmp-math" dir="ltr">{math(`${num(1)} − ${num(match.gapSum)} ÷ ${num(match.maxGap)} = ${pct(match.taste)}`)}</span></p>}
-          <p>{t(`Ingredients: ${num(match.shared.length)} shared ÷ ${num(match.union.length)} in total = ${pct(match.ingredients)}`,
-            `المكونات: ${num(match.shared.length)} مشتركة ÷ ${num(match.union.length)} إجمالاً = ${pct(match.ingredients)}`)}
-            {match.shared.length > 0 && <><br /><small>{t("Shared: ", "المشتركة: ")}{match.shared.map((item) => lower(item)).join(t(", ", "، "))}</small></>}</p>
-          {match.taste != null && <p className="cmp-formula-result"><span className="cmp-math" dir="ltr">{math(`${num(TASTE_WEIGHT, 1)} × ${pct(match.taste)} + ${num(INGREDIENT_WEIGHT, 1)} × ${pct(match.ingredients)} = ${pct(match.overall)}`)}</span></p>}
-          <p className="cmp-note">{t("The 70/30 weighting is our choice to keep taste in front. Each taste note can differ by up to 5 points.",
-            "اخترنا توزيع ٧٠/٣٠ ليبقى المذاق في المقدمة. يمكن أن تختلف كل صفة مذاق بما يصل إلى ٥ نقاط.")}</p>
-        </HowWeCalculated>
-
-        <HowWeCalculated title={t("Recipe maths", "حساب الوصفة")}>
-          {[fa, fb].map((facts) => <div key={facts.product.id} className="cmp-formulas">
-            <b>{localize(facts.product.name)}</b>
-            {facts.yield && facts.items.map((item) => <p key={item.name}>
-              {t(`${name(item.name)}: ${num(item.per100, 1)} ${unit(item.unit)} per 100 ${facts.yieldUnit} × ${num(facts.yield!)} ${facts.yieldUnit} ÷ 100 = ${amount(item.serving, item.unit)}`,
-                `${name(item.name)}: ${num(item.per100, 1)} ${unit(item.unit)} لكل ١٠٠ ${facts.yieldUnit === "g" ? "غ" : "مل"} × ${num(facts.yield!)} ${facts.yieldUnit === "g" ? "غ" : "مل"} ÷ ١٠٠ = ${amount(item.serving, item.unit)}`)}
-            </p>)}
-            {facts.espresso && facts.espressoShare != null && facts.yield && <p className="cmp-formula-result">
-              {t(`Espresso share: ${amount(facts.espresso.serving, "mL")} ÷ ${amount(facts.yield, "mL")} = ${pct(facts.espressoShare)}`,
-                `حصة الإسبريسو: ${amount(facts.espresso.serving, "mL")} ÷ ${amount(facts.yield, "mL")} = ${pct(facts.espressoShare)}`)}
-            </p>}
-            {facts.grounds && facts.water && <p className="cmp-formula-result">
-              {t(`Brew ratio: ${amount(facts.water.serving, "mL")} water ÷ ${amount(facts.grounds.serving, "g")} ${facts.grounds.name} = 1:${num(facts.water.serving / facts.grounds.serving, 1)}`,
-                `نسبة التحضير: ${amount(facts.water.serving, "mL")} ماء ÷ ${amount(facts.grounds.serving, "g")} ${lower(facts.grounds.name)} = ١:${num(facts.water.serving / facts.grounds.serving, 1)}`)}
-            </p>}
-            {facts.yield ? <p className="cmp-note">{facts.basis === "brewed_drink"
-              ? t(`Inputs to brew about ${num(facts.yield)} ${facts.yieldUnit}`, `مكونات لتحضير نحو ${num(facts.yield)} ${facts.yieldUnit === "g" ? "غ" : "مل"}`)
-              : t(`Reference recipe makes ${num(facts.yield)} ${facts.yieldUnit}, before ice`, `الوصفة المرجعية تنتج ${num(facts.yield)} ${facts.yieldUnit === "g" ? "غ" : "مل"} قبل الثلج`)}</p>
-              : <p>{t("No reference recipe in the menu data yet.", "لا توجد وصفة مرجعية في بيانات القائمة بعد.")}</p>}
-          </div>)}
-        </HowWeCalculated>
-
-        <HowWeCalculated title={t("Caffeine, sugar and calories", "الكافيين والسكر والسعرات")}>
-          <div className="cmp-facts">
-            <div className="cmp-facts-head" aria-hidden="true"><span /><b className="a">{localize(a.name)}</b><b className="b">{localize(b.name)}</b></div>
-            <FactRow label={t("Caffeine", "الكافيين")} values={[fa, fb].map((facts) => facts.caffeine === "yes" ? t("Yes", "نعم") : facts.caffeine === "no" ? t("No", "لا") : t("Unknown", "غير معروف"))} names={[a, b]} />
-            {(fa.shots != null || fb.shots != null) && <FactRow label={t("Espresso shots", "جرعات الإسبريسو")} values={[fa, fb].map((facts) => facts.shots == null ? "—" : num(facts.shots))} names={[a, b]} />}
-            {(fa.grounds || fb.grounds) && <FactRow label={t("Dry coffee or tea", "البن أو الشاي الجاف")} values={[fa, fb].map((facts) => facts.grounds ? amount(facts.grounds.serving, "g") : "—")} names={[a, b]} />}
-            <FactRow label={t("Caffeine in mg", "الكافيين بالملغ")} values={[t("Not listed", "غير مدرج"), t("Not listed", "غير مدرج")]} names={[a, b]} muted />
-            <FactRow label={t("Sweetener in recipe", "المُحلّي في الوصفة")} names={[a, b]}
-              values={[fa, fb].map((facts) => facts.sweeteners.length ? facts.sweeteners.map(({ serving, unit, name: item }) => `${amount(serving, unit)} ${lower(item)}`).join(t(" + ", " + ")) : facts.basis ? t("None listed", "لا يوجد") : "—")} />
-            <FactRow label={t("Sugar in grams", "السكر بالغرام")} values={[t("Not published", "غير منشور"), t("Not published", "غير منشور")]} names={[a, b]} muted />
-            <FactRow label={t("Calories", "السعرات الحرارية")} values={[t("Not published", "غير منشورة"), t("Not published", "غير منشورة")]} names={[a, b]} muted />
-          </div>
-        </HowWeCalculated>
-
-        {badges.length > keyBadges.length && <HowWeCalculated title={t("All differences", "كل الفروق")}>
-          <ul className="cmp-all">{badges.map(({ who, text }, index) => <li key={text + index}>
-            <span>{who ? localize(who.name) : t("Both", "كلاهما")}</span><b>{text}</b></li>)}</ul>
-        </HowWeCalculated>}
-
-        <HowWeCalculated title={t("Drink-specific details", "تفاصيل كل مشروب")}>
-          <div className="comparison-grid">
-            {[a, b].map((product) => <DrinkAttributes key={product.id} product={product} />)}
-          </div>
-        </HowWeCalculated>
-
-        <div className="cmp-verdict-links">
-          {[a, b].map((product) => <Link key={product.id} className="text-link" href={`/product/${product.id}`}>
-            {t(`See ${localize(product.name)}`, `عرض ${localize(product.name)}`)} <Arrow /></Link>)}
-        </div>
-      </section>
-
-      <p className="cmp-footnote">{t("Taste scores are editorial estimates on a 0 to 5 scale, not lab measurements. Recipe amounts are reference models pending SMAISMA confirmation, and cup layers and sizes are illustrative. SMAISMA has not published nutrition values, so we do not estimate calories, sugar grams or caffeine milligrams.",
-        "درجات المذاق تقديرات تحريرية من ٠ إلى ٥ وليست قياسات مخبرية. الكميات نماذج وصفات مرجعية بانتظار تأكيد سميسمة، وطبقات الأكواب وأحجامها توضيحية. لم تنشر سميسمة قيماً غذائية، لذا لا نقدّر السعرات أو غرامات السكر أو ملغرامات الكافيين.")}</p>
+      <p className="cmp-footnote">{t("Taste scores are our estimates, not lab tests. Cups are illustrations.", "درجات المذاق تقديرات منّا وليست اختبارات مخبرية، والأكواب رسوم توضيحية.")}</p>
     </div>
     <span className="sr-only" aria-live="polite">{!running && ready ? t("Comparison updated.", "تم تحديث المقارنة.") : ""}</span>
   </Motion.Provider>;
 }
 
 function RecipeCard({ facts, tone }: { facts: DrinkFacts; tone: "a" | "b" }) {
-  const { t, localize, num, pct, amount, name } = useFormat();
-  const liquid = facts.items.filter(({ unit }) => unit === "mL").reduce((sum, { serving }) => sum + serving, 0);
+  const { t, localize, name } = useFormat();
+  const items = [...facts.items.map((item) => item.name), ...facts.unmeasured];
   return <article className={`cmp-recipe ${tone}`}>
     <h3>{localize(facts.product.name)}</h3>
-    {facts.espressoShare != null
-      ? <p className="cmp-big"><Count value={facts.espressoShare} format={(v) => pct(v)} /><small>{t("espresso share", "حصة الإسبريسو")}</small></p>
-      : facts.grounds && facts.water
-        ? <p className="cmp-big"><span>{num(1)}:<Count value={facts.water.serving / facts.grounds.serving} format={(v) => num(v, 1)} /></span>
-          <small>{/tea/.test(facts.grounds.name) ? t("tea to water", "شاي إلى ماء") : t("coffee to water", "قهوة إلى ماء")}</small></p>
-        : <p className="cmp-big"><span>—</span><small>{t("no espresso", "بلا إسبريسو")}</small></p>}
-    {facts.items.length > 0 ? <ul>
-      {facts.items.map((item) => <li key={item.name}>
-        <span>{name(item.name)}</span>
-        <b><Count value={item.serving} format={(v) => amount(v, item.unit)} /></b>
-        {item.unit === "mL" && liquid > 0 && <Bar value={item.serving} max={liquid} tone={tone} />}
-      </li>)}
-      {facts.unmeasured.map((item) => <li key={item} className="muted"><span>{name(item)}</span><b>{t("For serving", "للتقديم")}</b></li>)}
-    </ul> : <p className="cmp-note">{t("No reference recipe in the menu data yet.", "لا توجد وصفة مرجعية في بيانات القائمة بعد.")}</p>}
+    {items.length > 0 ? <ul>{items.map((item) => <li key={item}>{name(item)}</li>)}</ul>
+      : <p className="cmp-note">{t("Recipe coming soon.", "الوصفة قريباً.")}</p>}
   </article>;
-}
-
-function FactRow({ label, values, names, muted }: { label: string; values: string[]; names: Product[]; muted?: boolean }) {
-  const { localize } = useFormat();
-  return <div className={`cmp-fact${muted ? " muted" : ""}`}>
-    <span>{label}</span>
-    {values.map((value, index) => <b key={index} className={index ? "b" : "a"}>
-      <span className="sr-only">{localize(names[index].name)}: </span>{value}</b>)}
-  </div>;
-}
-
-function DrinkAttributes({ product }: { product: Product }) {
-  const { t, localize } = useLocale();
-  const { properties, customerConfirmed } = product.source;
-  const attributes = [
-    [t("Espresso shots", "جرعات الإسبريسو"), properties.espressoShots],
-    [t("Coffee intensity", "قوة القهوة"), properties.coffeeIntensity == null ? null : `${properties.coffeeIntensity}/5`],
-    [t("Matcha intensity", "قوة الماتشا"), properties.matchaIntensity == null ? null : `${properties.matchaIntensity}/5`],
-    [t("Tea intensity", "قوة الشاي"), properties.teaIntensity == null ? null : `${properties.teaIntensity}/5`],
-    [t("Chocolate intensity", "قوة الشوكولاتة"), properties.chocolateIntensity == null ? null : `${properties.chocolateIntensity}/5`],
-    [t("Carbonation", "درجة الفوران"), properties.carbonation == null ? null : `${properties.carbonation}/5`],
-    [t("Mint freshness", "انتعاش النعناع"), properties.mintFreshness == null ? null : `${properties.mintFreshness}/5`],
-    [t("Thickness", "السماكة"), properties.thickness == null ? null : `${properties.thickness}/5`],
-    [t("Fruit flavor", "نكهة الفاكهة"), properties.fruitFlavour ? localize(ingredientName(properties.fruitFlavour)) : null],
-  ].filter(([, value]) => value != null);
-  const temperatures = customerConfirmed?.temperatures;
-  if (!attributes.length && !temperatures?.length) return null;
-  return <section>
-    <h2>{localize(product.name)}</h2>
-    {temperatures?.length ? <p>{temperatures.map((value) => localize(temperatureNames[value])).join(t(" or ", " أو "))}</p> : null}
-    {attributes.length > 0 && <dl className="comparison-specific">{attributes.map(([name, value]) => <div key={name}>
-      <dt>{name}</dt><dd>{value}</dd>
-    </div>)}</dl>}
-  </section>;
 }
 
 /* ---------- page ---------- */

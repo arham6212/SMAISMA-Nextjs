@@ -2,18 +2,10 @@
 
 import Link from "next/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { comparable, findProduct, products, type Product } from "../lib/catalogue";
-import { grinds, journey, quiz, roastStages, type GrindId, type JourneyIcon } from "../lib/coffee-lab-content";
-import { ingredientName } from "../lib/menu-copy";
+import { findProduct, products } from "../lib/catalogue";
+import { journey, quiz, roastStages, type JourneyIcon } from "../lib/coffee-lab-content";
 import type { Translation } from "../lib/menu-schema";
-import { formatPreparationAmount } from "../lib/preparation-quantities";
-import { beanProfiles } from "../lib/product-stories";
 import { Arrow, Photo, useLocale } from "./ui";
-
-const capitalise = (text: string, language: string) => text.charAt(0).toLocaleUpperCase(language) + text.slice(1);
-
-const isCoffee = ({ category, source }: Product) => category.endsWith("-coffee") ||
-  source.ingredients.some((item) => /\b(coffee|espresso)\b/i.test(item));
 
 /* ---------- 1. Bean to cup ---------- */
 
@@ -50,6 +42,9 @@ function JourneyArt({ icon }: { icon: JourneyIcon }) {
   </svg>;
 }
 
+/** One short line per step: the first sentence of the fact. */
+const firstSentence = (text: string) => text.match(/^.*?[.!؟?](?=\s|$)/)?.[0] ?? text;
+
 function BeanToCup() {
   const { t, localize, language } = useLocale();
   const number = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en");
@@ -59,7 +54,7 @@ function BeanToCup() {
         <JourneyArt icon={icon} />
         <span className="lab-journey-step" aria-hidden="true">{number.format(index + 1)}</span>
         <h3>{localize(title)}</h3>
-        <p>{localize(fact)}</p>
+        <p>{firstSentence(localize(fact))}</p>
       </li>)}
     </ol>
     <p className="lab-swipe" aria-hidden="true">{t("Swipe to follow the bean", "اسحب لتتبّع رحلة الحبة")} <Arrow /></p>
@@ -79,24 +74,11 @@ function roastColor(value: number) {
   return hexMix(roastColors[index], roastColors[index + 1], position - index);
 }
 
-const typicalRoasts: { label: Translation; roast: number }[] = [
-  { label: ["Arabic coffee", "القهوة العربية"], roast: beanProfiles.arabic.roast },
-  { label: ["Pour-over", "التقطير اليدوي"], roast: beanProfiles["pour-over"].roast },
-  { label: ["Turkish coffee", "القهوة التركية"], roast: beanProfiles.turkish.roast },
-  { label: ["Espresso blends", "خلطات الإسبريسو"], roast: beanProfiles.espresso.roast },
-];
-
 function RoastSlider() {
   const { t, localize } = useLocale();
   const [roast, setRoast] = useState(50);
   const stage = roastStages[roast < 34 ? 0 : roast < 67 ? 1 : 2];
   const color = roastColor(roast);
-  const bars: [Translation, number][] = [
-    [["Acidity", "الحموضة"], 95 - roast * .8],
-    [["Body", "القوام"], 30 + roast * .6],
-    [["Roast bitterness", "مرارة التحميص"], 10 + roast * .85],
-    [["Origin character", "طابع المنشأ"], 95 - roast * .75],
-  ];
 
   return <div className="lab-card lab-roast">
     <div className="lab-roast-stage">
@@ -108,8 +90,6 @@ function RoastSlider() {
       <div aria-live="polite" aria-atomic="true">
         <p className="eyebrow">{localize(stage.name)}</p>
         <p className="lab-roast-notes">{localize(stage.notes)}</p>
-        <p className="lab-small">{localize(stage.surface)}</p>
-        <p className="lab-small">{localize(stage.labels)}</p>
       </div>
     </div>
     <label className="lab-range">
@@ -118,66 +98,10 @@ function RoastSlider() {
         aria-valuetext={localize(stage.name)} />
     </label>
     <div className="story-roast-labels" aria-hidden="true"><span>{t("Light", "خفيف")}</span><span>{t("Medium", "متوسط")}</span><span>{t("Dark", "داكن")}</span></div>
-    <dl className="lab-bars">
-      {bars.map(([label, value]) => <div key={label[0]}>
-        <dt>{localize(label)}</dt>
-        <dd><span style={{ inlineSize: `${Math.round(value)}%` }} /></dd>
-      </div>)}
-    </dl>
-    <p className="lab-small">{t("Illustrative scale. Caffeine barely moves with roast: light roasts have slightly more.",
-      "مقياس توضيحي. الكافيين لا يكاد يتغيّر مع التحميص، والتحميص الخفيف يحتوي على كمية أعلى قليلاً.")}</p>
-    <p className="lab-label">{t("Typical roast by drink", "التحميص النموذجي حسب المشروب")}</p>
-    <div className="lab-chips">
-      {typicalRoasts.map(({ label, roast: value }) => <button key={label[0]} type="button" aria-pressed={roast === value} onClick={() => setRoast(value)}>{localize(label)}</button>)}
-    </div>
   </div>;
 }
 
-/* ---------- 3. Grind size ---------- */
-
-function particles(radius: number) {
-  const gap = radius * 2.7;
-  const dots: [number, number][] = [];
-  // Integer hash, not Math.sin, so the server and the browser draw identical positions.
-  for (let row = 0; row * gap + gap / 2 < 92; row++) for (let column = 0; column * gap + gap / 2 < 296; column++) {
-    const hash = (column * 7919 + row * 104729) % 97;
-    dots.push([Math.round((column + .5) * gap + (hash / 97 - .5) * radius), Math.round((row + .5) * gap + ((hash * 31 % 97) / 97 - .5) * radius)]);
-  }
-  return dots;
-}
-
-function GrindSize() {
-  const { t, localize } = useLocale();
-  const [selected, setSelected] = useState<GrindId>("espresso");
-  const grind = grinds.find(({ id }) => id === selected) ?? grinds[1];
-  const product = findProduct(grind.product);
-
-  return <div className="lab-card lab-grind">
-    <fieldset className="lab-segments">
-      <legend className="sr-only">{t("Choose a brew method", "اختر طريقة التحضير")}</legend>
-      {grinds.map(({ id, method }) => <label key={id}>
-        <input type="radio" name="lab-grind" value={id} checked={id === selected} onChange={() => setSelected(id)} />
-        <span>{localize(method)}</span>
-      </label>)}
-    </fieldset>
-    <svg viewBox="0 0 300 96" className="lab-grounds" aria-hidden="true">
-      {particles(grind.particle).map(([x, y], index) => <circle key={`${grind.id}-${index}`} cx={x} cy={y} r={grind.particle * (.75 + (index * 37 % 10) / 30)}
-        fill={["#5a3422", "#6b3d24", "#7a4a2c"][index % 3]} />)}
-    </svg>
-    <div className="lab-scale" aria-hidden="true"><span>{t("Finer", "أنعم")}</span><span>{t("Coarser", "أخشن")}</span></div>
-    <dl className="lab-facts lab-facts-stack" aria-live="polite" aria-atomic="true">
-      <div><dt>{t("Grind", "الطحن")}</dt><dd>{localize(grind.size)}</dd></div>
-      <div><dt>{t("Contact time", "مدة التلامس")}</dt><dd>{localize(grind.contact)}</dd></div>
-    </dl>
-    {product
-      ? <Link href={`/product/${product.id}`} className="text-link">{t(`See ${localize(product.name)} on the menu`, `اعرض ${localize(product.name)} في القائمة`)} <Arrow /></Link>
-      : <p className="lab-small">{t("Shown for comparison. Not on our menu.", "للمقارنة فقط، وليس ضمن قائمتنا.")}</p>}
-    <p className="lab-key-point">{t("The rule of thumb: finer grounds expose more surface, so water pulls flavour out faster. The shorter the contact, the finer the grind. Sour and thin? Go finer. Bitter and drying? Go coarser.",
-      "القاعدة: البن الأنعم يكشف سطحاً أكبر، فيستخلص الماء النكهة أسرع. كلما قصرت مدة التلامس كان الطحن أنعم. القهوة حامضة وخفيفة؟ اطحن أنعم. مُرّة وتترك جفافاً؟ اطحن أخشن.")}</p>
-  </div>;
-}
-
-/* ---------- 4. Build your drink ---------- */
+/* ---------- 3. Build your drink ---------- */
 
 type Part = "espresso" | "water" | "milk" | "foam";
 type Sweet = "none" | "condensed" | "chocolate" | "white" | "pistachio" | "biscoff";
@@ -240,11 +164,7 @@ function DrinkBuilder() {
   const [sweet, setSweet] = useState<Sweet>("none");
   const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
   const match = closest(counts, sweet);
-  const percent = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en", { style: "percent" });
   const number = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en");
-  const reference = match?.product.source.referenceQuantities;
-  const espresso = reference?.ingredients.find(({ name }) => name === "espresso")?.amount;
-  const milk = reference?.ingredients.find(({ name }) => name === "milk")?.amount;
   const sweetLayer = sweets.find(({ id }) => id === sweet);
   const change = (part: Part, by: number) => setCounts((current) => ({ ...current, [part]: Math.max(0, current[part] + by) }));
 
@@ -278,8 +198,6 @@ function DrinkBuilder() {
         </li>)}
       </ul>
     </div>
-    <p className="lab-small">{t(`${number.format(total)} of ${number.format(CAPACITY)} parts. Layer heights are illustrative.`,
-      `${number.format(total)} من ${number.format(CAPACITY)} أجزاء. ارتفاع الطبقات توضيحي.`)}</p>
 
     <p className="lab-label">{t("Sweeten it", "أضف لمسة حلوة")}</p>
     <div className="lab-chips">
@@ -292,111 +210,14 @@ function DrinkBuilder() {
         <div>
           <p className="eyebrow">{match.similarity > .85 ? t("You made", "لقد حضّرت") : t("Closest on the menu", "الأقرب في القائمة")}</p>
           <h3>{localize(match.product.name)}</h3>
-          <p className="lab-small">{t(`${percent.format(match.similarity)} match by proportions`, `تطابق ${percent.format(match.similarity)} في النسب`)}</p>
-          {espresso != null && milk != null && <p className="coffee-lab-ratio">{t("Espresso to milk", "نسبة الإسبريسو إلى الحليب")} <bdi dir="ltr">1 : {(milk / espresso).toFixed(1)}</bdi></p>}
+          <Link href={`/product/${match.product.id}`} className="text-link">{t("View drink", "عرض المشروب")} <Arrow /></Link>
         </div>
       </>}
     </div>
-    {match && reference && <dl className="lab-facts lab-reference">
-      {reference.ingredients.flatMap(({ name, amount, unit }) => amount == null ? [] : [<div key={name}>
-        <dt>{capitalise(localize(ingredientName(name)), language)}</dt><dd>{formatPreparationAmount(amount, unit, language)}</dd>
-      </div>])}
-      <p className="lab-small">{t(`Approx. per ${formatPreparationAmount(reference.per, reference.basisUnit, language)}, from a standard recipe.`,
-        `تقريباً لكل ${formatPreparationAmount(reference.per, reference.basisUnit, language)}، من وصفة قياسية.`)}</p>
-    </dl>}
-    {match && <div className="coffee-lab-links">
-      <Link href={`/product/${match.product.id}`} className="text-link">{t("View drink", "عرض المشروب")} <Arrow /></Link>
-      <Link href={`/compare?left=${match.product.id}`} className="text-link">{t("Compare drinks", "قارن المشروبات")}</Link>
-    </div>}
   </div>;
 }
 
-/* ---------- 5. Flavour wheel ---------- */
-
-interface Family { id: string; name: Translation; short: Translation; blurb: Translation; color: string; ink: string; match: (product: Product) => boolean; score: (product: Product) => number }
-const taste = (product: Product, key: keyof Product["source"]["taste"]) => product.source.taste[key] ?? 0;
-const families: Family[] = [
-  { id: "bold", name: ["Bold & roasty", "قوي ومحمّص"], short: ["Bold", "قوي"], color: "#4a2a1a", ink: "#f6ede2",
-    blurb: ["Strong espresso character, roasted bitterness, little sweetness.", "طابع إسبريسو قوي ومرارة محمّصة وحلاوة قليلة."],
-    match: (p) => isCoffee(p) && taste(p, "intensity") >= 4, score: (p) => taste(p, "intensity") + taste(p, "bitterness") - taste(p, "sweetness") },
-  { id: "bright", name: ["Clean & bright", "صافٍ ومنعش"], short: ["Bright", "منعش"], color: "#b0993a", ink: "#281b13",
-    blurb: ["Black coffee with no milk, where acidity and aroma come through.", "قهوة سوداء بلا حليب، تظهر فيها الحموضة والرائحة."],
-    match: (p) => isCoffee(p) && taste(p, "creaminess") === 0 && taste(p, "intensity") <= 3, score: (p) => taste(p, "tartness") + taste(p, "fruitiness") },
-  { id: "silky", name: ["Silky & mellow", "حريري وناعم"], short: ["Silky", "حريري"], color: "#e2c4a2", ink: "#281b13",
-    blurb: ["Plenty of milk, gentle coffee, barely sweet.", "حليب وفير وقهوة لطيفة وحلاوة خفيفة."],
-    match: (p) => taste(p, "creaminess") >= 4 && taste(p, "sweetness") <= 2, score: (p) => taste(p, "creaminess") },
-  { id: "sweet", name: ["Sweet & creamy", "حلو وكريمي"], short: ["Sweet", "حلو"], color: "#bd7945", ink: "#fff",
-    blurb: ["Dessert in a cup: rich, milky and sweet.", "حلوى في كوب: غنيّ وحليبي وحلو."],
-    match: (p) => taste(p, "sweetness") >= 4 && taste(p, "creaminess") >= 4, score: (p) => taste(p, "sweetness") + taste(p, "creaminess") + (isCoffee(p) ? 1 : 0) },
-  { id: "cocoa", name: ["Chocolatey", "بطابع الشوكولاتة"], short: ["Cocoa", "كاكاو"], color: "#69402b", ink: "#f6ede2",
-    blurb: ["Chocolate sauce or cocoa leads the flavour.", "صلصة الشوكولاتة أو الكاكاو تتصدّر النكهة."],
-    match: (p) => p.source.tags.includes("chocolatey"), score: (p) => taste(p, "intensity") },
-  { id: "nutty", name: ["Nutty & biscuit", "مكسرات وبسكويت"], short: ["Nutty", "مكسرات"], color: "#a2a970", ink: "#281b13",
-    blurb: ["Pistachio or caramelised biscuit notes.", "إيحاءات الفستق أو البسكويت المكرمل."],
-    match: (p) => p.source.tags.some((tag) => tag === "nutty" || tag === "biscuit"), score: (p) => taste(p, "sweetness") },
-  { id: "fruity", name: ["Fruity & fresh", "فاكهي ومنعش"], short: ["Fruity", "فاكهي"], color: "#c85a68", ink: "#fff",
-    blurb: ["Fruit-forward, often iced and a little tangy.", "تتصدّره الفاكهة، وغالباً مثلج وبحموضة خفيفة."],
-    match: (p) => taste(p, "fruitiness") >= 4, score: (p) => taste(p, "fruitiness") + taste(p, "tartness") },
-  { id: "spiced", name: ["Spiced & traditional", "متبّل وتقليدي"], short: ["Spiced", "متبّل"], color: "#7a6a3e", ink: "#f6ede2",
-    blurb: ["Time-honoured brews, like Arabic coffee with cardamom.", "قهوات عريقة، مثل القهوة العربية بالهيل."],
-    match: (p) => p.category === "traditional-coffee" || p.source.tags.includes("spiced"), score: (p) => (p.source.tags.includes("spiced") ? 1 : 0) },
-];
-
-const wedge = (index: number) => {
-  const step = Math.PI * 2 / families.length;
-  const a0 = -Math.PI / 2 - step / 2 + index * step;
-  const a1 = a0 + step;
-  const point = (r: number, a: number) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
-  return `M${point(58, a0)} L${point(146, a0)} A146 146 0 0 1 ${point(146, a1)} L${point(58, a1)} A58 58 0 0 0 ${point(58, a0)} Z`;
-};
-const labelAt = (index: number) => {
-  const a = -Math.PI / 2 + index * Math.PI * 2 / families.length;
-  return { x: Math.round(102 * Math.cos(a)), y: Math.round(102 * Math.sin(a)) };
-};
-
-function FlavourWheel() {
-  const { t, localize, language } = useLocale();
-  const [selected, setSelected] = useState("sweet");
-  const family = families.find(({ id }) => id === selected) ?? families[0];
-  const drinks = comparable.filter(family.match).sort((a, b) => family.score(b) - family.score(a) || a.id.localeCompare(b.id, "en")).slice(0, 6);
-  const number = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en");
-
-  return <div className="lab-card lab-wheel-card">
-    <div className="lab-wheel" role="group" aria-label={t("Flavour families", "عائلات النكهة")}>
-      <svg viewBox="-150 -150 300 300" aria-hidden="true">
-        {families.map(({ id, color, ink, short }, index) => {
-          const { x, y } = labelAt(index);
-          return <g key={id} className={id === selected ? "active" : undefined}>
-            <path d={wedge(index)} fill={color} />
-            <text x={x} y={y} fill={ink} textAnchor="middle" dominantBaseline="central">{localize(short)}</text>
-          </g>;
-        })}
-      </svg>
-      {families.map(({ id, name }, index) => {
-        const { x, y } = labelAt(index);
-        return <button key={id} type="button" aria-pressed={id === selected} aria-label={localize(name)} onClick={() => setSelected(id)}
-          style={{ left: `${50 + x / 3}%`, top: `${50 + y / 3}%` }} />;
-      })}
-      <div className="lab-wheel-center" aria-live="polite">
-        <b>{localize(family.name)}</b>
-        <small>{t(`${number.format(drinks.length)} drinks`, `${number.format(drinks.length)} مشروبات`)}</small>
-      </div>
-    </div>
-    <p className="lab-wheel-blurb">{localize(family.blurb)}</p>
-    <ul className="lab-drinks">
-      {drinks.map((product) => <li key={product.id}>
-        <Link href={`/product/${product.id}`}>
-          {product.image ? <Photo name={product.image} /> : <span className="lab-drink-blank" aria-hidden="true" />}
-          <b>{localize(product.name)}</b>
-          <span className="lab-drink-link">{t("View drink", "عرض المشروب")}</span>
-        </Link>
-      </li>)}
-    </ul>
-    <p className="lab-small">{t("Grouped from our menu taste estimates (0 to 5) and flavour tags.", "مجمّعة وفق تقديرات المذاق في قائمتنا (من ٠ إلى ٥) ووسوم النكهة.")}</p>
-  </div>;
-}
-
-/* ---------- 6. Myth or fact ---------- */
+/* ---------- 5. Myth or fact ---------- */
 
 function MythOrFact() {
   const { t, localize, language } = useLocale();
@@ -445,10 +266,7 @@ function MythOrFact() {
 const chapters: [id: string, label: Translation][] = [
   ["bean-to-cup", ["Bean to cup", "من الحبة إلى الفنجان"]],
   ["roast", ["Roast", "التحميص"]],
-  ["grind", ["Grind", "الطحن"]],
   ["espresso-and-milk", ["Build a drink", "حضّر مشروبك"]],
-  ["v60-brewing", ["V60", "في ٦٠"]],
-  ["flavours", ["Flavours", "النكهات"]],
   ["coffee-tasting", ["How to taste", "طريقة التذوّق"]],
   ["myth-or-fact", ["Myth or fact", "خرافة أم حقيقة"]],
 ];
@@ -467,13 +285,12 @@ function Chapter({ id, index, eyebrow, title, intro, children }: { id: string; i
 export function CoffeeLabPage() {
   const { t, localize, language } = useLocale();
   const v60 = findProduct("v60");
-  const styles = (["hot", "iced"] as const).flatMap((style) => {
-    const reference = style === "hot" ? v60?.source.referenceQuantities : v60?.source.referenceQuantitiesByTemperature?.iced;
-    const guide = style === "hot" ? v60?.preparation : v60?.icedPreparation;
-    const photo = guide?.stages.at(-1)?.image;
-    return reference && photo ? [{ style, reference, photo }] : [];
-  });
   const number = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en");
+  const tasting: [Translation, Translation][] = [
+    [["Smell", "شمّ"], ["Floral, fruity or roasted?", "زهري أم فاكهي أم محمّص؟"]],
+    [["Sip", "ارتشف"], ["Bright or mellow? Sweet or dry?", "منعش أم ناعم؟ حلو أم جاف؟"]],
+    [["Feel", "تحسّس"], ["Light, silky or creamy?", "خفيف أم حريري أم كريمي؟"]],
+  ];
 
   return <div className="coffee-lab-page container inner-page">
     <header className="lab-hero">
@@ -483,95 +300,32 @@ export function CoffeeLabPage() {
       </div>
       <p className="eyebrow">{t("Learn by playing", "تعلّم باللعب")}</p>
       <h1>{t("Coffee Lab", "مختبر القهوة")}</h1>
-      <p>{t("Roast a bean, grind it, build a drink and taste like a barista. Every slider and tap shows what really changes in the cup.",
-        "حمّص حبة، واطحنها، وحضّر مشروبك، وتذوّق كالباريستا. كل تحريك ولمسة تُظهر ما يتغيّر فعلاً في الفنجان.")}</p>
+      <p>{t("Five quick ways to understand what is in your cup.", "خمس طرق سريعة لتفهم ما في فنجانك.")}</p>
       <nav aria-label={t("Coffee Lab topics", "مواضيع مختبر القهوة")}>
-        {chapters.filter(([id]) => id !== "v60-brewing" || styles.length > 0).map(([id, label]) => <a key={id} href={`#${id}`}>{localize(label)}</a>)}
+        {chapters.map(([id, label]) => <a key={id} href={`#${id}`}>{localize(label)}</a>)}
       </nav>
     </header>
 
     <Chapter id="bean-to-cup" index={1} eyebrow={t("The journey", "الرحلة")} title={t("From cherry to cup", "من الثمرة إلى الفنجان")}
-      intro={t("Before it reaches your cup, every coffee passes through five stages. Each one changes the taste.", "قبل أن تصل إلى فنجانك، تمرّ كل قهوة بخمس مراحل، وكل مرحلة تغيّر مذاقها.")}>
+      intro={t("Coffee starts as a fruit. Swipe through its five steps.", "تبدأ القهوة ثمرةً. اسحب لترى خطواتها الخمس.")}>
       <BeanToCup />
     </Chapter>
 
-    <Chapter id="roast" index={2} eyebrow={t("Roast slider", "شريط التحميص")} title={t("Drag the bean from light to dark", "حرّك الحبة من الخفيف إلى الداكن")}
-      intro={t("Roasting is the biggest single driver of flavour. Watch the notes, acidity and body shift as the bean darkens.", "التحميص هو أكبر عامل منفرد في تحديد النكهة. راقب كيف تتغيّر الإيحاءات والحموضة والقوام كلما اغمقّت الحبة.")}>
+    <Chapter id="roast" index={2} eyebrow={t("Roast", "التحميص")} title={t("Light to dark", "من الخفيف إلى الداكن")}
+      intro={t("Lighter roasts taste brighter. Darker roasts taste bolder.", "التحميص الخفيف أكثر انتعاشاً، والداكن أقوى مذاقاً.")}>
       <RoastSlider />
     </Chapter>
 
-    <Chapter id="grind" index={3} eyebrow={t("Grind size", "درجة الطحن")} title={t("Fine, medium or coarse?", "ناعم أم متوسط أم خشن؟")}
-      intro={t("Each brew method needs its own grind. Pick one to see how big the grounds are and how long they meet the water.", "لكل طريقة تحضير طحنتها الخاصة. اختر طريقة لترى حجم البن ومدة تلامسه مع الماء.")}>
-      <GrindSize />
-    </Chapter>
-
-    <Chapter id="espresso-and-milk" index={4} eyebrow={t("Ratio playground", "ملعب النسب")} title={t("Build a drink, find it on the menu", "حضّر مشروبك واعثر عليه في القائمة")}
-      intro={t("Tap to add espresso, water, milk and foam. We compare your cup with the standard recipes behind our menu and show the closest drink.",
-        "اضغط لإضافة الإسبريسو والماء والحليب والرغوة. نقارن فنجانك بالوصفات القياسية لقائمتنا ونعرض لك أقرب مشروب.")}>
+    <Chapter id="espresso-and-milk" index={3} eyebrow={t("Build a drink", "حضّر مشروبك")} title={t("Make it, then find it", "حضّره ثم اعثر عليه")}
+      intro={t("Add espresso, milk and foam. We show the closest drink on our menu.", "أضف الإسبريسو والحليب والرغوة، ونعرض لك أقرب مشروب في قائمتنا.")}>
       <DrinkBuilder />
-      <div className="lab-lessons">
-        <article className="lab-card">
-          <h3>{t("Two ratios, two jobs", "نسبتان لغرضين مختلفين")}</h3>
-          <p>{t("A 1:2 espresso brew ratio pairs a dose of 18 g of ground coffee with 36 g of espresso in the cup. The playground above uses the finished espresso and asks how much milk is added to it.",
-            "في نسبة استخلاص الإسبريسو ١:٢، تعطي جرعة ١٨ غ من البن المطحون ٣٦ غ من الإسبريسو في الفنجان. أما الملعب أعلاه فيقيس كمية الحليب المضافة إلى الإسبريسو الجاهز.")}</p>
-        </article>
-        <article className="lab-card">
-          <h3>{t("What the foam changes", "كيف تغيّر الرغوة ملمس القهوة")}</h3>
-          <p>{t("Compare Flat White and Cappuccino. Their espresso proportions are close. A flat white has a thin layer of fine, silky bubbles, while the cappuccino has a thicker foam cap. Notice the difference in the first sip.",
-            "قارن الفلات وايت بالكابتشينو. نسبة الإسبريسو متقاربة. يتميّز الفلات وايت بطبقة رقيقة من الفقاعات الناعمة، بينما تعلو الكابتشينو رغوة أكثر سماكة. لاحظ الفرق من أول رشفة.")}</p>
-          <Link href="/compare?left=flat-white&right=cappuccino" className="text-link">{t("Compare Flat White and Cappuccino", "قارن الفلات وايت بالكابتشينو")} <Arrow /></Link>
-        </article>
-      </div>
     </Chapter>
 
-    {styles.length > 0 && <Chapter id="v60-brewing" index={5} eyebrow={t("Brew method", "طريقة التحضير")} title={t("Hot V60 and flash brew", "في ٦٠ ساخنة وتقطير سريع على الثلج")}
-      intro={t("Both start with hot water. In flash brewing, coffee drips onto weighed ice. As the ice melts, it cools and dilutes the brew. The brewer uses less hot water to leave room for that dilution.",
-        "يبدأ التحضيران بالماء الساخن. في التقطير السريع تتقطّر القهوة على ثلج موزون يبرّدها ويخفّف تركيزها عند ذوبانه. لذلك يستخدم المُحضّر ماءً ساخناً أقل ليحسب أثر الثلج.")}>
-      <div className="lab-brews">
-        {styles.map(({ style, reference, photo }) => {
-          const water = reference.ingredients.find(({ name }) => name === "water")?.amount ?? 0;
-          const ice = reference.ingredients.find(({ name }) => name === "ice")?.amount ?? 0;
-          return <article key={style} className="lab-brew">
-            <Photo name={photo} />
-            <div>
-              <h3>{style === "hot" ? t("Hot V60", "في ٦٠ ساخنة") : t("Iced V60", "في ٦٠ مثلجة")}</h3>
-              <p className="lab-small">{t(`Approx. amounts per ${formatPreparationAmount(reference.per, reference.basisUnit, language)} brewed`,
-                `كميات تقريبية لكل ${formatPreparationAmount(reference.per, reference.basisUnit, language)} بعد التحضير`)}</p>
-              <div className="lab-brew-bar" aria-hidden="true">
-                <span style={{ flexGrow: water, background: "#b9d6de" }} />
-                {ice > 0 && <span style={{ flexGrow: ice, background: "repeating-linear-gradient(135deg, #e8f3f6 0 6px, #cfe5ec 6px 12px)" }} />}
-              </div>
-              <dl>
-                {reference.ingredients.map(({ name, amount, unit }) => amount !== null && <div key={name}>
-                  <dt>{capitalise(localize(ingredientName(name)), language)}</dt><dd>{formatPreparationAmount(amount, unit, language)}</dd>
-                </div>)}
-              </dl>
-              <Link className="text-link" href={`/prepare/v60/${style}`}>
-                {style === "hot" ? t("Watch hot V60 guide", "شاهد دليل التحضير الساخن") : t("Watch iced V60 guide", "شاهد دليل التحضير المثلج")} <Arrow />
-              </Link>
-            </div>
-          </article>;
-        })}
-      </div>
-      <p className="lab-key-point">{t("Start by wetting the grounds evenly. This first pour is called the bloom. Pause briefly before you continue pouring, then let the water drain through the filter.",
-        "ابدأ بتبليل البن بالتساوي. تُسمّى هذه السَكبة الأولى التزهير. توقّف قليلاً قبل متابعة السكب، ثم اترك الماء يتصفّى عبر الفلتر.")}</p>
-    </Chapter>}
-
-    <Chapter id="flavours" index={styles.length > 0 ? 6 : 5} eyebrow={t("Flavour wheel", "عجلة النكهات")} title={t("What do you feel like?", "ما المذاق الذي تشتهيه؟")}
-      intro={t("Tap a flavour family on the wheel to see which drinks on our menu taste that way.", "اضغط على عائلة نكهة في العجلة لترى أي مشروبات في قائمتنا تحمل هذا المذاق.")}>
-      <FlavourWheel />
-    </Chapter>
-
-    <Chapter id="coffee-tasting" index={styles.length > 0 ? 7 : 6} eyebrow={t("Taste like a barista", "تذوّق كالباريستا")} title={t("Taste a cup in three passes", "تذوّق القهوة بثلاث خطوات")}
-      intro={t("Start with a plain V60. Let it cool to a comfortable temperature, then take another sip and see whether your description changes.",
-        "ابدأ بقهوة في ٦٠ سادة. اتركها تبرد إلى درجة مناسبة، ثم خذ رشفة أخرى ولاحظ ما إذا كان وصفك لها يتغيّر.")}>
+    <Chapter id="coffee-tasting" index={4} eyebrow={t("Taste like a barista", "تذوّق كالباريستا")} title={t("Three steps to taste", "التذوّق في ثلاث خطوات")}
+      intro={t("Try it with a black coffee, then again as it cools.", "جرّبها مع قهوة سوداء، ثم مرة أخرى عندما تبرد.")}>
       <div className="story-journey lab-tasting" data-theme="dark">
         <ol>
-          {([
-            [["Smell the aroma", "شمّ الرائحة"], ["Before sipping, see what the scent reminds you of. Start with broad impressions such as floral, fruity, or roasted.", "قبل الرشفة، اسأل نفسك بماذا تذكّرك الرائحة. ابدأ بأوصاف عامة مثل زهري أو فاكهي أو محمّص."]],
-            [["Notice acidity and sweetness", "لاحظ الحموضة والحلاوة"], ["Ask how bright the sip feels and whether there is any perceived sweetness. Try describing the character of the acidity, such as citrus-like or apple-like.", "لاحظ مدى انتعاش الرشفة وما إذا كنت تشعر بالحلاوة. جرّب وصف طابع الحموضة، مثل حموضة الحمضيات أو التفاح."]],
-            [["Describe the mouthfeel", "صِف الملمس في الفم"], ["Notice the weight and texture of the sip. Does it feel light, silky, creamy, or drying?", "لاحظ وزن الرشفة وقوامها. هل تبدو خفيفة أم حريرية أم كريمية أم تترك إحساساً بالجفاف؟"]],
-          ] as [Translation, Translation][]).map(([title, text], index) => <li key={title[0]}>
+          {tasting.map(([title, text], index) => <li key={title[0]}>
             <span aria-hidden="true">{number.format(index + 1)}</span>
             <div><h3>{localize(title)}</h3><p>{localize(text)}</p></div>
           </li>)}
@@ -580,7 +334,7 @@ export function CoffeeLabPage() {
       </div>
     </Chapter>
 
-    <Chapter id="myth-or-fact" index={styles.length > 0 ? 8 : 7} eyebrow={t("Quick quiz", "اختبار سريع")} title={t("Myth or fact?", "خرافة أم حقيقة؟")}
+    <Chapter id="myth-or-fact" index={5} eyebrow={t("Quick quiz", "اختبار سريع")} title={t("Myth or fact?", "خرافة أم حقيقة؟")}
       intro={t("Five things people say about coffee. Tap your answer.", "خمس عبارات يردّدها الناس عن القهوة. اضغط على إجابتك.")}>
       <MythOrFact />
     </Chapter>
