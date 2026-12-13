@@ -36,6 +36,7 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<"menu" | "inbox">("menu");
 
   useEffect(() => setToken(sessionStorage.getItem(tokenKey)), []);
 
@@ -140,10 +141,15 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
   const groups = [...new Set(shown.map(({ category }) => category))];
 
   return <AdminShell actions={<>
-    <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>
+    {tab === "menu" && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
     <button className="button secondary" type="button" onClick={() => signOut()}>Sign out</button>
   </>}>
+    <nav className="admin-tabs" aria-label="Admin sections">
+      {(["menu", "inbox"] as const).map((name) => <button key={name} type="button" aria-pressed={tab === name}
+        onClick={() => { setTab(name); setMessage(""); }}>{name === "menu" ? "Menu" : "Inbox"}</button>)}
+    </nav>
     <p className="admin-status" role="status">{message}</p>
+    {tab === "inbox" ? <Inbox token={token} run={run} /> : <>
     <input className="admin-search" type="search" placeholder="Search products" aria-label="Search products"
       value={query} onChange={(event) => setQuery(event.target.value)} />
     {!overrides ? <p>Loading…</p> : groups.map((group) => <section key={group} className="admin-group">
@@ -174,7 +180,57 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
         </form>;
       })}
     </section>)}
+    </>}
   </AdminShell>;
+}
+
+interface Message {
+  id: number;
+  kind: "events" | "wholesale" | "feedback";
+  language: "en" | "ar";
+  fields: Record<string, string>;
+  handled: boolean;
+  created_at: string;
+}
+
+const kindLabels = { events: "Event inquiry", wholesale: "Wholesale inquiry", feedback: "Feedback" };
+
+function Inbox({ token, run }: { token: string; run: (task: () => Promise<void>) => Promise<void> }) {
+  const [messages, setMessages] = useState<Message[] | null>(null);
+  const [showHandled, setShowHandled] = useState(false);
+
+  useEffect(() => {
+    void run(async () => setMessages(await api(`/rest/v1/messages?select=*&order=created_at.desc&handled=is.${showHandled}`, token)));
+    // run only changes state, so reloading when the filter changes is enough.
+  }, [token, showHandled]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggle = (message: Message) => void run(async () => {
+    await api(`/rest/v1/messages?id=eq.${message.id}`, token, { method: "PATCH", body: JSON.stringify({ handled: !message.handled }) });
+    setMessages((current) => current?.filter(({ id }) => id !== message.id) ?? null);
+  });
+
+  return <section className="admin-group">
+    <label className="admin-check"><input type="checkbox" checked={showHandled} onChange={(event) => setShowHandled(event.target.checked)} />Show handled messages</label>
+    {!messages ? <p>Loading…</p> : !messages.length ? <p>{showHandled ? "No handled messages." : "No new messages."}</p> :
+      messages.map((message) => <article key={message.id} className="admin-item admin-message">
+        <header className="admin-row">
+          <strong>{kindLabels[message.kind]}</strong>
+          <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</time>
+          {message.language === "ar" && <span className="admin-edited">Arabic</span>}
+        </header>
+        <dl>
+          {Object.entries(message.fields).map(([field, value]) => <div key={field}>
+            <dt>{field[0].toUpperCase() + field.slice(1)}</dt>
+            <dd dir="auto">{field === "phone" ? <a href={`tel:${value.replace(/[^+\d]/g, "")}`}>{value}</a> : value}</dd>
+          </div>)}
+        </dl>
+        <span className="admin-buttons">
+          <button className={message.handled ? "button secondary" : "button"} type="button" onClick={() => toggle(message)}>
+            {message.handled ? "Mark as new" : "Mark handled"}
+          </button>
+        </span>
+      </article>)}
+  </section>;
 }
 
 function AdminShell({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
