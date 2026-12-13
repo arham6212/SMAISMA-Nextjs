@@ -5,7 +5,7 @@ import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Coffee, CupSoda }
 import { useRef, useState } from "react";
 import { categories, featuredProducts } from "../lib/catalogue";
 import { Arrow, Photo, Price, StampRow, useLocale } from "./ui";
-import { VisitCard } from "./visit";
+import { SpecialsBanner, VisitCard } from "./visit";
 
 const featuredDrinks = featuredProducts.map((product) => ({ product, image: product.id === "spanish-latte" ? "featured-latte" : product.image! }));
 
@@ -74,6 +74,7 @@ export function HomePage({ header }: { header: React.ReactNode }) {
       </div>
     </section>
     <div className="home-content container">
+      <SpecialsBanner />
       <details className="home-categories">
         <summary>{t("Browse menu categories", "تصفّح أقسام القائمة")} <ChevronDown size={18} aria-hidden="true" /></summary>
         <nav aria-label={t("Menu categories", "أقسام القائمة")}>

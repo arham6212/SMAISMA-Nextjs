@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import type { AddedProduct, MenuOverride } from "../lib/catalogue";
+import { defaultHours, type SiteSettings } from "../lib/site-settings";
 import { Photo } from "./ui";
 
 export interface AdminItem {
@@ -73,7 +74,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"menu" | "inbox">("menu");
+  const [tab, setTab] = useState<"menu" | "site" | "inbox">("menu");
 
   useEffect(() => setToken(sessionStorage.getItem(tokenKey)), []);
 
@@ -239,15 +240,15 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     .map(({ item }) => overrides?.[item.id]?.name_en ?? item.name_en);
 
   return <AdminShell actions={<>
-    {tab === "menu" && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
+    {tab !== "inbox" && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
     <button className="button secondary" type="button" onClick={() => signOut()}>Sign out</button>
   </>}>
     <nav className="admin-tabs" aria-label="Admin sections">
-      {(["menu", "inbox"] as const).map((name) => <button key={name} type="button" aria-pressed={tab === name}
-        onClick={() => { setTab(name); setMessage(""); }}>{name === "menu" ? "Menu" : "Inbox"}</button>)}
+      {(["menu", "site", "inbox"] as const).map((name) => <button key={name} type="button" aria-pressed={tab === name}
+        onClick={() => { setTab(name); setMessage(""); }}>{tabLabels[name]}</button>)}
     </nav>
     <p className="admin-status" role="status">{message}</p>
-    {tab === "inbox" ? <Inbox token={token} run={run} /> : <>
+    {tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} /> : <>
     {overrides && <p className="admin-featured"><strong>Homepage carousel:</strong> {featuredOrder.join(" → ") || "empty"}</p>}
     {overrides && <details className="admin-item admin-new">
       <summary>Add a product</summary>
@@ -307,6 +308,44 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     </section>)}
     </>}
   </AdminShell>;
+}
+
+const tabLabels = { menu: "Menu", site: "Hours & banner", inbox: "Inbox" };
+const siteFields = ["hours_en", "hours_ar", "banner_en", "banner_ar"] as const;
+
+function SiteForm({ token, run, done }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void }) {
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
+
+  useEffect(() => {
+    void run(async () => setSettings((await api("/rest/v1/site_settings?select=*", token))[0]));
+  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    // Blank fields are stored as null: hours fall back to the default, the banner hides.
+    const body = Object.fromEntries(siteFields.map((field) => [field, String(form.get(field) ?? "").trim() || null]));
+    void run(async () => {
+      const [saved] = await api("/rest/v1/site_settings?id=eq.1", token, {
+        method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ ...body, updated_at: new Date().toISOString() }),
+      });
+      if (!saved) throw new Error("Settings row is missing. Run the site_settings migration.");
+      setSettings(saved);
+      done("Saved. Publish to update the customer site.");
+    });
+  };
+
+  if (!settings) return <p>Loading…</p>;
+  return <form key={settings.updated_at} className="admin-item" onSubmit={save}>
+    <div className="admin-row">
+      <label>Opening hours<input name="hours_en" defaultValue={settings.hours_en ?? ""} placeholder={defaultHours.en} /></label>
+      <label>Arabic opening hours<input name="hours_ar" dir="rtl" defaultValue={settings.hours_ar ?? ""} placeholder={defaultHours.ar} /></label>
+    </div>
+    <label>Specials banner<textarea name="banner_en" rows={2} defaultValue={settings.banner_en ?? ""} placeholder="Leave empty to hide the banner" /></label>
+    <label>Arabic specials banner<textarea name="banner_ar" rows={2} dir="rtl" defaultValue={settings.banner_ar ?? ""} /></label>
+    <p>The banner shows on the home page and menu. Clear both fields and publish to remove it.</p>
+    <span className="admin-buttons"><button className="button">Save</button></span>
+  </form>;
 }
 
 interface Message {
