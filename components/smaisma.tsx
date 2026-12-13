@@ -10,7 +10,8 @@ import { pageTitle } from "../lib/titles";
 import { BottomNavigation, Locale, Wordmark, useLocale } from "./ui";
 import { HomePage } from "./home";
 import { CoffeeLabPage } from "./coffee-lab";
-import { Catalogue, Compare, ProductPage } from "./menu";
+import { Catalogue, ProductPage } from "./menu";
+import { Compare } from "./compare";
 import { Finder } from "./finder";
 import { BrandPage, Inquiry, NotFound, Rewards } from "./services";
 
