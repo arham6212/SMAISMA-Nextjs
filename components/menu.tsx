@@ -11,6 +11,7 @@ import { tasteAttributes } from "../lib/drink-discovery";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
 import type { ReferenceQuantities } from "../lib/menu-schema";
 import { RecipePreview } from "./recipe-preview";
+import { ProductStorySections, StoryChips } from "./product-story";
 
 export function Catalogue({ category }: { category?: string }) {
   const { localize, t } = useLocale();
@@ -106,10 +107,12 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
           {product.price !== undefined && <Price amount={product.price} />}
         </div>
         <p className="product-profile">{localize(product.profile)}</p>
+        <StoryChips product={product} />
         <CompareDrinkLink product={product} />
         {product.source.available !== false && <OrderOnWhatsApp name={localize(product.name)} />}
       </div>
       <div className="product-info">
+        <ProductStorySections product={product} />
         {product.flavors && <fieldset className="coffee-flavors">
           <legend>{t("Choose your flavor", "اختر نكهتك")}</legend>
           <div className="coffee-flavor-options">
@@ -119,11 +122,6 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
             </label>)}
           </div>
         </fieldset>}
-        {product.coffee && <details className="details product-coffee">
-          <summary>{t("Coffee in this cup", "القهوة في هذا الكوب")}</summary>
-          <p>{localize(product.coffee.ingredient)}</p>
-          <p>{localize(product.coffee.description)}</p>
-        </details>}
         {product.preparation && <Link className="inside-cup" href={`/prepare/${product.id}${flavorQuery}`} data-theme="dark">
           <div>
             <h2>{product.icedPreparation ? t("V60 Brew Guide", "دليل تحضير في ٦٠") : product.preparation.title ? localize(product.preparation.title) : t("Inside the Cup", "داخل الكوب")}</h2>
