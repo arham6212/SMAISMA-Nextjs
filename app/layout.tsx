@@ -45,7 +45,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <head><InlineScript html={applySavedLanguage} /><InlineScript html={showLaunchSplash} /></head>
     <body>
       <div className="launch-splash" aria-hidden="true" data-theme="dark">
-        <img src="/brand/smaisma-logo.png" alt="" width={182} height={74} />
+        <div className="launch-brand">
+          <img src="/brand/smaisma-mark.svg" alt="" width={58} height={54} />
+          <p className="launch-name"><span lang="en">SMAISMA</span><span lang="ar">سميسمة</span></p>
+          <p className="launch-tagline"><span lang="en">Specialty Coffee</span><span lang="ar">قهوة مختصة</span></p>
+        </div>
       </div>
       {children}
     </body>

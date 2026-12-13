@@ -23,7 +23,7 @@ export function Photo({ name, alt = "", eager = false, className }: { name: stri
 }
 
 export function Wordmark({ decorative = false }: { decorative?: boolean } = {}) {
-  const logo = <img src="/brand/smaisma-logo.png" alt="" />;
+  const logo = <img src="/brand/smaisma-logo.svg" alt="" width={182} height={74} />;
   return decorative
     ? <span className="wordmark preparation-glass-wordmark" aria-hidden="true">{logo}</span>
     : <Link className="wordmark" href="/" aria-label="Smaisma">{logo}</Link>;

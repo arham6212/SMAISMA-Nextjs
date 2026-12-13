@@ -89,3 +89,8 @@ The launch splash, hovers and the drawers are CSS transitions/keyframes. The glo
 - Next warns that it ignored `~/package-lock.json` (outside the repo). That's harmless.
 - `generated_images/` (21 MB) holds source contact sheets only; nothing in the app references it. Kept as source art (deleting it would not shrink the clone, since it's in history).
 - Product data flags like `verification.requiresBaristaReview` drive the "Reference profile" / "Illustrated brew guide" labels. Don't present those recipes as confirmed.
+
+## Brand assets and icons
+- `public/brand/smaisma-logo.png` (182×74) is the only original logo; there's no designer vector. `scripts/trace-logo.py` traces it into `smaisma-logo.svg` (≈97% pixel match; "EST. 2011" specks dropped, Arabic tagline approximate). Swap in a real vector if one turns up.
+- The cup mark is redrawn by hand as a vector (`CUP` path in `scripts/build-icons.mjs`). That script builds every icon: `app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`, `public/icon-{192,512}.png`, `public/icon-maskable-512.png`, and the exports in `public/brand/` and `public/brand/png/`. Re-run `node scripts/build-icons.mjs` after editing either source.
+- The launch splash (in `app/layout.tsx`) shows the mark, name and tagline in both languages; CSS picks the one matching `<html lang>`, which the head script sets from the saved language before paint.
