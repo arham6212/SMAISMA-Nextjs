@@ -1031,3 +1031,8 @@ svg { flex: none; stroke-width: 1.65; }
 .admin-message a { color: var(--accent); font-weight: 700; }
 .admin-message time { font-size: .8rem; color: var(--muted); }
 .admin-featured { font-size: .9rem; }
+.admin select, .admin input[type="file"] { font: inherit; font-size: .9rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.admin-thumb { width: 64px; height: 64px; flex: none; border-radius: 10px; object-fit: cover; background: var(--muted-surface); display: grid; place-items: center; font-size: .65rem; color: var(--muted); text-align: center; }
+.admin-new form { display: grid; gap: 12px; margin-block-start: 12px; }
+.admin-new summary { font-family: var(--display); font-size: 1.3rem; }
+.admin-file { flex: 1 1 220px; }

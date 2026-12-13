@@ -112,3 +112,9 @@ With Supabase env set, `Inquiry` in `components/services.tsx` inserts into `publ
 ## Featured drinks carousel
 
 `featuredProducts` in `lib/catalogue.ts` drives the homepage carousel. Order comes from `menu_overrides.featured` (1 = first, 0 = removed), falling back to `defaultFeatured` (Spanish Latte, V60, Matcha, Strawberry Mojito). Drinks without a photo are skipped. Ties keep menu order. Run `supabase/migrations/20261213020000_featured.sql` after the menu migration.
+
+## Added products and photos
+
+Staff add products in the admin (**Add a product**). They are stored in Supabase `menu_products`. `scripts/pull-menu-overrides.mjs` also writes `lib/menu-products.json` (gitignored), and `lib/catalogue.ts` appends them to `menuDataset.products` through `toMenuProduct`. From there they work like printed products: menu, product page, WhatsApp order and later edits through `menu_overrides`. Added products carry no taste, allergen or caffeine claims and are not comparable until someone fills in a full record in `smaisma-menu.json`.
+
+Photos upload to the public Storage bucket `menu-photos`. The admin resizes them to at most 1600px JPEG first. `menu_overrides.photo_url` replaces any product's photo; `Photo` in `components/ui.tsx` accepts a full `https://` URL as well as an image name. Deleting an added product leaves its photo file in the bucket. Run `supabase/migrations/20261213030000_menu_products.sql` after the other migrations.

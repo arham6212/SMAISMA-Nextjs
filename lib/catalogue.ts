@@ -1,5 +1,6 @@
 import source from "../smaisma-menu.json";
 import savedOverrides from "./menu-overrides.json";
+import addedRows from "./menu-products.json";
 import { arabicDescriptions } from "./menu-copy";
 import type { MenuDataset, MenuProduct, Translation } from "./menu-schema";
 import { hotV60, icedV60, spanishLatte, type ProductPreparation } from "./preparation-scenes";
@@ -22,7 +23,43 @@ export interface Product {
   source: MenuProduct;
 }
 
-export const menuDataset = source as MenuDataset;
+// Products created in the admin (Supabase menu_products), pulled before each build.
+export interface AddedProduct {
+  id: string;
+  category: string;
+  kind: "drink" | "dessert";
+  name_en: string;
+  name_ar: string;
+  description_en: string;
+  description_ar: string;
+  price: number | null;
+  photo_url: string | null;
+  created_at: string;
+}
+
+// Added products start with a blank recipe record: no taste, allergen or comparison claims until someone verifies them.
+export function toMenuProduct(row: AddedProduct): MenuProduct {
+  return {
+    id: row.id, name: row.name_en, arabicName: row.name_ar, menuLabel: row.name_en, kind: row.kind, category: row.category,
+    price: row.price, currency: "QAR", description: row.description_en, ingredients: [],
+    allergens: null, estimatedAllergens: [], allergenStatus: "unverified",
+    caffeine: "unknown", caffeineStatus: "unverified", caffeineMg: null,
+    taste: { sweetness: null, bitterness: null, creaminess: null, intensity: null, fruitiness: null, tartness: null },
+    tags: [], available: true, listedOnMenu: true, bestseller: null, signature: null, serves: null, variants: [],
+    visual: { svg: null, photograph: row.photo_url, assetKey: row.id, vesselId: "", logoPolicy: "", status: row.photo_url ? "admin-upload" : "reference-required" },
+    properties: {}, preparation: [], pairings: [], options: [], comparisonEligible: false,
+    verification: {
+      nameAndBasePrice: "admin", arabicName: "admin", recipe: "unverified", taste: "unverified", visualAndPairings: "admin",
+      sources: [], notes: "Added in the menu admin.", menuSource: "admin", requiresBaristaReview: true, safeForPublicAllergenClaims: false,
+    },
+  };
+}
+
+const addedProducts = addedRows as AddedProduct[];
+const printed = source as MenuDataset;
+export const menuDataset: MenuDataset = { ...printed, products: [...printed.products, ...addedProducts.map(toMenuProduct)] };
+export const arabicDescription = (id: string) =>
+  addedProducts.find((row) => row.id === id)?.description_ar || arabicDescriptions[id];
 
 // Admin edits from Supabase, pulled before each build. Null fields keep the printed value.
 export interface MenuOverride {
@@ -35,6 +72,7 @@ export interface MenuOverride {
   description_en: string | null;
   description_ar: string | null;
   featured: number | null;
+  photo_url: string | null;
   updated_at: string;
 }
 const overrides = savedOverrides as Record<string, MenuOverride>;
@@ -111,8 +149,8 @@ export const products: Product[] = menuDataset.products.filter((item) => overrid
   category: item.category,
   name: [edit?.name_en ?? item.name, edit?.name_ar ?? item.arabicName],
   price: (edit?.price ?? item.price) ?? undefined,
-  profile: [edit?.description_en ?? item.description, edit?.description_ar ?? arabicDescriptions[item.id] ?? item.description],
-  image: productImages[item.visual.assetKey],
+  profile: [edit?.description_en ?? item.description, edit?.description_ar ?? arabicDescription(item.id) ?? item.description],
+  image: edit?.photo_url ?? item.visual.photograph ?? productImages[item.visual.assetKey],
   coffee: item.customerConfirmed?.coffee,
   flavors: item.customerConfirmed?.flavors,
   preparation: item.id === "spanish-latte" ? spanishLatte : item.id === "filtered-coffee" ? hotV60 : undefined,

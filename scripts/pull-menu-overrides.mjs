@@ -1,18 +1,25 @@
-// Writes lib/menu-overrides.json from Supabase so the static build ships the admin's latest prices.
+// Writes lib/menu-overrides.json and lib/menu-products.json from Supabase so the static build ships the admin's latest menu.
 import { writeFileSync } from "node:fs";
 
-const file = new URL("../lib/menu-overrides.json", import.meta.url);
+const overridesFile = new URL("../lib/menu-overrides.json", import.meta.url);
+const productsFile = new URL("../lib/menu-products.json", import.meta.url);
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
+async function read(table, order) {
+  const response = await fetch(`${url}/rest/v1/${table}?select=*&order=${order}`, { headers: { apikey: key } });
+  // Fail the build rather than silently publish the printed menu over the admin's edits.
+  if (!response.ok) throw new Error(`${table}: Supabase returned ${response.status} ${await response.text()}`);
+  return response.json();
+}
+
 if (!url || !key) {
-  writeFileSync(file, "{}\n");
-  console.log("menu overrides: Supabase not configured, using smaisma-menu.json as printed");
+  writeFileSync(overridesFile, "{}\n");
+  writeFileSync(productsFile, "[]\n");
+  console.log("menu: Supabase not configured, using smaisma-menu.json as printed");
 } else {
-  const response = await fetch(`${url}/rest/v1/menu_overrides?select=*`, { headers: { apikey: key } });
-  // Fail the build rather than silently publish printed prices over the admin's edits.
-  if (!response.ok) throw new Error(`menu overrides: Supabase returned ${response.status} ${await response.text()}`);
-  const rows = await response.json();
-  writeFileSync(file, JSON.stringify(Object.fromEntries(rows.map((row) => [row.product_id, row])), null, 2) + "\n");
-  console.log(`menu overrides: ${rows.length} product edits applied`);
+  const [overrides, products] = await Promise.all([read("menu_overrides", "product_id"), read("menu_products", "created_at")]);
+  writeFileSync(overridesFile, JSON.stringify(Object.fromEntries(overrides.map((row) => [row.product_id, row])), null, 2) + "\n");
+  writeFileSync(productsFile, JSON.stringify(products, null, 2) + "\n");
+  console.log(`menu: ${overrides.length} product edits and ${products.length} added products applied`);
 }

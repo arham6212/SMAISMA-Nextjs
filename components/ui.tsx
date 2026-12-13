@@ -19,7 +19,7 @@ export function InlineScript({ html }: { html: string }) {
 }
 
 export function Photo({ name, alt = "", eager = false, className }: { name: string; alt?: string; eager?: boolean; className?: string }) {
-  return <img className={className} src={`/images/${name}.webp`} alt={alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} />;
+  return <img className={className} src={name.startsWith("https://") ? name : `/images/${name}.webp`} alt={alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} />;
 }
 
 export function Wordmark({ decorative = false }: { decorative?: boolean } = {}) {
