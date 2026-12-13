@@ -183,6 +183,8 @@ svg { flex: none; stroke-width: 1.65; }
 .stamps { display: flex; gap: clamp(5px, 1.6vw, 12px); justify-content: start; }
 .stamps span { display: grid; place-items: center; border-radius: 50%; width: clamp(35px, 9.5vw, 58px); aspect-ratio: 1; background: var(--muted-surface); color: var(--ink); }
 .stamps .reward-stamp { background: var(--accent); color: var(--button-ink); }
+.stamps.live span:not(.reward-stamp) { opacity: .45; }
+.stamps.live span.stamped:not(.reward-stamp) { opacity: 1; background: var(--copper); color: #fff; }
 .stamps.compact { gap: 3px; }
 .stamps.compact span { width: clamp(16px, 3.7vw, 30px); background: #e5c6a3; color: #342319; }
 .stamps.compact .reward-stamp { background: #b87946; color: #211810; }
