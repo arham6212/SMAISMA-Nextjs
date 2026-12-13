@@ -27,7 +27,8 @@ There are no tests. Verify in the browser at a 375px mobile viewport first; the 
 | `components/smaisma.tsx` | Client shell: header, language state (`localStorage["smaisma-language"]`), `dir`/`lang` on `<html>`, picks the screen from `slug[0]`. `prepare` and `finder` are "immersive" (no bottom nav). |
 | `components/ui.tsx` | `Locale` context + `useLocale()` (`t(en, ar)`, `localize([en, ar])`), `Photo`, `ProductCard`, `Price` (QAR via Intl), `BottomNavigation`, `StampRow`. |
 | `components/home.tsx` | Home: hero, category drawer, featured Spanish Latte, finder/dessert/rewards teasers. |
-| `components/menu.tsx` | `Catalogue` (search + category), `ProductPage`, `Compare` (taste table, `?left=&right=`). |
+| `components/menu.tsx` | `Catalogue` (search + category), `ProductPage`. |
+| `components/compare.tsx` | `Compare` (`?left=&right=`, updated with `history.replaceState`): animated cups, a short skippable "analysing" sequence (once per pair per session, `sessionStorage["smaisma-compare-seen"]`; none with reduced motion), difference badges, radar + taste bars, reference-recipe maths with "How we calculated" fold-outs, match %, verdict. Maths lives in `lib/compare.ts`; it never estimates calories, sugar grams or caffeine mg. |
 | `components/finder.tsx` | 3-question drink finder. Answers saved to `sessionStorage` (`smaisma-finder-*`), result at `/finder/result`. |
 | `components/preparation.tsx` | Scroll-driven preparation viewer + hot/iced chooser. Lazy-loaded with `next/dynamic`. |
 | `components/recipe-preview.tsx` | "Reference preparation" disclosure on product pages: CSS vessel with coloured layers + step player. |
