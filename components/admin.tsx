@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import type { MenuOverride } from "../lib/catalogue";
+import type { AddedProduct, MenuOverride } from "../lib/catalogue";
+import { Photo } from "./ui";
 
 export interface AdminItem {
   id: string;
@@ -14,7 +15,9 @@ export interface AdminItem {
   available: boolean;
   listed: boolean;
   featured: number | null;
-  canFeature: boolean;
+  /** Image name under /images, or a full photo URL. */
+  photo: string | null;
+  added?: boolean;
 }
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -32,9 +35,41 @@ async function api(path: string, token: string, init: RequestInit = {}) {
   return response.status === 204 || response.headers.get("content-length") === "0" ? null : response.json();
 }
 
-export function AdminMenu({ items }: { items: AdminItem[] }) {
+// Phone photos are large: resize to at most 1600px and re-encode as JPEG before upload.
+async function shrink(file: File) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not read that photo")), "image/jpeg", 0.85));
+}
+
+async function uploadPhoto(token: string, id: string, file: File) {
+  const path = `${id}-${Date.now()}.jpg`;
+  const response = await fetch(`${url}/storage/v1/object/menu-photos/${path}`, {
+    method: "POST",
+    headers: { apikey: key, authorization: `Bearer ${token}`, "content-type": "image/jpeg" },
+    body: await shrink(file),
+  });
+  if (response.status === 401) throw new Error("expired");
+  if (!response.ok) throw new Error(`Photo upload failed (${response.status})`);
+  return `${url}/storage/v1/object/public/menu-photos/${path}`;
+}
+
+const chosenFile = (form: FormData, name: string) => {
+  const file = form.get(name);
+  return file instanceof File && file.size ? file : null;
+};
+
+const slug = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+export function AdminMenu({ items: printedItems, categories }: { items: AdminItem[]; categories: { id: string; name: string }[] }) {
   const [token, setToken] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, MenuOverride> | null>(null);
+  const [added, setAdded] = useState<AddedProduct[]>([]);
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,7 +96,11 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
     if (!token) return;
     void run(async () => {
       if (!(await api("/rest/v1/admins?select=user_id", token)).length) return signOut("This account is not an admin.");
-      const rows: MenuOverride[] = await api("/rest/v1/menu_overrides?select=*", token);
+      const [rows, products]: [MenuOverride[], AddedProduct[]] = await Promise.all([
+        api("/rest/v1/menu_overrides?select=*", token),
+        api("/rest/v1/menu_products?select=*&order=created_at", token),
+      ]);
+      setAdded(products);
       setOverrides(Object.fromEntries(rows.map((row) => [row.product_id, row])));
     });
     // run and signOut only change state, so reloading when the token changes is enough.
@@ -93,9 +132,56 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
     </form>
   </AdminShell>;
 
+  // Added products come live from Supabase, so new ones show before the admin site is rebuilt.
+  const addedIds = new Set(added.map(({ id }) => id));
+  const categoryName = (id: string) => categories.find((category) => category.id === id)?.name ?? id;
+  const items: AdminItem[] = [...printedItems.filter(({ id }) => !addedIds.has(id)), ...added.map((row) => ({
+    id: row.id, category: categoryName(row.category), name_en: row.name_en, name_ar: row.name_ar,
+    description_en: row.description_en, description_ar: row.description_ar, price: row.price,
+    available: true, listed: true, featured: null, photo: row.photo_url, added: true,
+  }))];
+  const photoOf = (item: AdminItem) => overrides?.[item.id]?.photo_url ?? item.photo;
+
+  const addProduct = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const element = event.currentTarget;
+    const form = new FormData(element);
+    const text = (name: string) => String(form.get(name) ?? "").trim();
+    const id = slug(text("name_en"));
+    if (!id) return setMessage("Give the product an English name.");
+    if (items.some((item) => item.id === id)) return setMessage(`A product called ${text("name_en")} already exists.`);
+    const file = chosenFile(form, "photo");
+    void run(async () => {
+      const [row]: AddedProduct[] = await api("/rest/v1/menu_products", token, {
+        method: "POST",
+        headers: { prefer: "return=representation" },
+        body: JSON.stringify({
+          id, category: text("category"), kind: text("kind"), name_en: text("name_en"), name_ar: text("name_ar"),
+          description_en: text("description_en"), description_ar: text("description_ar"),
+          price: text("price") === "" ? null : Number(text("price")),
+          photo_url: file ? await uploadPhoto(token, id, file) : null,
+        }),
+      });
+      setAdded((current) => [...current, row]);
+      element.reset();
+      setMessage(`Added ${row.name_en}. Publish to show it on the customer site.`);
+    });
+  };
+
+  const remove = (item: AdminItem) => {
+    if (!confirm(`Delete ${item.name_en}? This can't be undone.`)) return;
+    void run(async () => {
+      await api(`/rest/v1/menu_overrides?product_id=eq.${encodeURIComponent(item.id)}`, token, { method: "DELETE" });
+      await api(`/rest/v1/menu_products?id=eq.${encodeURIComponent(item.id)}`, token, { method: "DELETE" });
+      setAdded((current) => current.filter(({ id }) => id !== item.id));
+      setMessage(`Deleted ${item.name_en}. Publish to remove it from the customer site.`);
+    });
+  };
+
   const save = (item: AdminItem, event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const file = chosenFile(form, "photo");
     const price = form.get("price") === "" ? null : Number(form.get("price"));
     const available = form.get("available") === "on";
     const listed = form.get("listed") === "on";
@@ -116,8 +202,9 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
       updated_at: new Date().toISOString(),
     };
     void run(async () => {
+      const photo_url = file ? await uploadPhoto(token, item.id, file) : overrides?.[item.id]?.photo_url ?? null;
       const [saved] = await api("/rest/v1/menu_overrides?on_conflict=product_id", token, {
-        method: "POST", body: JSON.stringify(row), headers: { prefer: "resolution=merge-duplicates,return=representation" },
+        method: "POST", body: JSON.stringify({ ...row, photo_url }), headers: { prefer: "resolution=merge-duplicates,return=representation" },
       });
       setOverrides((current) => ({ ...current, [item.id]: saved }));
       setMessage(`Saved ${item.name_en}. Publish to update the customer site.`);
@@ -147,7 +234,7 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
   const groups = [...new Set(shown.map(({ category }) => category))];
   const featuredOrder = items
     .map((item) => ({ item, rank: overrides?.[item.id]?.featured ?? item.featured ?? 0 }))
-    .filter(({ item, rank }) => rank > 0 && item.canFeature && (overrides?.[item.id]?.listed ?? item.listed))
+    .filter(({ item, rank }) => rank > 0 && photoOf(item) && (overrides?.[item.id]?.listed ?? item.listed))
     .sort((a, b) => a.rank - b.rank)
     .map(({ item }) => overrides?.[item.id]?.name_en ?? item.name_en);
 
@@ -162,19 +249,41 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
     <p className="admin-status" role="status">{message}</p>
     {tab === "inbox" ? <Inbox token={token} run={run} /> : <>
     {overrides && <p className="admin-featured"><strong>Homepage carousel:</strong> {featuredOrder.join(" → ") || "empty"}</p>}
+    {overrides && <details className="admin-item admin-new">
+      <summary>Add a product</summary>
+      <form onSubmit={addProduct}>
+        <div className="admin-row">
+          <label>Name<input name="name_en" required /></label>
+          <label>Arabic name<input name="name_ar" dir="rtl" required /></label>
+          <label className="admin-price">Price (QAR)<input name="price" type="number" min="0" step="0.5" inputMode="decimal" /></label>
+        </div>
+        <div className="admin-row">
+          <label>Category<select name="category" required>
+            {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select></label>
+          <label>Type<select name="kind"><option value="drink">Drink</option><option value="dessert">Dessert</option></select></label>
+          <label>Photo<input name="photo" type="file" accept="image/*" /></label>
+        </div>
+        <label>Description<textarea name="description_en" rows={2} /></label>
+        <label>Arabic description<textarea name="description_ar" rows={2} dir="rtl" /></label>
+        <button className="button" disabled={busy}>Add product</button>
+      </form>
+    </details>}
     <input className="admin-search" type="search" placeholder="Search products" aria-label="Search products"
       value={query} onChange={(event) => setQuery(event.target.value)} />
     {!overrides ? <p>Loading…</p> : groups.map((group) => <section key={group} className="admin-group">
       <h2 className="eyebrow">{group}</h2>
       {shown.filter(({ category }) => category === group).map((item) => {
         const edit = overrides[item.id];
+        const photo = photoOf(item);
         return <form key={`${item.id}-${edit?.updated_at ?? "printed"}`} className="admin-item" onSubmit={(event) => save(item, event)}>
           <div className="admin-row">
+            {photo ? <Photo name={photo} className="admin-thumb" /> : <span className="admin-thumb">No photo</span>}
             <label>Name<input name="name_en" defaultValue={edit?.name_en ?? item.name_en} required /></label>
             <label>Arabic name<input name="name_ar" dir="rtl" defaultValue={edit?.name_ar ?? item.name_ar} required /></label>
             <label className="admin-price">Price (QAR)<input name="price" type="number" min="0" step="0.5" inputMode="decimal"
               defaultValue={edit?.price ?? item.price ?? ""} placeholder={item.price === null ? "Not printed" : undefined} /></label>
-            {item.canFeature && <label className="admin-price">Homepage position<input name="featured" type="number" min="1" step="1"
+            {photo && <label className="admin-price">Homepage position<input name="featured" type="number" min="1" step="1"
               inputMode="numeric" placeholder="Not featured" defaultValue={(edit?.featured ?? item.featured) || ""} /></label>}
           </div>
           <details>
@@ -185,9 +294,11 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
           <div className="admin-row">
             <label className="admin-check"><input name="available" type="checkbox" defaultChecked={edit?.available ?? item.available} />In stock</label>
             <label className="admin-check"><input name="listed" type="checkbox" defaultChecked={edit?.listed ?? item.listed} />Show on menu</label>
+            <label className="admin-file">{photo ? "Replace photo" : "Add photo"}<input name="photo" type="file" accept="image/*" /></label>
             {edit && <span className="admin-edited">Edited</span>}
             <span className="admin-buttons">
-              {edit && <button className="button secondary" type="button" disabled={busy} onClick={() => reset(item)}>Use printed</button>}
+              {item.added && <button className="button secondary" type="button" disabled={busy} onClick={() => remove(item)}>Delete</button>}
+              {edit && <button className="button secondary" type="button" disabled={busy} onClick={() => reset(item)}>{item.added ? "Undo edits" : "Use printed"}</button>}
               <button className="button" disabled={busy}>Save</button>
             </span>
           </div>
