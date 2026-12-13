@@ -213,13 +213,6 @@ export function ProductStorySections({ product }: { product: Product }) {
       </div>
     </section>}
 
-    <section className="story-block" aria-labelledby="story-fact">
-      <div className="story-fact">
-        <p className="eyebrow" id="story-fact">{t("Did you know", "هل تعلم")}</p>
-        <p>{localize(story.fact)}</p>
-      </div>
-    </section>
-
     {pair && <section className="story-block" aria-labelledby="story-pair">
       <p className="eyebrow">{t("Perfect with", "يتناغم مع")}</p>
       <h2 id="story-pair">{t("Pair it", "اجمعهما معاً")}</h2>
