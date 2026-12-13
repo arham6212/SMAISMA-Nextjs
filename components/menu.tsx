@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
 import { Arrow, CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
-import { OrderOnWhatsApp } from "./visit";
+import { OrderOnWhatsApp, SpecialsBanner } from "./visit";
 import { tasteAttributes } from "../lib/drink-discovery";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
 import type { ReferenceQuantities } from "../lib/menu-schema";
@@ -27,6 +27,7 @@ export function Catalogue({ category }: { category?: string }) {
   })).filter((item) => item.products.length > 0);
   return <section className="container inner-page catalogue">
     <h1 className="catalogue-title">{selectedCategory ? localize(selectedCategory.name) : t("Our Menu", "قائمتنا")}</h1>
+    <SpecialsBanner />
     <div className="catalogue-filters">
       <label className="search catalogue-search"><Search size={18} aria-hidden="true" />
         <input type="search" value={query} placeholder={t("Search menu", "ابحث في القائمة")}
