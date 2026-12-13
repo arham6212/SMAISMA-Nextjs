@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdminMenu, type AdminItem } from "../../components/admin";
-import { menuDataset } from "../../lib/catalogue";
+import { defaultFeatured, findProduct, menuDataset } from "../../lib/catalogue";
 import { arabicDescriptions } from "../../lib/menu-copy";
 
 export const metadata: Metadata = { title: "Menu admin", robots: { index: false, follow: false } };
@@ -19,6 +19,8 @@ export default function AdminPage() {
     price: item.price,
     available: item.available !== false,
     listed: item.listedOnMenu,
+    featured: defaultFeatured[item.id] ?? null,
+    canFeature: Boolean(findProduct(item.id)?.image),
   }));
   return <AdminMenu items={items} />;
 }
