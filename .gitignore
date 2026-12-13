@@ -6,3 +6,5 @@ graphify-out/
 next-env.d.ts
 .env*
 .DS_Store
+lib/menu-overrides.json
+!.env.example

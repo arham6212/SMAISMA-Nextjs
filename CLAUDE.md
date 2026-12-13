@@ -94,3 +94,13 @@ The launch splash, hovers and the drawers are CSS transitions/keyframes. The glo
 - `public/brand/smaisma-logo.png` (182×74) is the only original logo; there's no designer vector. `scripts/trace-logo.py` traces it into `smaisma-logo.svg` (≈97% pixel match; "EST. 2011" specks dropped, Arabic tagline approximate). Swap in a real vector if one turns up.
 - The cup mark is redrawn by hand as a vector (`CUP` path in `scripts/build-icons.mjs`). That script builds every icon: `app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`, `public/icon-{192,512}.png`, `public/icon-maskable-512.png`, and the exports in `public/brand/` and `public/brand/png/`. Re-run `node scripts/build-icons.mjs` after editing either source.
 - The launch splash (in `app/layout.tsx`) shows the mark, name and tagline in both languages; CSS picks the one matching `<html lang>`, which the head script sets from the saved language before paint.
+
+## Menu admin (admin flavor)
+
+One codebase, two Vercel projects from the same repo:
+- **Customer site** (smaisma.vercel.app): no `APP_FLAVOR`. `/admin` and `/api/publish` return 404.
+- **Admin site**: `APP_FLAVOR=admin` plus `VERCEL_DEPLOY_HOOK_URL` (the customer project's deploy hook). The menu editor is at `/admin`.
+
+Data flow: `smaisma-menu.json` stays the printed base. Admin edits (price, in stock, shown on menu, EN/AR name and description) go to Supabase `menu_overrides`, which stores only the fields that differ from the printed menu. `scripts/pull-menu-overrides.mjs` runs before `dev`, `build` and `typecheck` and writes `lib/menu-overrides.json` (gitignored; `{}` when Supabase env is missing). `lib/catalogue.ts` merges it, so every customer page stays static. **Publish changes** in the admin calls the deploy hook, and the customer site rebuilds in about two minutes. If Supabase fails during a configured build, the build fails rather than shipping printed prices over saved edits.
+
+Setup: run `supabase/migrations/20261213000000_menu_overrides.sql`, create staff users in Supabase Auth, then `insert into public.admins (user_id) values ('<auth user id>');`. Env vars are in `.env.example`. The admin signs in with email and password through the Supabase REST APIs (no supabase-js); the session lasts one hour, then asks to sign in again.

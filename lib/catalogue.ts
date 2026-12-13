@@ -1,4 +1,5 @@
 import source from "../smaisma-menu.json";
+import savedOverrides from "./menu-overrides.json";
 import { arabicDescriptions } from "./menu-copy";
 import type { MenuDataset, MenuProduct, Translation } from "./menu-schema";
 import { hotV60, icedV60, spanishLatte, type ProductPreparation } from "./preparation-scenes";
@@ -22,6 +23,20 @@ export interface Product {
 }
 
 export const menuDataset = source as MenuDataset;
+
+// Admin edits from Supabase, pulled before each build. Null fields keep the printed value.
+export interface MenuOverride {
+  product_id: string;
+  price: number | null;
+  available: boolean | null;
+  listed: boolean | null;
+  name_en: string | null;
+  name_ar: string | null;
+  description_en: string | null;
+  description_ar: string | null;
+  updated_at: string;
+}
+const overrides = savedOverrides as Record<string, MenuOverride>;
 export const brand = { name: menuDataset.brand, rewardTarget: 5 };
 export const translate = (language: Language, text: Translation) => text[language === "ar" ? 1 : 0];
 
@@ -88,19 +103,22 @@ const productImages: Record<string, string> = {
   "vanilla-saffron-ice-cream": "menu/vanilla-saffron-ice-cream",
 };
 
-export const products: Product[] = menuDataset.products.filter((item) => item.listedOnMenu).map((item) => ({
+export const products: Product[] = menuDataset.products.filter((item) => overrides[item.id]?.listed ?? item.listedOnMenu).map((item) => {
+  const edit = overrides[item.id];
+  return {
   id: item.id === "filtered-coffee" ? "v60" : item.id,
   category: item.category,
-  name: [item.name, item.arabicName],
-  price: item.price ?? undefined,
-  profile: [item.description, arabicDescriptions[item.id] ?? item.description],
+  name: [edit?.name_en ?? item.name, edit?.name_ar ?? item.arabicName],
+  price: (edit?.price ?? item.price) ?? undefined,
+  profile: [edit?.description_en ?? item.description, edit?.description_ar ?? arabicDescriptions[item.id] ?? item.description],
   image: productImages[item.visual.assetKey],
   coffee: item.customerConfirmed?.coffee,
   flavors: item.customerConfirmed?.flavors,
   preparation: item.id === "spanish-latte" ? spanishLatte : item.id === "filtered-coffee" ? hotV60 : undefined,
   icedPreparation: item.id === "filtered-coffee" && item.customerConfirmed?.temperatures?.includes("iced") ? icedV60 : undefined,
-  source: item,
-}));
+  source: edit?.available == null ? item : { ...item, available: edit.available },
+  };
+});
 
 export const comparable = products.filter(({ source }) => source.kind === "drink" && source.comparisonEligible && source.available !== false);
 
