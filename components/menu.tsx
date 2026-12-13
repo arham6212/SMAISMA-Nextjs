@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Play, Search } from "lucide-react";
-import { Suspense, useState } from "react";
+import { Play, Search } from "lucide-react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
-import { Arrow, CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
+import { categories, findProduct, products, type Product } from "../lib/catalogue";
+import { CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
 import { OrderOnWhatsApp, SpecialsBanner } from "./visit";
-import { tasteAttributes } from "../lib/drink-discovery";
-import { ingredientName, temperatureNames } from "../lib/menu-copy";
+import { ingredientName } from "../lib/menu-copy";
 import type { ReferenceQuantities } from "../lib/menu-schema";
 import { RecipePreview } from "./recipe-preview";
 import { ProductStorySections, StoryChips } from "./product-story";
@@ -138,164 +137,4 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
       <div className="product-grid">{suggestions.map((item) => <ProductCard key={item.id} product={item} />)}</div>
     </section>
   </div>;
-}
-
-function DrinkAttributes({ product }: { product: Product }) {
-  const { t, localize } = useLocale();
-  const { properties, customerConfirmed } = product.source;
-  const attributes = [
-    [t("Espresso shots", "جرعات الإسبريسو"), properties.espressoShots],
-    [t("Coffee intensity", "قوة القهوة"), properties.coffeeIntensity == null ? null : `${properties.coffeeIntensity}/5`],
-    [t("Matcha intensity", "قوة الماتشا"), properties.matchaIntensity == null ? null : `${properties.matchaIntensity}/5`],
-    [t("Tea intensity", "قوة الشاي"), properties.teaIntensity == null ? null : `${properties.teaIntensity}/5`],
-    [t("Chocolate intensity", "قوة الشوكولاتة"), properties.chocolateIntensity == null ? null : `${properties.chocolateIntensity}/5`],
-    [t("Carbonation", "درجة الفوران"), properties.carbonation == null ? null : `${properties.carbonation}/5`],
-    [t("Mint freshness", "انتعاش النعناع"), properties.mintFreshness == null ? null : `${properties.mintFreshness}/5`],
-    [t("Thickness", "السماكة"), properties.thickness == null ? null : `${properties.thickness}/5`],
-    [t("Fruit flavor", "نكهة الفاكهة"), properties.fruitFlavour ? localize(ingredientName(properties.fruitFlavour)) : null],
-  ].filter(([, value]) => value != null);
-  const temperatures = customerConfirmed?.temperatures;
-  if (!attributes.length && !temperatures?.length) return null;
-  return <section>
-    <h2>{localize(product.name)}</h2>
-    {temperatures?.length ? <p>{temperatures.map((value) => localize(temperatureNames[value])).join(t(" or ", " أو "))}</p> : null}
-    {attributes.length > 0 && <dl className="comparison-specific">{attributes.map(([name, value]) => <div key={name}>
-      <dt>{name}</dt><dd>{value}</dd>
-    </div>)}</dl>}
-  </section>;
-}
-
-const comparisonGroups = categories.map((category) => ({
-  ...category,
-  drinks: comparable.filter((product) => product.category === category.id),
-})).filter(({ drinks }) => drinks.length > 0);
-
-function DrinkPicker({ label, product, other, onChange, id }: {
-  label: string;
-  product?: Product;
-  other?: Product;
-  onChange: (id: string) => void;
-  id: string;
-}) {
-  const { t, localize } = useLocale();
-  return <div className="drink-picker">
-    <label htmlFor={id}>{label}</label>
-    <select id={id} value={product?.id ?? ""} onChange={(event) => onChange(event.target.value)}>
-      <option value="" disabled>{t("Choose a drink", "اختر مشروباً")}</option>
-      {comparisonGroups.map((category) => <optgroup key={category.id} label={localize(category.name)}>
-        {category.drinks.map((drink) => <option key={drink.id} value={drink.id} disabled={drink === other}>
-          {localize(drink.name)}
-        </option>)}
-      </optgroup>)}
-    </select>
-    {product && <Link className="comparison-drink" href={`/product/${product.id}`}
-      aria-label={t(`View ${localize(product.name)} details`, `عرض تفاصيل ${localize(product.name)}`)}>
-      {product.image && <Photo name={product.image} eager />}
-      <span>{product.price !== undefined && <Price amount={product.price} />}
-        <span className="comparison-detail-link">{t("View drink", "عرض المشروب")} <Arrow /></span>
-      </span>
-    </Link>}
-  </div>;
-}
-
-function CompareSelection({ initialLeft, initialRight }: { initialLeft?: Product; initialRight?: Product }) {
-  const search = useSearchParams();
-  const first = comparable.find(({ id }) => id === search.get("left"));
-  const second = comparable.find(({ id }) => id === search.get("right"));
-  const left = first ?? initialLeft;
-  const right = second && second !== left ? second : first ? undefined : initialRight;
-  return <Comparison key={`${left?.id}:${right?.id}`} initialLeft={left} initialRight={right} />;
-}
-
-function Comparison({ initialLeft, initialRight }: { initialLeft?: Product; initialRight?: Product }) {
-  const { t, localize } = useLocale();
-  const [differencesOnly, setDifferencesOnly] = useState(false);
-  const [left, setLeft] = useState(initialLeft?.id);
-  const [right, setRight] = useState(initialRight?.id);
-  const leftProduct = comparable.find(({ id }) => id === left);
-  const rightProduct = comparable.find(({ id }) => id === right);
-  const controls = <div className="comparison-controls">
-    <DrinkPicker id="compare-first" label={t("First drink", "المشروب الأول")}
-      product={leftProduct} other={rightProduct} onChange={setLeft} />
-    <button type="button" className="icon-button" disabled={!leftProduct || !rightProduct}
-      onClick={() => { setLeft(right); setRight(left); }}
-      aria-label={t("Swap drinks", "بدّل المشروبين")}><ArrowLeftRight size={18} /></button>
-    <DrinkPicker id="compare-second" label={t("Second drink", "المشروب الثاني")}
-      product={rightProduct} other={leftProduct} onChange={setRight} />
-  </div>;
-  if (!leftProduct || !rightProduct) return controls;
-  const columns = [leftProduct, rightProduct];
-  const rows = tasteAttributes.map(([key, label]) => {
-    const first = leftProduct.source.taste[key];
-    const second = rightProduct.source.taste[key];
-    return { key, label, gap: first == null || second == null ? 0 : Math.abs(first - second) };
-  }).filter(({ gap }) => !differencesOnly || gap > 0).sort((a, b) => b.gap - a.gap);
-  const biggestDifferences = rows[0]?.gap
-    ? rows.filter(({ gap }) => gap === rows[0].gap).map(({ label }) => localize(label))
-    : [];
-  return <>
-    {controls}
-    <div className="comparison-panel">
-      <div className="comparison-toolbar">
-        <h2>{t("Taste profile", "خصائص المذاق")}</h2>
-        <label><input type="checkbox" checked={differencesOnly} onChange={(event) => setDifferencesOnly(event.target.checked)} />
-          {t("Differences only", "الفروق فقط")}
-        </label>
-      </div>
-      {biggestDifferences.length > 0 && <p className="comparison-highlight">
-        {biggestDifferences.length === 1 ? t("Biggest difference", "أكبر فرق") : t("Biggest differences", "أكبر الفروق")}
-        <strong>{biggestDifferences.join(t(", ", "، "))}</strong>
-      </p>}
-      <table className="taste-table">
-        <caption>{t("Taste estimates on a 0–5 scale", "تقديرات المذاق من ٠ إلى ٥")}</caption>
-        <thead><tr>
-          <th scope="col" className="comparison-attribute-heading"><span className="sr-only">{t("Taste attribute", "صفة المذاق")}</span></th>
-          {columns.map((product) => <th key={product.id} scope="col">{localize(product.name)}</th>)}
-        </tr></thead>
-        <tbody>
-          {rows.map(({ key, label }) => {
-            const firstScore = leftProduct.source.taste[key];
-            const secondScore = rightProduct.source.taste[key];
-            const hasScores = firstScore != null && secondScore != null;
-            return <tr key={key}>
-              <th scope="row">{localize(label)}</th>
-              {columns.map((product) => {
-                const score = product.source.taste[key];
-                const higher = hasScores && score != null && score > Math.min(firstScore, secondScore);
-                return <td key={product.id} className={higher ? "comparison-higher" : undefined}>{score == null
-                  ? <span aria-label={t("Unknown", "غير معروف")}>—</span>
-                  : <div className="comparison-score">
-                    <meter aria-hidden="true" min={0} max={5} value={score}>{score}/5</meter>
-                    <span>{score}</span>
-                  </div>}
-                </td>;
-              })}
-            </tr>;
-          })}
-          {!rows.length && <tr><td colSpan={3}>{t("No differences in the available taste scores.", "لا توجد فروق في درجات المذاق المتاحة.")}</td></tr>}
-        </tbody>
-      </table>
-    </div>
-    <details className="details comparison-reference">
-      <summary>{t("Drink-specific details", "تفاصيل كل مشروب")}</summary>
-      <p>{t("Reference values may vary by recipe.", "قد تختلف القيم المرجعية حسب الوصفة.")}</p>
-      <div className="comparison-grid">
-        {columns.map((product) => <DrinkAttributes key={product.id} product={product} />)}
-      </div>
-    </details>
-  </>;
-}
-
-export function Compare() {
-  const { t } = useLocale();
-  const first = comparable.find(({ id }) => id === "spanish-latte") ?? comparable[0];
-  const second = comparable.find(({ id }) => id === "flat-white" && id !== first?.id) ?? comparable.find((drink) => drink !== first);
-  return <section className="container inner-page compare">
-    <div className="page-title compare-title">
-      <h1>{t("Compare drinks", "قارن المشروبات")}</h1>
-    </div>
-    <Suspense>
-      <CompareSelection initialLeft={first} initialRight={second} />
-    </Suspense>
-  </section>;
 }
