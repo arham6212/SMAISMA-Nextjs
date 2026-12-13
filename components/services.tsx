@@ -37,11 +37,15 @@ export function BrandPage({ section }: { section: string }) {
   </section>;
 }
 
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
 export function Inquiry({ kind }: { kind: string }) {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const [values, setValues] = useState<Record<string, string>>({});
   const [review, setReview] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const event = kind === "events";
   const feedback = kind === "feedback";
   const title = event ? t("Tell us about your event.", "أخبرنا عن فعاليتك.") :
@@ -62,21 +66,46 @@ export function Inquiry({ kind }: { kind: string }) {
   ];
   const draft = fields.filter(({ id }) => values[id]?.trim()).map(({ id, label }) => `${label}: ${values[id].trim()}`).join("\n");
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setReview(true);
     setCopied(false);
+    // Without Supabase the form keeps its copy-a-draft behaviour.
+    if (!supabaseUrl || !supabaseKey) return setReview(true);
+    // Hidden field only bots fill in: pretend it was sent.
+    if (new FormData(event.currentTarget).get("website")) return setStatus("sent");
+    setStatus("sending");
+    const sent = Object.fromEntries(fields.flatMap(({ id }) => values[id]?.trim() ? [[id, values[id].trim()]] : []));
+    try {
+      const response = await fetch(`${supabaseUrl}/rest/v1/messages`, {
+        method: "POST",
+        headers: { apikey: supabaseKey, "content-type": "application/json", prefer: "return=minimal" },
+        body: JSON.stringify({ kind, language, fields: sent }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      setStatus("sent");
+    } catch {
+      setStatus("failed");
+      setReview(true);
+    }
   }
+  if (status === "sent") return <section className="container inner-page inquiry">
+    <div className="page-title">
+      <span className="eyebrow">{t("Sent", "تم الإرسال")}</span>
+      <h1>{feedback ? t("Thank you for your feedback.", "شكراً على ملاحظاتك.") : t("Thank you. We’ll be in touch soon.", "شكراً لك. سنتواصل معك قريباً.")}</h1>
+    </div>
+    <Link className="button secondary" href="/">{t("Back to home", "العودة إلى الرئيسية")}</Link>
+  </section>;
   return <section className="container inner-page inquiry">
     <div className="page-title">
       <span className="eyebrow">{event ? t("Event inquiry", "استفسار عن فعالية") : feedback ? t("Feedback", "الملاحظات") : t("Wholesale inquiry", "استفسار عن الجملة")}</span>
       <h1>{review ? t("Review your draft.", "راجع مسودتك.") : title}</h1>
     </div>
     {review ? <div className="draft">
+      {status === "failed" && <p role="alert">{t("We couldn’t send your message.", "تعذّر إرسال رسالتك.")}</p>}
       <p>{t("You can copy this draft to share it yourself. It hasn’t been sent.", "يمكنك نسخ المسودة ومشاركتها بنفسك. لم تُرسل.")}</p>
       <textarea readOnly value={draft} aria-label={t("Draft text", "نص المسودة")} rows={7} />
       <div className="button-row">
-        <button type="button" className="button secondary" onClick={() => setReview(false)}>{t("Edit", "تعديل")}</button>
+        <button type="button" className="button secondary" onClick={() => { setReview(false); setStatus("idle"); }}>{t("Edit", "تعديل")}</button>
         <button type="button" className="button" onClick={async () => {
           try { await navigator.clipboard.writeText(draft); setCopied(true); }
           catch { document.querySelector<HTMLTextAreaElement>(".draft textarea")?.select(); }
@@ -88,7 +117,10 @@ export function Inquiry({ kind }: { kind: string }) {
         {type === "textarea" ? <textarea required={required} rows={4} value={values[id] ?? ""} onChange={(e) => setValues({ ...values, [id]: e.target.value })} /> :
           <input type={type} required={required} min={type === "number" ? (id === "guests" ? 1 : 0) : undefined} value={values[id] ?? ""} onChange={(e) => setValues({ ...values, [id]: e.target.value })} />}
       </label>)}
-      <button className="button" type="submit">{t("Review draft", "راجع المسودة")} <Arrow /></button>
+      <input className="sr-only" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      <button className="button" type="submit" disabled={status === "sending"}>
+        {supabaseUrl && supabaseKey ? t("Send", "أرسل") : t("Review draft", "راجع المسودة")} <Arrow />
+      </button>
     </form>}
   </section>;
 }
