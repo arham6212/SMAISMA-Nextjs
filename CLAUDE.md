@@ -101,10 +101,14 @@ One codebase, two Vercel projects from the same repo:
 - **Customer site** (smaisma.vercel.app): no `APP_FLAVOR`. `/admin` and `/api/publish` return 404.
 - **Admin site**: `APP_FLAVOR=admin` plus `VERCEL_DEPLOY_HOOK_URL` (the customer project's deploy hook). The menu editor is at `/admin`.
 
-Data flow: `smaisma-menu.json` stays the printed base. Admin edits (price, in stock, shown on menu, EN/AR name and description) go to Supabase `menu_overrides`, which stores only the fields that differ from the printed menu. `scripts/pull-menu-overrides.mjs` runs before `dev`, `build` and `typecheck` and writes `lib/menu-overrides.json` (gitignored; `{}` when Supabase env is missing). `lib/catalogue.ts` merges it, so every customer page stays static. **Publish changes** in the admin calls the deploy hook, and the customer site rebuilds in about two minutes. If Supabase fails during a configured build, the build fails rather than shipping printed prices over saved edits.
+Data flow: `smaisma-menu.json` stays the printed base. Admin edits (price, in stock, shown on menu, homepage carousel position, EN/AR name and description) go to Supabase `menu_overrides`, which stores only the fields that differ from the printed menu. `scripts/pull-menu-overrides.mjs` runs before `dev`, `build` and `typecheck` and writes `lib/menu-overrides.json` (gitignored; `{}` when Supabase env is missing). `lib/catalogue.ts` merges it, so every customer page stays static. **Publish changes** in the admin calls the deploy hook, and the customer site rebuilds in about two minutes. If Supabase fails during a configured build, the build fails rather than shipping printed prices over saved edits.
 
 Setup: run `supabase/migrations/20261213000000_menu_overrides.sql`, create staff users in Supabase Auth, then `insert into public.admins (user_id) values ('<auth user id>');`. Env vars are in `.env.example`. The admin signs in with email and password through the Supabase REST APIs (no supabase-js); the session lasts one hour, then asks to sign in again.
 
 ## Inbox (event, wholesale and feedback messages)
 
 With Supabase env set, `Inquiry` in `components/services.tsx` inserts into `public.messages` (`kind`, `language`, `fields` keyed by field id) and shows a thank-you. Without env, or when sending fails, it falls back to the copy-a-draft screen. A hidden `website` field catches simple bots. The admin's **Inbox** tab lists new messages and marks them handled. Run `supabase/migrations/20261213010000_messages.sql` after the menu migration. Visitors can only insert `kind`, `language` and `fields`; only admins can read messages or change `handled`. There is no rate limit, so a determined spammer could still fill the table.
+
+## Featured drinks carousel
+
+`featuredProducts` in `lib/catalogue.ts` drives the homepage carousel. Order comes from `menu_overrides.featured` (1 = first, 0 = removed), falling back to `defaultFeatured` (Spanish Latte, V60, Matcha, Strawberry Mojito). Drinks without a photo are skipped. Ties keep menu order. Run `supabase/migrations/20261213020000_featured.sql` after the menu migration.

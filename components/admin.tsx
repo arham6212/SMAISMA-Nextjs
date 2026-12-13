@@ -13,6 +13,8 @@ export interface AdminItem {
   price: number | null;
   available: boolean;
   listed: boolean;
+  featured: number | null;
+  canFeature: boolean;
 }
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -97,12 +99,16 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
     const price = form.get("price") === "" ? null : Number(form.get("price"));
     const available = form.get("available") === "on";
     const listed = form.get("listed") === "on";
+    const position = form.get("featured");
+    // Blank means "not featured", stored as 0 only when the drink is featured by default.
+    const featured = position === null ? null : position === "" ? 0 : Number(position);
     // Store only what differs from the printed menu, so later printed changes still show through.
     const row = {
       product_id: item.id,
       price: price === item.price ? null : price,
       available: available === item.available ? null : available,
       listed: listed === item.listed ? null : listed,
+      featured: featured === null || featured === (item.featured ?? 0) ? null : featured,
       ...Object.fromEntries(textFields.map((field) => {
         const value = String(form.get(field) ?? "").trim();
         return [field, value === item[field] || !value ? null : value];
@@ -139,6 +145,11 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
   const search = query.trim().toLowerCase();
   const shown = items.filter((item) => !search || `${item.name_en} ${item.name_ar} ${item.category}`.toLowerCase().includes(search));
   const groups = [...new Set(shown.map(({ category }) => category))];
+  const featuredOrder = items
+    .map((item) => ({ item, rank: overrides?.[item.id]?.featured ?? item.featured ?? 0 }))
+    .filter(({ item, rank }) => rank > 0 && item.canFeature && (overrides?.[item.id]?.listed ?? item.listed))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ item }) => overrides?.[item.id]?.name_en ?? item.name_en);
 
   return <AdminShell actions={<>
     {tab === "menu" && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
@@ -150,6 +161,7 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
     </nav>
     <p className="admin-status" role="status">{message}</p>
     {tab === "inbox" ? <Inbox token={token} run={run} /> : <>
+    {overrides && <p className="admin-featured"><strong>Homepage carousel:</strong> {featuredOrder.join(" → ") || "empty"}</p>}
     <input className="admin-search" type="search" placeholder="Search products" aria-label="Search products"
       value={query} onChange={(event) => setQuery(event.target.value)} />
     {!overrides ? <p>Loading…</p> : groups.map((group) => <section key={group} className="admin-group">
@@ -162,6 +174,8 @@ export function AdminMenu({ items }: { items: AdminItem[] }) {
             <label>Arabic name<input name="name_ar" dir="rtl" defaultValue={edit?.name_ar ?? item.name_ar} required /></label>
             <label className="admin-price">Price (QAR)<input name="price" type="number" min="0" step="0.5" inputMode="decimal"
               defaultValue={edit?.price ?? item.price ?? ""} placeholder={item.price === null ? "Not printed" : undefined} /></label>
+            {item.canFeature && <label className="admin-price">Homepage position<input name="featured" type="number" min="1" step="1"
+              inputMode="numeric" placeholder="Not featured" defaultValue={(edit?.featured ?? item.featured) || ""} /></label>}
           </div>
           <details>
             <summary>Descriptions</summary>

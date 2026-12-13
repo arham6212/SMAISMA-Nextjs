@@ -1030,3 +1030,4 @@ svg { flex: none; stroke-width: 1.65; }
 .admin-message dd { white-space: pre-wrap; }
 .admin-message a { color: var(--accent); font-weight: 700; }
 .admin-message time { font-size: .8rem; color: var(--muted); }
+.admin-featured { font-size: .9rem; }

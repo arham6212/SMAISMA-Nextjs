@@ -34,6 +34,7 @@ export interface MenuOverride {
   name_ar: string | null;
   description_en: string | null;
   description_ar: string | null;
+  featured: number | null;
   updated_at: string;
 }
 const overrides = savedOverrides as Record<string, MenuOverride>;
@@ -119,6 +120,16 @@ export const products: Product[] = menuDataset.products.filter((item) => overrid
   source: edit?.available == null ? item : { ...item, available: edit.available },
   };
 });
+
+// Homepage carousel order until the admin changes it. Keyed by menu id, so the V60 is "filtered-coffee".
+export const defaultFeatured: Record<string, number> = { "spanish-latte": 1, "filtered-coffee": 2, matcha: 3, "strawberry-mojito": 4 };
+
+// The carousel needs a photo, so drinks without one are skipped.
+export const featuredProducts = products
+  .map((product) => ({ product, rank: overrides[product.source.id]?.featured ?? defaultFeatured[product.source.id] ?? 0 }))
+  .filter(({ product, rank }) => rank > 0 && product.image)
+  .sort((a, b) => a.rank - b.rank)
+  .map(({ product }) => product);
 
 export const comparable = products.filter(({ source }) => source.kind === "drink" && source.comparisonEligible && source.available !== false);
 

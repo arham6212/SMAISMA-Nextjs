@@ -3,14 +3,11 @@
 import Link from "next/link";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Coffee, CupSoda } from "lucide-react";
 import { useRef, useState } from "react";
-import { categories, findProduct } from "../lib/catalogue";
+import { categories, featuredProducts } from "../lib/catalogue";
 import { Arrow, Photo, Price, StampRow, useLocale } from "./ui";
 import { VisitCard } from "./visit";
 
-const featuredDrinks = ["spanish-latte", "v60", "matcha", "strawberry-mojito"].flatMap((id) => {
-  const product = findProduct(id);
-  return product?.image ? [{ product, image: id === "spanish-latte" ? "featured-latte" : product.image }] : [];
-});
+const featuredDrinks = featuredProducts.map((product) => ({ product, image: product.id === "spanish-latte" ? "featured-latte" : product.image! }));
 
 function FeaturedCarousel() {
   const { t, localize, language } = useLocale();
