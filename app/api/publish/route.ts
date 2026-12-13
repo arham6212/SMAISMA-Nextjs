@@ -1,0 +1,17 @@
+// Rebuilds the customer site through its Vercel deploy hook, so it picks up the saved menu edits.
+export async function POST(request: Request) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const hook = process.env.VERCEL_DEPLOY_HOOK_URL;
+  if (process.env.APP_FLAVOR !== "admin") return new Response("Not found", { status: 404 });
+  if (!url || !key || !hook) return Response.json({ error: "Publishing is not configured" }, { status: 500 });
+
+  const authorization = request.headers.get("authorization") ?? "";
+  // RLS returns the caller's own admins row only when the token belongs to an admin.
+  const admin = await fetch(`${url}/rest/v1/admins?select=user_id`, { headers: { apikey: key, authorization } });
+  if (!admin.ok || !(await admin.json()).length) return Response.json({ error: "Not an admin" }, { status: 403 });
+
+  const deploy = await fetch(hook, { method: "POST" });
+  if (!deploy.ok) return Response.json({ error: `Deploy hook returned ${deploy.status}` }, { status: 502 });
+  return Response.json({ ok: true });
+}

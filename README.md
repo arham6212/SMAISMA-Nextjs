@@ -29,6 +29,7 @@ graphify query "Where do the menu routes get their product data?"
 - Product pages can show a reference preparation with reusable serving vessels. The Spanish Latte and V60 scroll sequences have tailored artwork in `lib/preparation-scenes.ts`. Verify recipes, serving sizes, variants, caffeine, and allergens with the café before treating them as confirmed. Approve allergen copy through the product’s verification fields.
 - Add existing artwork mappings in `lib/catalogue.ts` when an approved asset is available. Products without a mapped image use a text card.
 - Rewards show a coming-soon preview of the digital stamp card. Inquiry and feedback screens create drafts that the customer can copy. Live rewards, inquiry delivery and production media hosting still need configuration.
+- Staff edit prices, stock, visibility and copy in the admin flavor (`APP_FLAVOR=admin`, see CLAUDE.md > Menu admin). Edits are stored in Supabase and applied at build time.
 - Routes are linkable directly for QR and NFC entry. The web manifest supports browser installation where available.
 
 ---
