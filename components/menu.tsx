@@ -122,11 +122,6 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
             </label>)}
           </div>
         </fieldset>}
-        {product.coffee && <details className="details product-coffee">
-          <summary>{t("Coffee in this cup", "القهوة في هذا الكوب")}</summary>
-          <p>{localize(product.coffee.ingredient)}</p>
-          <p>{localize(product.coffee.description)}</p>
-        </details>}
         {product.preparation && <Link className="inside-cup" href={`/prepare/${product.id}${flavorQuery}`} data-theme="dark">
           <div>
             <h2>{product.icedPreparation ? t("V60 Brew Guide", "دليل تحضير في ٦٠") : product.preparation.title ? localize(product.preparation.title) : t("Inside the Cup", "داخل الكوب")}</h2>
