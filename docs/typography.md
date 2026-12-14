@@ -6,10 +6,10 @@ Decision for Compare, Coffee Lab and the product story sections, so they read li
 
 | Role | Latin | Arabic |
 | --- | --- | --- |
-| Page H1 only (Compare, Coffee Lab, home hero, menu, product name) | Cormorant Garamond (`--display`) | Noto Naskh Arabic |
-| Everything else: section titles, card titles, drink names, numbers, match %, verdict, body, labels | Manrope (`--body`) | IBM Plex Sans Arabic (400, 600, 700 loaded) |
+| Page H1 and section titles (H2), as on the rest of the site | Cormorant Garamond (`--display`) | Noto Naskh Arabic |
+| Everything else: card titles, drink names, numbers, match %, verdict, body, labels | Manrope (`--body`) | IBM Plex Sans Arabic (400, 600, 700 loaded) |
 
-Why: the home and menu pages already use the serif for page titles, so the H1 stays serif for brand consistency. Inside a data-heavy tool, a display serif for numbers and long sentences reads as decoration and uses old-style figures (the "85%" with dropping digits). Material 3 splits type the same way: a "brand" typeface for large display/headline styles and a "plain" typeface for body and label styles, chosen for readability.
+Why: the home, menu and product pages use the serif for page and section titles, so these pages do too for brand consistency. Inside a data-heavy tool, a display serif for numbers and long sentences reads as decoration and uses old-style figures (the "85%" with dropping digits). Material 3 splits type the same way: a "brand" typeface for large display/headline styles and a "plain" typeface for body and label styles, chosen for readability.
 
 ## Numerals
 
@@ -25,9 +25,11 @@ Why: the home and menu pages already use the serif for page titles, so the H1 st
 | `--fs-14` | 14px | secondary text, list rows, buttons |
 | `--fs-16` | 16px | body and teaching lines (the mobile reading size) |
 | `--fs-20` | 20px | card titles, drink names, verdict, key-difference values |
-| `--fs-24` | 24px | section titles (H2), match % in the ring |
+| `--fs-24` | 24px | match % in the ring |
 | `--fs-32` | 32px | big figures (espresso share) |
 | `--fs-40` | 40px | quiz score only |
+
+Section titles (H2) use the serif at the site's size, `clamp(26px, 7vw, 34px)`.
 
 Weights: `--fw-regular` 400 (body), `--fw-semibold` 600 (labels, verdict, values), `--fw-bold` 700 (titles, numbers).
 

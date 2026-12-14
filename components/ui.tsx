@@ -23,10 +23,11 @@ export function Photo({ name, alt = "", eager = false, className }: { name: stri
 }
 
 export function Wordmark({ decorative = false }: { decorative?: boolean } = {}) {
+  const { t } = useLocale();
   const logo = <img src="/brand/smaisma-logo.svg" alt="" width={182} height={74} />;
   return decorative
     ? <span className="wordmark preparation-glass-wordmark" aria-hidden="true">{logo}</span>
-    : <Link className="wordmark" href="/" aria-label="Smaisma">{logo}</Link>;
+    : <Link className="wordmark" href="/" aria-label={t("Smaisma, home", "سميسمة، الرئيسية")}>{logo}</Link>;
 }
 
 const nav: { href: string; text: Translation; icon: LucideIcon; area: string[] }[] = [

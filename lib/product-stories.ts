@@ -10,7 +10,7 @@ export interface ProductStory {
   headline: Translation;
   notes: FlavorNote[];
   journey: [first: Translation, middle: Translation, finish: Translation];
-  fact: Translation;
+  fact?: Translation; // no longer shown on product pages; kept with its sources in docs/product-stories-sources.md
   insideTitle: Translation;
   pairWith?: string;
   pairNote?: Translation;
