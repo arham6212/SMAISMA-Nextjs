@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ChevronLeft, Menu, X } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -20,12 +20,16 @@ const PreparationTemperature = dynamic(() => import("./preparation").then((modul
 
 function Header({ home, immersive, back }: { home?: boolean; immersive?: boolean; back?: string }) {
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const { t, language, toggle } = useLocale();
 
   useEffect(() => {
     if (!open) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      menuButton.current?.focus(); // focus may be on a link that is about to be hidden
+
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
@@ -38,7 +42,7 @@ function Header({ home, immersive, back }: { home?: boolean; immersive?: boolean
       {home && <span className="header-location">{t("Al Wakra Souq", "سوق الوكرة")}</span>}
       <div className="header-actions">
         <button className="language" onClick={toggle} aria-label={language === "en" ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}><span dir="ltr" lang="en">EN</span><span aria-hidden="true">/</span><span lang="ar">العربية</span></button>
-        {!immersive && <button type="button" className="icon-button" aria-label={open ? t("Close navigation", "أغلق التنقل") : t("Open navigation", "افتح التنقل")} aria-expanded={open} aria-controls="header-menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>}
+        {!immersive && <button ref={menuButton} type="button" className="icon-button" aria-label={open ? t("Close navigation", "أغلق التنقل") : t("Open navigation", "افتح التنقل")} aria-expanded={open} aria-controls="header-menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>}
       </div>
       {!immersive && <nav className="header-menu" id="header-menu" hidden={!open} aria-label={t("Explore Smaisma", "استكشف سميسمة")}>
         <Link href="/menu" onClick={() => setOpen(false)}>{t("Menu", "القائمة")}</Link>
