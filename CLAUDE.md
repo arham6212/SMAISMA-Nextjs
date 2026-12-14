@@ -23,7 +23,8 @@ There are no tests. Verify in the browser at a 375px mobile viewport first; the 
 | Path | What it is |
 | --- | --- |
 | `app/[[...slug]]/page.tsx` | The only route. Validates the slug, issues redirects for retired paths, `generateStaticParams` prerenders every page. Static page titles live in `pages`. |
-| `app/layout.tsx` | Fonts, metadata, launch-splash inline script (first visit / installed PWA only). |
+| `app/layout.tsx` | Fonts, metadata (Open Graph, `metadataBase` = `contact.site`), café JSON-LD (no hours: those are admin free text), launch-splash inline script (first visit / installed PWA only). |
+| `app/sitemap.ts`, `app/robots.ts` | Sitemap from the page's `generateStaticParams` (minus redirecting reward paths). Robots blocks `/admin` and `/api/`, and the whole admin deployment. |
 | `components/smaisma.tsx` | Client shell: header, language state (`localStorage["smaisma-language"]`), `dir`/`lang` on `<html>`, picks the screen from `slug[0]`. `prepare` and `finder` are "immersive" (no bottom nav). |
 | `components/ui.tsx` | `Locale` context + `useLocale()` (`t(en, ar)`, `localize([en, ar])`), `Photo`, `ProductCard`, `Price` (QAR via Intl), `BottomNavigation`, `StampRow`. |
 | `components/home.tsx` | Home: hero, category drawer, featured Spanish Latte, finder/dessert/rewards teasers. |

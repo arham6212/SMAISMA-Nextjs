@@ -25,7 +25,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
   const category = section === "menu" ? categories.find((item) => item.id === resolveCategory(id)) : undefined;
   const description = product ? `${product.name[0]}: ${product.profile[0]}` :
     category ? `${category.name[0]} at SMAISMA, Al Wakra Souq. See the full menu with prices.` : undefined;
-  return { ...(title && { title }), ...(description && { description }) };
+  const image = product?.image ?? category?.image;
+  const ogImage = image && (image.startsWith("https://") ? image : `/images/${image}.webp`);
+  return { ...(title && { title }), ...(description && { description }),
+    ...(ogImage && { openGraph: { siteName: "SMAISMA", type: "website", images: [ogImage] } }) };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug?: string[] }> }) {
