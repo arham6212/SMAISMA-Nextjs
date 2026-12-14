@@ -697,8 +697,9 @@ svg { flex: none; stroke-width: 1.65; }
 /* Type system for Compare, Coffee Lab and product stories: the sans for everything but the page H1, lining tabular figures */
 .compare, .coffee-lab-page, .product-story { font-variant-numeric: lining-nums; }
 :is(.compare, .coffee-lab-page, .product-story) :is(.cmp-count, .cmp-ring b, .cmp-taste-mid b, .price, bdi, .lab-quiz-score) { font-variant-numeric: lining-nums tabular-nums; }
-:is(.compare, .coffee-lab-page, .product-story) :is(h2, h3) { font-family: var(--body); font-weight: var(--fw-bold); line-height: var(--lh-tight); letter-spacing: -.01em; }
-:lang(ar) :is(.compare, .coffee-lab-page, .product-story) :is(h2, h3) { letter-spacing: 0; }
+/* Section titles keep the site's serif; card titles and drink names use the sans */
+:is(.compare, .coffee-lab-page, .product-story) :is(h3, .cmp-duel-drink h2) { font-family: var(--body); font-weight: var(--fw-bold); line-height: var(--lh-tight); letter-spacing: -.01em; }
+:lang(ar) :is(.compare, .coffee-lab-page, .product-story) :is(h3, .cmp-duel-drink h2) { letter-spacing: 0; }
 
 /* Compare: animated, calculated comparison */
 /* Spacing on an 8px grid (4px for tight label gaps); borders are a soft 8% ink hairline. */
@@ -784,7 +785,7 @@ svg { flex: none; stroke-width: 1.65; }
 .cmp-results { transition: opacity 450ms ease; }
 .cmp-results[data-busy] { opacity: .4; pointer-events: none; }
 .cmp-section { min-width: 0; margin-block-start: 48px; }
-.cmp-section h2 { margin: 0; font-size: var(--fs-24); }
+.cmp-section > h2 { margin: 0 0 12px; font-size: clamp(26px, 7vw, 34px); }
 .cmp-lesson { margin-block: 8px 16px; max-width: 46ch; font-size: var(--fs-16); line-height: var(--lh-body); color: var(--muted); }
 .cmp-card { min-width: 0; background: var(--surface); border: 1px solid var(--soft-line); border-radius: 16px; padding: 16px; }
 .cmp-note { margin-block-start: 8px; font-size: var(--fs-12); line-height: var(--lh-body); color: var(--muted); }
@@ -914,7 +915,7 @@ svg { flex: none; stroke-width: 1.65; }
 .product-story { display: grid; min-width: 0; }
 .story-block { min-width: 0; padding-block: 26px 4px; border-block-start: 1px solid var(--line); margin-block-start: 26px; }
 .story-block:first-child { margin-block-start: 8px; }
-.story-block > h2, .story-journey h2 { margin: 6px 0 16px; font-size: var(--fs-24); }
+.story-block > h2, .story-journey h2 { margin: 6px 0 16px; font-size: clamp(26px, 7vw, 34px); }
 .story-meters { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; text-align: center; }
 .story-ring { width: 70px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; margin: 0 auto 7px; display: grid; place-items: center; }
 .story-ring span { width: 77%; aspect-ratio: 1; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-weight: var(--fw-bold); font-size: var(--fs-16); }
@@ -956,9 +957,6 @@ svg { flex: none; stroke-width: 1.65; }
 .story-roast::after { content: ""; position: absolute; inset-inline-start: calc(var(--roast) - 9px); top: -5px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--copper); box-sizing: border-box; }
 .story-roast-labels { display: flex; justify-content: space-between; font-size: var(--fs-12); color: var(--muted); margin-block-start: 7px; }
 .story-ask { margin-block-start: 14px; font-size: var(--fs-14); color: var(--muted); }
-.story-fact { background: var(--caramel); color: #281b13; border-radius: 16px; padding: 20px; }
-.story-fact .eyebrow { color: #98501f; }
-.story-fact p:not(.eyebrow) { margin-block-start: 6px; font-size: var(--fs-16); line-height: 1.5; font-weight: var(--fw-semibold); }
 .story-pair { display: flex; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--muted-surface); border-radius: 16px; padding: 10px; }
 .story-pair img { width: 96px; height: 96px; flex: none; object-fit: cover; border-radius: 12px; }
 .story-pair > span { min-width: 0; }
@@ -985,7 +983,7 @@ svg { flex: none; stroke-width: 1.65; }
 .lab-hero nav a { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: rgb(255 255 255 / .62); color: #6b3a18; font-size: var(--fs-14); font-weight: var(--fw-bold); white-space: nowrap; }
 .lab-hero nav a:hover { background: #fff; }
 .lab-chapter { min-width: 0; scroll-margin-block-start: 80px; margin-block-start: 48px; }
-.lab-chapter > h2 { margin: 8px 0; font-size: var(--fs-24); }
+.lab-chapter > h2 { margin: 8px 0; font-size: clamp(26px, 7vw, 34px); }
 .lab-intro-text { color: var(--muted); max-width: 60ch; margin-block-end: 16px; font-size: var(--fs-16); line-height: var(--lh-body); }
 .lab-card { min-width: 0; background: var(--surface); border: 1px solid var(--soft-line); border-radius: 16px; padding: 16px; }
 .lab-card h3 { font-size: var(--fs-20); }
