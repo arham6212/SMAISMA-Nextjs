@@ -804,6 +804,9 @@ svg { flex: none; stroke-width: 1.65; }
 [data-product="white-mocha"] { --glass-wordmark-left: 46%; --glass-wordmark-top: 64%; --glass-wordmark-width: 20%; }
 [data-product="turkish-coffee"] { --glass-wordmark-top: 63%; --glass-wordmark-width: 20%; }
 [data-product="arabic-coffee"] { --glass-wordmark-top: 73%; --glass-wordmark-width: 16.5%; }
+[data-product="arabic-coffee"] .wordmark.preparation-glass-wordmark {
+  filter: drop-shadow(0 1px 1px #140e0944) brightness(.86) contrast(1.08);
+}
 .preparation-bar-spoon::before {
   inset-block: 0 8%;
   width: 29%;

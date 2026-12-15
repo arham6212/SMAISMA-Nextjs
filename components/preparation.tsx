@@ -39,8 +39,8 @@ export default function Preparation({ product, preparation, flavor }: { product:
     const rawLayers = product.source.variants[0]?.ingredientLayers ?? [];
     return measuredLiquidLayers(rawLayers, reference) ?? (rawLayers.length ? rawLayers : undefined);
   }, [preparation.showReferenceFill, product, reference]);
-  const { fillStops, addedByStage, totalVolume } = useMemo(() => {
-    if (!layers) return { fillStops: undefined, addedByStage: undefined, totalVolume: 0 };
+  const { fillStops, addedByStage, totalVolume, percentages } = useMemo(() => {
+    if (!layers) return { fillStops: undefined, addedByStage: undefined, totalVolume: 0, percentages: [] as number[] };
     const added = new Set<string>();
     const total = layers.reduce((sum, layer) => sum + layer.relativeVolume, 0);
     const stageSets: Set<string>[] = [];
@@ -49,7 +49,17 @@ export default function Preparation({ product, preparation, flavor }: { product:
       stageSets.push(new Set(added));
       return layers.reduce((sum, layer) => sum + (added.has(layer.ingredient) ? layer.relativeVolume : 0), 0) / total;
     });
-    return { fillStops: stopsList, addedByStage: stageSets, totalVolume: total };
+    // Distribute integer rounding remainder by largest fraction so proportions always total 100%.
+    const split = layers.map((layer, index) => {
+      const exact = total > 0 ? (layer.relativeVolume / total) * 100 : 0;
+      const floor = Math.floor(exact);
+      return { index, floor, rem: exact - floor };
+    });
+    const pcts = split.map((item) => item.floor);
+    const remaining = total > 0 ? 100 - pcts.reduce((sum, val) => sum + val, 0) : 0;
+    const byRemainder = [...split].sort((a, b) => b.rem - a.rem);
+    for (let i = 0; i < remaining && i < byRemainder.length; i++) pcts[byRemainder[i].index]++;
+    return { fillStops: stopsList, addedByStage: stageSets, totalVolume: total, percentages: pcts };
   }, [layers, stages]);
   const liftIndex = stages.findIndex(({ lift }) => lift);
   const stops = useMemo(() => {
@@ -191,8 +201,8 @@ export default function Preparation({ product, preparation, flavor }: { product:
           </div>
         </div>
         <ul className="preparation-legend">
-          {layers.map((layer) => {
-            const pct = Math.round((layer.relativeVolume / totalVolume) * 100);
+          {layers.map((layer, index) => {
+            const pct = percentages[index] ?? 0;
             const active = addedByStage?.[stage]?.has(layer.ingredient);
             return <li key={layer.ingredient} data-active={active || undefined}>
               <i style={{ backgroundColor: layer.color }} />

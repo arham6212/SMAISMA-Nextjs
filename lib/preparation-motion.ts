@@ -236,12 +236,12 @@ export function startPreparationMotion(
       animation: timeline,
       start: "top top",
       end: "bottom bottom",
-      scrub: 0.8,
+      scrub: 0.35,
       // Settle on a finished step when scrolling stops, so no frame is left half-way.
       snap: {
         snapTo: stops.map((stop) => stop / scrollEnd).concat(1),
-        duration: { min: 0.25, max: 0.7 },
-        delay: 0.12,
+        duration: { min: 0.2, max: 0.45 },
+        delay: 0.08,
         ease: "power2.inOut",
         inertia: false,
       },
