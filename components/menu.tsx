@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Play, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
 import { CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
@@ -10,7 +10,7 @@ import { ingredientName } from "../lib/menu-copy";
 import type { ReferenceQuantities } from "../lib/menu-schema";
 import { RecipePreview } from "./recipe-preview";
 import { MojitosShowcase } from "./mojitos";
-import { ProductStorySections, StoryChips } from "./product-story";
+import { ProductStorySections, StoryChips, StoryHeroNotes } from "./product-story";
 
 export function Catalogue({ category }: { category?: string }) {
   const { localize, t, language } = useLocale();
@@ -101,29 +101,49 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
     const match = findProduct(id);
     return match && match.id !== product.id ? [match] : [];
   });
-  const suggestions = (related.length ? related : pairings.length ? pairings : products.filter((item) => item.id !== product.id)).slice(0, 4);
+  const pool = [...related, ...pairings, ...products.filter((item) => item.id !== product.id && item.source.kind === product.source.kind)];
+  const suggestions = pool.filter((item, index, all) =>
+    item.id !== product.id && all.findIndex((candidate) => candidate.id === item.id) === index
+  ).slice(0, 4);
   const { source } = product;
+  const selectedFlavor = product.flavors?.find(({ id }) => id === flavor);
+  const orderName = selectedFlavor ? `${localize(product.name)} (${localize(selectedFlavor.name)})` : localize(product.name);
+  const hasPreparation = source.preparation.length > 0 || source.variants.some(({ ingredientLayers, preparation }) => ingredientLayers.length || preparation.length);
+  const hasQuantities = Boolean(source.referenceQuantities && source.referenceQuantities.ingredients.length > 1);
+  const specsCard = (hasQuantities || hasPreparation) ? <div className="pd-card pd-card-specs">
+    <p className="eyebrow">{t("Recipe & nutrition", "المقادير والتحضير")}</p>
+    <div className="pd-accordions">
+      {hasQuantities && source.referenceQuantities && <IngredientQuantities reference={source.referenceQuantities} />}
+      {hasPreparation && <RecipePreview product={source} />}
+    </div>
+  </div> : null;
 
   return <div className="container inner-page product-page">
-    <section className="product-detail" aria-labelledby="product-title">
+    <section className="product-hero" aria-labelledby="product-title">
       {product.image && <figure className="product-media">
-        <Photo name={product.image} alt={localize(product.name)} eager />
+        <div className="product-photo-frame">
+          <Photo
+            name={product.image}
+            alt={localize(product.name)}
+            eager
+            className={product.image.startsWith("preparation/v60") ? "product-photo-v60" : undefined}
+          />
+        </div>
       </figure>}
       <div className="product-intro">
         <div className="product-identity">
-          {category && <Link className="eyebrow" href={`/menu/${category.id}`}>{localize(category.name)}</Link>}
-          <h1 id="product-title">{localize(product.name)}</h1>
-          {product.price !== undefined && <Price amount={product.price} />}
+          <div className="product-meta-top">
+            {category && <Link className="eyebrow" href={`/menu/${category.id}`}>{localize(category.name)}</Link>}
+            {product.coffee && <span className="product-sourced">{localize(product.coffee.ingredient)}</span>}
+            {source.available === false && <span className="product-unavailable">{t("Unavailable", "غير متوفر")}</span>}
+          </div>
+          <div className="product-title-row">
+            <h1 id="product-title">{localize(product.name)}</h1>
+            {product.price !== undefined && <Price amount={product.price} />}
+          </div>
         </div>
         <p className="product-profile">{localize(product.profile)}</p>
         <StoryChips product={product} />
-        {(comparable.includes(product) || product.source.available !== false) && <div className="product-actions">
-          {product.source.available !== false && <OrderOnWhatsApp name={localize(product.name)} />}
-          <CompareDrinkLink product={product} />
-        </div>}
-      </div>
-      <div className="product-info">
-        <ProductStorySections product={product} />
         {product.flavors && <fieldset className="coffee-flavors">
           <legend>{t("Choose your flavor", "اختر نكهتك")}</legend>
           <div className="coffee-flavor-options">
@@ -133,19 +153,28 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
             </label>)}
           </div>
         </fieldset>}
-        {product.preparation && <Link className="inside-cup" href={`/prepare/${product.id}${flavorQuery}`} data-theme="dark">
-          <div>
-            <h2>{product.icedPreparation ? t("V60 Brew Guide", "دليل تحضير في ٦٠") : product.preparation.title ? localize(product.preparation.title) : t("Inside the Cup", "داخل الكوب")}</h2>
-            <p>{product.icedPreparation ? t("Choose hot or iced", "اختر ساخنة أو مثلجة") : t("See how it’s made", "شاهد طريقة التحضير")}</p>
-          </div><Play size={23} />
-        </Link>}
-        {source.referenceQuantities && source.referenceQuantities.ingredients.length > 1 && <IngredientQuantities reference={source.referenceQuantities} />}
-        {(source.preparation.length > 0 || source.variants.some(({ ingredientLayers, preparation }) => ingredientLayers.length || preparation.length)) &&
-          <RecipePreview product={source} />}
+        {(comparable.includes(product) || source.available !== false) && <div className="product-actions">
+          {source.available !== false && <OrderOnWhatsApp name={orderName} />}
+          <CompareDrinkLink product={product} />
+        </div>}
+        <StoryHeroNotes product={product} />
       </div>
     </section>
-    <section className="related"><h2>{t("You might also like", "قد يعجبك أيضاً")}</h2>
-      <div className="product-grid">{suggestions.map((item) => <ProductCard key={item.id} product={item} />)}</div>
+
+    <ProductStorySections
+      product={product}
+      prepareHref={product.preparation ? `/prepare/${product.id}${flavorQuery}` : undefined}
+      prepareTitle={product.icedPreparation ? t("V60 Brew Guide", "دليل تحضير في ٦٠") : product.preparation?.title ? localize(product.preparation.title) : t("Inside the Cup", "داخل الكوب")}
+      prepareSubtitle={product.icedPreparation ? t("Choose hot or iced", "اختر ساخنة أو مثلجة") : t("Interactive step-by-step guide", "دليل تفاعلي خطوة بخطوة")}
+      specsCard={specsCard}
+    />
+
+    <section className="related">
+      <div className="related-head">
+        <h2>{t("You might also like", "قد يعجبك أيضاً")}</h2>
+        <Link className="text-link" href="/menu">{t("Full menu", "القائمة الكاملة")}</Link>
+      </div>
+      <div className="product-grid">{suggestions.map((item) => <ProductCard key={item.id} product={item} heading="h3" />)}</div>
     </section>
   </div>;
 }

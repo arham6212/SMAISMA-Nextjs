@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { Play } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
 import { findProduct, type Product } from "../lib/catalogue";
 import { ingredientName } from "../lib/menu-copy";
 import type { ProductProperties, TasteAttribute, Translation } from "../lib/menu-schema";
 import { beanProfileFor, beanProfiles, productStories } from "../lib/product-stories";
-import { Photo, useLocale } from "./ui";
+import { Arrow, Photo, useLocale } from "./ui";
 
 type MeterKey = TasteAttribute | keyof Pick<ProductProperties,
   "matchaIntensity" | "earthiness" | "chocolateIntensity" | "carbonation" | "mintFreshness" | "thickness" | "richness" | "teaIntensity">;
@@ -114,116 +115,179 @@ function insideParts(product: Product) {
   return { parts: rounded, stack: [...rounded].filter(({ share }) => share >= 1).sort((a, b) => order(a.name) - order(b.name)) };
 }
 
-export function ProductStorySections({ product }: { product: Product }) {
+export function StoryHeroNotes({ product }: { product: Product }) {
+  const { localize, t } = useLocale();
+  const story = productStories[product.id];
+  if (!story?.notes.length) return null;
+  return <ul className="story-hero-notes" aria-label={t("Tasting notes", "إيحاءات المذاق")}>
+    {story.notes.map(({ name, from, color }) => <li key={name[0]}>
+      <span aria-hidden="true" style={{ backgroundColor: color }} />
+      <div>
+        <b>{localize(name)}</b>
+        <small>{localize(from)}</small>
+      </div>
+    </li>)}
+  </ul>;
+}
+
+export function ProductStorySections({
+  product,
+  prepareHref,
+  prepareTitle,
+  prepareSubtitle,
+  specsCard,
+}: {
+  product: Product;
+  prepareHref?: string;
+  prepareTitle?: string;
+  prepareSubtitle?: string;
+  specsCard?: ReactNode;
+}) {
   const { t, localize, language } = useLocale();
   const story = productStories[product.id];
-  if (!story) return null;
   const number = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en");
   const percent = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en", { style: "percent" });
   const dessert = product.source.kind === "dessert";
   const coffee = isCoffee(product) && !dessert;
-  const meters = meterKeys(product).flatMap((key) => {
+  const meters = story ? meterKeys(product).flatMap((key) => {
     const value = meterValue(product, key);
     return value == null ? [] : [{ key, value, ...meterStyle[key] }];
-  });
+  }) : [];
   const inside = insideParts(product);
   const bean = coffee ? beanProfiles[beanProfileFor[product.id] ?? "espresso"] : undefined;
   const pairings = product.source.pairings;
-  const pairId = story.pairWith && (pairings.length === 0 || pairings.includes(story.pairWith)) ? story.pairWith : pairings[0];
+  const pairId = story?.pairWith && (pairings.length === 0 || pairings.includes(story.pairWith)) ? story.pairWith : pairings[0];
   const pair = findProduct(pairId);
   const basis = product.source.referenceQuantities?.basis;
   const stepLabels: Translation[] = dessert
     ? [["First bite", "أول قضمة"], ["Middle", "في المنتصف"], ["Finish", "الختام"]]
     : [["First sip", "أول رشفة"], ["Middle", "في المنتصف"], ["Finish", "الختام"]];
 
-  return <div className="product-story">
-    <section className="story-block" aria-labelledby="story-taste">
-      <p className="eyebrow">{t("Taste in 3 seconds", "المذاق في ٣ ثوانٍ")}</p>
-      <h2 id="story-taste">{localize(story.headline)}</h2>
-      {meters.length > 0 && <ul className="story-meters" style={{ gridTemplateColumns: `repeat(${meters.length}, minmax(0, 1fr))` }}
-        aria-label={t("Taste estimates on a 0 to 5 scale", "تقديرات المذاق من ٠ إلى ٥")}>
-        {meters.map(({ key, value, label, color }) => {
-          const name = key === "intensity" && coffee ? t("Strong", "قوي") : key === "intensity" && dessert ? t("Rich", "غني") : localize(label);
-          return <li key={key}>
-            <span className="story-ring" style={{ background: `conic-gradient(${color} ${value * 20}%, var(--muted-surface) 0)` }}
-              aria-label={`${name}: ${number.format(value)}/${number.format(5)}`} role="img">
-              <span aria-hidden="true">{number.format(value)}</span>
-            </span>
-            <small aria-hidden="true">{name}</small>
-          </li>;
-        })}
-      </ul>}
-      <ul className="story-notes">
-        {story.notes.map(({ name, from, color }) => <li key={name[0]}>
-          <span aria-hidden="true" style={{ background: `radial-gradient(circle at 30% 30%, color-mix(in srgb, ${color} 45%, #fff), ${color})` }} />
-          <b>{localize(name)}</b><small>{localize(from)}</small>
-        </li>)}
-      </ul>
-    </section>
-
-    <section className="story-block" aria-labelledby="story-journey">
-      <div className="story-journey" data-theme="dark">
-        <p className="eyebrow">{dessert ? t("Your bite, second by second", "قضمتك، ثانية بثانية") : t("Your sip, second by second", "رشفتك، ثانية بثانية")}</p>
-        <h2 id="story-journey">{t("The taste journey", "رحلة المذاق")}</h2>
-        <ol>
-          {story.journey.map((text, index) => <li key={index}>
-            <span aria-hidden="true">{number.format(index + 1)}</span>
-            <div><b>{localize(stepLabels[index])}</b><p>{localize(text)}</p></div>
-          </li>)}
-        </ol>
+  if (!story) {
+    if (!prepareHref && !specsCard) return null;
+    return <section className="product-bento" aria-label={t("Drink details", "تفاصيل المشروب")}>
+      <div className="bento-row bento-even">
+        {prepareHref && <Link className="pd-card pd-card-cup pd-card-cup-guide-only" href={prepareHref} data-theme="dark">
+          <div>
+            <p className="eyebrow">{t("Interactive guide", "دليل تفاعلي")}</p>
+            <h2>{prepareTitle}</h2>
+            <p className="pd-guide-sub">{prepareSubtitle}</p>
+          </div>
+          <span className="pd-cup-guide-icon" aria-hidden="true"><Play size={17} /></span>
+        </Link>}
+        {specsCard}
       </div>
-    </section>
+    </section>;
+  }
 
-    {inside && inside.parts.length > 0 && <section className="story-block" aria-labelledby="story-inside">
-      <p className="eyebrow">{t("What is inside", "ماذا يوجد في الداخل")}</p>
-      <h2 id="story-inside">{localize(story.insideTitle)}</h2>
-      <div className="story-inside">
-        <div className={`story-vessel${dessert ? " plate" : ""}`} aria-hidden="true">
-          {[...inside.stack].reverse().map(({ name, share, color }) => <span key={name} style={{ flexGrow: share, background: color }} />)}
+  const cupCard = (inside && inside.parts.length > 0) || prepareHref ? <article className="pd-card pd-card-cup" data-theme="dark" aria-labelledby="story-inside">
+    <p className="eyebrow">{t("What is inside", "ماذا يوجد في الداخل")}</p>
+    <h2 id="story-inside">{inside && inside.parts.length > 0 ? localize(story.insideTitle) : prepareTitle}</h2>
+    {inside && inside.parts.length > 0 && <>
+      <div className="pd-cup-viz">
+        <div className={`pd-vessel${dessert ? " plate" : ""}`} aria-hidden="true">
+          {[...inside.stack].reverse().map(({ name, share, color }) => <span key={name} style={{ flexGrow: share, backgroundColor: color }} />)}
         </div>
         <ul>
           {inside.parts.map(({ name, percent: value, share, color }) => {
             const label = name === "other" ? t("Other", "مكونات أخرى") : localize(ingredientName(name));
             return <li key={name}>
-              <i aria-hidden="true" style={{ background: color }} />
+              <i aria-hidden="true" style={{ backgroundColor: color }} />
               <span>{label.charAt(0).toLocaleUpperCase(language) + label.slice(1)}</span>
               <b>{share < 1 ? `<${percent.format(.01)}` : percent.format(value / 100)}</b>
             </li>;
           })}
         </ul>
       </div>
-      <p className="story-note">{basis === "food_inputs"
+      <p className="pd-dark-note">{basis === "food_inputs"
         ? t("Approximate share by weight in a standard recipe, before baking.", "نسبة تقريبية بالوزن في وصفة قياسية قبل الطهي.")
         : basis === "brewed_drink"
           ? t("Approximate inputs used to brew it, from a standard recipe.", "مكونات التحضير التقريبية من وصفة قياسية.")
           : t("Approximate share from a standard recipe, before any ice.", "نسبة تقريبية من وصفة قياسية، دون الثلج.")}</p>
-    </section>}
+    </>}
+    {prepareHref && <Link className="pd-cup-guide" href={prepareHref}>
+      <span className="pd-cup-guide-icon" aria-hidden="true"><Play size={15} /></span>
+      <span>
+        <b>{prepareTitle}</b>
+        <small>{prepareSubtitle}</small>
+      </span>
+      <Arrow />
+    </Link>}
+  </article> : null;
 
-    {bean && <section className="story-block" aria-labelledby="story-bean">
-      <p className="eyebrow">{t("Coffee in this cup", "القهوة في هذا الكوب")}</p>
-      <h2 id="story-bean">{t("The bean", "الحبوب")}</h2>
-      <div className="story-bean">
-        <span className="story-badge">{localize(bean.title)}</span>
-        <dl>{bean.stats.map(([label, value]) => <div key={label[0]}><dt>{localize(label)}</dt><dd>{localize(value)}</dd></div>)}</dl>
-        <p className="eyebrow">{t("Typical roast level", "درجة التحميص النموذجية")}</p>
-        <div className="story-roast" style={{ "--roast": `${bean.roast}%` } as CSSProperties} role="img"
-          aria-label={t(`Roast marker at ${bean.roast} percent from light to dark`, `مؤشر التحميص عند ${number.format(bean.roast)}٪ من الخفيف إلى الداكن`)} />
-        <div className="story-roast-labels" aria-hidden="true"><span>{t("Light", "خفيف")}</span><span>{t("Medium", "متوسط")}</span><span>{t("Dark", "داكن")}</span></div>
-        <p className="story-ask">{t("Ask the barista about today’s beans.", "اسأل الباريستا عن حبوب اليوم.")}</p>
-      </div>
-    </section>}
+  const pairCard = pair ? <Link className="pd-card pd-card-pair" href={`/product/${pair.id}`} aria-labelledby="story-pair">
+    {pair.image && <Photo name={pair.image} />}
+    <div>
+      <p className="eyebrow" id="story-pair">{t("Perfect with", "يتناغم مع")}</p>
+      <h3>{localize(pair.name)}</h3>
+      {story.pairNote && <small>{localize(story.pairNote)}</small>}
+      <span className="pd-pair-cta">{pair.source.kind === "dessert" ? t("See dessert", "عرض الحلوى") : t("See drink", "عرض المشروب")} <Arrow /></span>
+    </div>
+  </Link> : null;
 
-    {pair && <section className="story-block" aria-labelledby="story-pair">
-      <p className="eyebrow">{t("Perfect with", "يتناغم مع")}</p>
-      <h2 id="story-pair">{t("Pair it", "اجمعهما معاً")}</h2>
-      <Link className="story-pair" href={`/product/${pair.id}`}>
-        {pair.image && <Photo name={pair.image} />}
-        <span>
-          <b>{localize(pair.name)}</b>
-          {story.pairNote && <small>{localize(story.pairNote)}</small>}
-          <span className="story-pair-link">{pair.source.kind === "dessert" ? t("See dessert", "عرض الحلوى") : t("See drink", "عرض المشروب")}</span>
-        </span>
-      </Link>
-    </section>}
-  </div>;
+  return <section className="product-bento" aria-label={t("Tasting and craft breakdown", "تفاصيل المذاق والتحضير")}>
+    <div className={`bento-row${cupCard ? " bento-split" : " bento-full"}`}>
+      <article className="pd-card pd-card-sensory" aria-labelledby="story-taste">
+        <div className="pd-card-head">
+          <p className="eyebrow">{t("Taste in 3 seconds", "المذاق في ٣ ثوانٍ")}</p>
+          <h2 id="story-taste">{localize(story.headline)}</h2>
+        </div>
+        {meters.length > 0 && <dl className="pd-bars" aria-label={t("Taste estimates on a 0 to 5 scale", "تقديرات المذاق من ٠ إلى ٥")}>
+          {meters.map(({ key, value, label, color }) => {
+            const name = key === "intensity" && coffee ? t("Strong", "قوي") : key === "intensity" && dessert ? t("Rich", "غني") : localize(label);
+            return <div key={key}>
+              <dt>
+                <span>{name}</span>
+                <span aria-label={`${name}: ${number.format(value)} ${t("out of", "من")} ${number.format(5)}`}>
+                  {number.format(value)}/{number.format(5)}
+                </span>
+              </dt>
+              <dd aria-hidden="true"><span style={{ inlineSize: `${value * 20}%`, backgroundColor: color }} /></dd>
+            </div>;
+          })}
+        </dl>}
+        <div className="pd-journey">
+          <p className="eyebrow">{dessert ? t("Your bite, second by second", "قضمتك، ثانية بثانية") : t("Your sip, second by second", "رشفتك، ثانية بثانية")}</p>
+          <ol>
+            {story.journey.map((text, index) => <li key={index}>
+              <span className="pd-step-num" aria-hidden="true">{number.format(index + 1)}</span>
+              <div><b>{localize(stepLabels[index])}</b><p>{localize(text)}</p></div>
+            </li>)}
+          </ol>
+        </div>
+      </article>
+      {cupCard}
+    </div>
+
+    {(bean || pairCard || specsCard) && <div className={`bento-row${bean ? " bento-split" : pairCard && specsCard ? " bento-even" : " bento-full"}`}>
+      {bean && <article className="pd-card pd-card-bean" aria-labelledby="story-bean">
+        <div className="pd-bean-head">
+          <div>
+            <p className="eyebrow">{t("Coffee in this cup", "القهوة في هذا الكوب")}</p>
+            <h2 id="story-bean">{t("The bean", "الحبوب")}</h2>
+          </div>
+          <span className="pd-bean-tag">{localize(bean.title)}</span>
+        </div>
+        <dl className="pd-bean-stats">
+          {bean.stats.map(([label, value]) => <div key={label[0]}><dt>{localize(label)}</dt><dd>{localize(value)}</dd></div>)}
+        </dl>
+        <div className="pd-roast-wrap">
+          <div className="pd-roast-head">
+            <span className="eyebrow">{t("Typical roast level", "درجة التحميص النموذجية")}</span>
+            <small>{t("Ask the barista about today’s beans.", "اسأل الباريستا عن حبوب اليوم.")}</small>
+          </div>
+          <div className="pd-roast-bar" style={{ "--roast": `${bean.roast}%` } as CSSProperties} role="img"
+            aria-label={t(`Roast marker at ${bean.roast} percent from light to dark`, `مؤشر التحميص عند ${number.format(bean.roast)}٪ من الخفيف إلى الداكن`)} />
+          <div className="pd-roast-labels" aria-hidden="true"><span>{t("Light", "خفيف")}</span><span>{t("Medium", "متوسط")}</span><span>{t("Dark", "داكن")}</span></div>
+        </div>
+      </article>}
+      {bean && (pairCard || specsCard) ? <div className="pd-side-col">
+        {pairCard}
+        {specsCard}
+      </div> : <>
+        {pairCard}
+        {specsCard}
+      </>}
+    </div>}
+  </section>;
 }
