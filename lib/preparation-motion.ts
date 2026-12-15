@@ -1,6 +1,6 @@
 import { gsap } from "gsap";
-import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { createLiquidSimulation } from "./liquid-simulation";
 
 export function startPreparationMotion(
   track: HTMLElement,
@@ -9,12 +9,12 @@ export function startPreparationMotion(
   onStageChange: (index: number) => void,
   fillStops?: number[],
 ) {
-  gsap.registerPlugin(ScrollTrigger, MotionPathPlugin);
-  // Curve through the points: straight keyframe segments change direction with a jolt at each one.
-  const curve = (path: { xPercent: number; yPercent: number }[], curviness = 1.25) => ({ path, curviness });
+  gsap.registerPlugin(ScrollTrigger);
 
   const endTime = stops[stops.length - 1];
   const scrollEnd = endTime + 0.22;
+  const liquidCanvas = track.querySelector<HTMLCanvasElement>(".preparation-liquid");
+  const liquidSim = liquidCanvas ? createLiquidSimulation(liquidCanvas) : undefined;
   let trigger: ScrollTrigger | undefined;
   let currentStage = -1;
 
@@ -23,6 +23,7 @@ export function startPreparationMotion(
     gsap.set(frames[0], { opacity: 1 });
 
     const stream = track.querySelector(".preparation-pour");
+    const ripple = track.querySelector(".preparation-ripple");
     const spoon = track.querySelector(".preparation-bar-spoon");
     const kettleRig = track.querySelector(".preparation-kettle");
     const water = kettleRig?.querySelector(".preparation-kettle-water");
@@ -40,59 +41,77 @@ export function startPreparationMotion(
       const transitionStart = start + distance * (stir === undefined ? 0.13 : 0.24);
       const duration = distance * (stir === undefined ? 0.72 : 0.53);
       const motion = { duration, ease: "sine.inOut" };
-      // Spoon, pour and kettle enter here, before the frame changes. Stays past `start` so seek() lands on the previous caption.
-      const actionStart = start + distance * 0.04;
       if (referenceFill && fillStops && fillStops[index + 1] !== fillStops[index]) {
         timeline.to(referenceFill, { "--motion-fill": `${fillStops[index + 1] * 100}%`, ...motion }, transitionStart);
       }
 
       if (spoon && stir !== undefined) {
         timeline.to(spoon, {
-          yPercent: 0, opacity: 1, duration: distance * 0.2, ease: "power1.out",
-        }, actionStart);
+          yPercent: 0, opacity: 1, duration: distance * 0.18, ease: "power2.out",
+        }, start + distance * 0.04);
         timeline.to(spoon, {
-          motionPath: curve([
-            { xPercent: 0, yPercent: 0 },
-            { xPercent: 95, yPercent: -3 },
-            { xPercent: 0, yPercent: 1 },
-            { xPercent: -95, yPercent: -2 },
-            { xPercent: 0, yPercent: 0 },
-          ], 0.4), // Sharp reversals: a looser curve lifts the spoon out of the glass.
+          keyframes: [
+            { xPercent: 80, yPercent: -2, scale: 1.03, rotation: 9 },
+            { xPercent: 18, yPercent: 3, scale: 1.05, rotation: 2 },
+            { xPercent: -78, yPercent: 0, scale: 0.96, rotation: -10 },
+            { xPercent: -18, yPercent: -4, scale: 0.94, rotation: -3 },
+            { xPercent: 68, yPercent: -1, scale: 1.03, rotation: 8 },
+            { xPercent: 0, yPercent: 1, scale: 1, rotation: -4 },
+          ],
           duration,
           ease: "sine.inOut",
         }, transitionStart);
         timeline.to(spoon, {
-          keyframes: { rotation: [11, 3, -12, -6], easeEach: "sine.inOut" },
-          duration,
-          ease: "none",
-        }, transitionStart);
-        timeline.to(spoon, {
-          yPercent: -105, opacity: 0, rotation: -14, duration: distance * 0.2, ease: "power1.in",
+          yPercent: -105, opacity: 0, scale: 1, rotation: -14, duration: distance * 0.2, ease: "power2.in",
         }, transitionStart + duration);
       }
 
       if (stream && pour) {
+        const pourStart = start + distance * 0.04;
         timeline.set(stream, {
           attr: { "data-liquid": pour },
-          opacity: 0,
+          opacity: 0.92,
+          scaleX: 0.85,
           clipPath: "inset(0 0 100% 0)",
-        }, actionStart);
+        }, pourStart);
         timeline.to(stream, {
           clipPath: "inset(0 0 0% 0)",
-          opacity: 0.92,
-          duration: distance * 0.15,
-          ease: "sine.out",
-        }, actionStart);
-        timeline.fromTo(stream, { scaleX: 1 }, {
-          keyframes: { scaleX: [1.25, 0.85, 1.15, 0.9, 1], easeEach: "sine.inOut" },
-          duration: distance * 0.5, ease: "none", immediateRender: false,
-        }, actionStart + distance * 0.1);
+          scaleX: 1.06,
+          duration: distance * 0.16,
+          ease: "power2.in",
+        }, pourStart);
+        timeline.to(stream, {
+          scaleX: 0.92,
+          duration: distance * 0.24,
+          yoyo: true,
+          repeat: 1,
+          ease: "sine.inOut",
+        }, pourStart + distance * 0.16);
         timeline.to(stream, {
           clipPath: "inset(100% 0 0% 0)",
           opacity: 0,
           duration: distance * 0.2,
-          ease: "sine.inOut",
+          ease: "power2.in",
         }, start + distance * 0.64);
+        if (ripple) {
+          timeline.fromTo(ripple, {
+            attr: { "data-liquid": pour },
+            scale: 0.45,
+            opacity: 0,
+          }, {
+            scale: 1.15,
+            opacity: 0.55,
+            duration: distance * 0.24,
+            ease: "power2.out",
+            immediateRender: false,
+          }, pourStart + distance * 0.15);
+          timeline.to(ripple, {
+            scale: 1.55,
+            opacity: 0,
+            duration: distance * 0.28,
+            ease: "power1.out",
+          }, pourStart + distance * 0.39);
+        }
       }
 
       if (kettleRig && water && kettle) {
@@ -105,8 +124,7 @@ export function startPreparationMotion(
         }, start + distance * 0.15);
         if (kettle === "spiral") {
           timeline.to(kettleRig, {
-            motionPath: curve([
-              { xPercent: 0, yPercent: 0 },
+            keyframes: [
               { xPercent: 5, yPercent: -1 },
               { xPercent: 9, yPercent: 1 },
               { xPercent: 5, yPercent: 3 },
@@ -118,9 +136,9 @@ export function startPreparationMotion(
               { xPercent: 13, yPercent: 0 },
               { xPercent: 9, yPercent: 5 },
               { xPercent: 0, yPercent: 5 },
-            ]),
+            ],
             duration: distance * 0.57,
-            ease: "sine.inOut",
+            ease: "none",
           }, start + distance * 0.2);
         }
         timeline.to(water, { clipPath: "inset(100% 0 0% 0)", duration: distance * 0.1 }, start + distance * 0.74);
@@ -159,12 +177,14 @@ export function startPreparationMotion(
         timeline.set(incoming, { opacity: 1 }, transitionStart);
         timeline.to(window, { yPercent: -20 * direction, ...motion }, transitionStart);
         timeline.to(shot, { yPercent: 25 * direction, ...motion }, transitionStart);
+      } else if (stir !== undefined) {
+        timeline.fromTo(incoming, { opacity: 0, scale: 1.018 }, { opacity: 1, scale: 1, ...motion, immediateRender: false }, transitionStart);
       } else {
         timeline.to(incoming, { opacity: 1, ...motion }, transitionStart);
       }
 
       timeline.set(frames[index], { opacity: 0 }, transitionStart + duration);
-      return pour || kettle || stir !== undefined ? actionStart : transitionStart;
+      return transitionStart + duration * 0.35;
     });
 
     timeline.to({}, { duration: 0.22 }, endTime);
@@ -175,6 +195,39 @@ export function startPreparationMotion(
       if (nextStage !== currentStage) {
         currentStage = nextStage;
         onStageChange(nextStage);
+      }
+
+      if (liquidSim) {
+        let activePour: "milk" | "espresso" | null = null;
+        let pourEnergy = 0;
+        let stirEnergy = 0;
+        let fill = fillStops ? fillStops[0] : 0;
+
+        for (let i = 0; i < stops.length - 1; i++) {
+          const segStart = stops[i];
+          const segEnd = stops[i + 1];
+          if (time >= segStart && time <= segEnd) {
+            const u = (time - segStart) / (segEnd - segStart || 1);
+            const incoming = frames[i + 1];
+            const pourType = incoming.dataset.pour as "milk" | "espresso" | undefined;
+            if (pourType && u > 0.04 && u < 0.84) {
+              activePour = pourType;
+              pourEnergy = Math.sin(((u - 0.04) / 0.8) * Math.PI);
+            }
+            if (incoming.dataset.stir !== undefined && u > 0.14 && u < 0.86) {
+              stirEnergy = Math.sin(((u - 0.14) / 0.72) * Math.PI);
+            }
+            if (fillStops) {
+              const tFill = Math.min(1, Math.max(0, (u - 0.13) / 0.72));
+              fill = fillStops[i] + (fillStops[i + 1] - fillStops[i]) * tFill;
+            }
+            break;
+          } else if (time > segEnd && fillStops) {
+            fill = fillStops[i + 1];
+          }
+        }
+
+        liquidSim.update({ fill, pour: activePour, pourEnergy, stirEnergy });
       }
     });
 
@@ -202,6 +255,7 @@ export function startPreparationMotion(
       window.scrollTo({ top: Math.ceil(position), behavior });
     },
     destroy() {
+      liquidSim?.destroy();
       context.revert();
     },
   };

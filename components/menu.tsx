@@ -1,21 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { Play, Search } from "lucide-react";
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { categories, findProduct, products, type Product } from "../lib/catalogue";
+import { Play, Search, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
 import { CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
 import { OrderOnWhatsApp, SpecialsBanner } from "./visit";
 import { ingredientName } from "../lib/menu-copy";
 import type { ReferenceQuantities } from "../lib/menu-schema";
 import { RecipePreview } from "./recipe-preview";
+import { MojitosShowcase } from "./mojitos";
 import { ProductStorySections, StoryChips } from "./product-story";
 
 export function Catalogue({ category }: { category?: string }) {
-  const { localize, t } = useLocale();
-  const router = useRouter();
+  const { localize, t, language } = useLocale();
   const [query, setQuery] = useState("");
+  const navRef = useRef<HTMLElement>(null);
   const filter = query.trim().toLocaleLowerCase();
   const results = products.filter((product) => (!category || product.category === category) &&
     (!filter || [...product.name, ...(product.preparation?.title ?? [])].some((name) => name.toLocaleLowerCase().includes(filter))));
@@ -24,6 +24,15 @@ export function Catalogue({ category }: { category?: string }) {
     ...item,
     products: results.filter((product) => product.category === item.id),
   })).filter((item) => item.products.length > 0);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const activeLink = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+      activeLink?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [category, language]);
+
   return <section className="container inner-page catalogue">
     <h1 className="catalogue-title">{selectedCategory ? localize(selectedCategory.name) : t("Our Menu", "قائمتنا")}</h1>
     <SpecialsBanner />
@@ -31,22 +40,22 @@ export function Catalogue({ category }: { category?: string }) {
       <label className="search catalogue-search"><Search size={18} aria-hidden="true" />
         <input type="search" value={query} placeholder={t("Search menu", "ابحث في القائمة")}
           aria-label={t("Search the menu", "ابحث في القائمة")} onChange={(event) => setQuery(event.target.value)} />
+        {query && <button type="button" className="search-clear" aria-label={t("Clear search", "مسح البحث")} onClick={() => setQuery("")}>
+          <X size={16} aria-hidden="true" />
+        </button>}
       </label>
-      <select className="category-picker" data-category-selected={Boolean(selectedCategory)} aria-label={t("Menu categories", "أقسام القائمة")}
-        value={category ?? ""} onChange={(event) => {
-          const nextCategory = event.target.value;
-          router.push(nextCategory ? `/menu/${nextCategory}` : "/menu");
-        }}>
-        <option value="">{t("All categories", "كل الأقسام")}</option>
-        {categories.map(({ id, name }) => <option value={id} key={id}>{localize(name)}</option>)}
-      </select>
     </div>
-    <nav className="category-nav" aria-label={t("Menu categories", "أقسام القائمة")}>
+    <nav ref={navRef} className="category-nav" aria-label={t("Menu categories", "أقسام القائمة")}>
       <Link href="/menu" aria-current={!category ? "page" : undefined}>{t("All", "الكل")}</Link>
       {categories.map(({ id, name }) => <Link href={`/menu/${id}`} key={id} aria-current={category === id ? "page" : undefined}>{localize(name)}</Link>)}
     </nav>
+    {filter && results.length > 0 && <p className="search-count" role="status">
+      {results.length === 1 ? t("1 item found", "تم العثور على صنف واحد") : t(`${results.length} items found`, `تم العثور على ${results.length} أصناف`)}
+    </p>}
     {results.length ? selectedCategory
-      ? <div className="product-grid">{results.map((product) => <ProductCard product={product} key={product.id} showCompare />)}</div>
+      ? selectedCategory.id === "mojitos" && !filter
+        ? <MojitosShowcase products={results} />
+        : <div className="product-grid">{results.map((product) => <ProductCard product={product} key={product.id} showCompare />)}</div>
       : groups.map(({ id, name, products: items }) => <section className="catalogue-group" key={id} aria-labelledby={`menu-${id}`}>
         <h2 id={`menu-${id}`}>{localize(name)}</h2>
         <div className="product-grid">{items.map((product) => <ProductCard product={product} key={product.id} heading="h3" showCompare />)}</div>
@@ -108,8 +117,10 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
         </div>
         <p className="product-profile">{localize(product.profile)}</p>
         <StoryChips product={product} />
-        <CompareDrinkLink product={product} />
-        {product.source.available !== false && <OrderOnWhatsApp name={localize(product.name)} />}
+        {(comparable.includes(product) || product.source.available !== false) && <div className="product-actions">
+          {product.source.available !== false && <OrderOnWhatsApp name={localize(product.name)} />}
+          <CompareDrinkLink product={product} />
+        </div>}
       </div>
       <div className="product-info">
         <ProductStorySections product={product} />

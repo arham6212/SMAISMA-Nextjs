@@ -1,14 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Coffee, CupSoda } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Coffee, CupSoda } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { categories, featuredProducts } from "../lib/catalogue";
 import { Arrow, Photo, Price, StampRow, useLocale } from "./ui";
 import { SpecialsBanner, VisitCard } from "./visit";
 import { rewardsLive } from "./services";
 
 const featuredDrinks = featuredProducts.map((product) => ({ product, image: product.id === "spanish-latte" ? "featured-latte" : product.image! }));
+
+function RollText({ children }: { children: string }) {
+  return <span className="roll-text">
+    <span className="roll-primary">{children}</span>
+    <span className="roll-clone" aria-hidden="true">{children}</span>
+  </span>;
+}
 
 function FeaturedCarousel() {
   const { t, localize, language } = useLocale();
@@ -25,7 +32,7 @@ function FeaturedCarousel() {
   }
 
   if (!featuredDrinks.length) return null;
-  return <section className="home-featured" aria-labelledby="featured-title">
+  return <section className="home-featured" data-reveal-in aria-labelledby="featured-title">
     <div className="featured-header">
       <h2 id="featured-title" className="eyebrow">{t("Featured drinks", "مشروبات مختارة")}</h2>
       {featuredDrinks.length > 1 && <div className="featured-controls">
@@ -47,61 +54,100 @@ function FeaturedCarousel() {
       const { scrollLeft, clientWidth } = event.currentTarget;
       if (clientWidth) setActive(Math.min(featuredDrinks.length - 1, Math.round(Math.abs(scrollLeft) / clientWidth)));
     }}>
-      {featuredDrinks.map(({ product, image }) => <article className="home-feature" key={product.id}>
-        <div className="feature-copy">
-          <h3>{localize(product.name)}</h3>
-          {product.price !== undefined && <Price amount={product.price} />}
-          <p>{localize(product.profile)}</p>
-          <Link href={product.preparation ? `/prepare/${product.id}` : `/product/${product.id}`} className="text-link">
-            {product.preparation ? t("See how it’s made", "شاهد طريقة التحضير") : t("View drink", "عرض المشروب")} <Arrow />
-          </Link>
-        </div>
-        <div className="feature-media"><Photo name={image} className="feature-image" /></div>
-      </article>)}
+      {featuredDrinks.map(({ product, image }, index) => {
+        const href = product.preparation ? `/prepare/${product.id}` : `/product/${product.id}`;
+        const label = product.preparation ? t("See how it’s made", "شاهد طريقة التحضير") : t("View drink", "عرض المشروب");
+        return <article className="home-feature" key={product.id} data-product={product.id} data-active={index === active}>
+          <Link href={href} className="feature-media" aria-label={`${localize(product.name)} — ${label}`}><Photo name={image} className="feature-image" /></Link>
+          <div className="feature-copy">
+            <h3>{localize(product.name)}</h3>
+            {product.price !== undefined && <Price amount={product.price} />}
+            <p>{localize(product.profile)}</p>
+            <Link href={href} className="text-link">
+              <RollText>{label}</RollText> <Arrow />
+            </Link>
+          </div>
+        </article>;
+      })}
     </div>
   </section>;
 }
 
 export function HomePage({ header }: { header: React.ReactNode }) {
   const { t, localize } = useLocale();
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = contentRef.current;
+    if (!root) return;
+    if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+
+    const targets = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal-in], .visit-card"));
+    root.dataset.animate = "true";
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        (entry.target as HTMLElement).dataset.in = "true";
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.12, rootMargin: "0px 0px -24px 0px" });
+
+    for (const el of targets) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return <>
     <section className="home-hero" data-theme="dark">
       <Photo name="hero-mobile" eager className="hero-image" />
+      <div className="hero-steam" aria-hidden="true"><span /><span /></div>
       {header}
       <div className="hero-copy">
-        <h1>{t("Coffee,", "قهوة")}<br />{t("crafted", "تُحضّر")}<br /><em>{t("with care.", "بعناية.")}</em></h1>
+        <span className="hero-eyebrow">{t("Al Wakra Souq · Specialty Coffee", "سوق الوكرة · قهوة مختصة")}</span>
+        <h1>
+          <span className="hero-line-mask"><span className="hero-line" style={{ "--line-delay": "0ms" } as React.CSSProperties}>{t("Coffee,", "قهوة")}</span></span>
+          <span className="hero-line-mask"><span className="hero-line" style={{ "--line-delay": "85ms" } as React.CSSProperties}>{t("crafted", "تُحضّر")}</span></span>
+          <span className="hero-line-mask"><span className="hero-line" style={{ "--line-delay": "170ms" } as React.CSSProperties}><em>{t("with care.", "بعناية.")}</em></span></span>
+        </h1>
         <p>{t("From Arabic coffee to specialty favourites.", "من القهوة العربية إلى مشروباتك المختصة المفضّلة.")}</p>
-        <Link href="/menu" className="button">{t("Explore menu", "استكشف القائمة")} <Arrow /></Link>
+        <div className="hero-actions">
+          <Link href="/menu" className="button"><RollText>{t("Explore menu", "استكشف القائمة")}</RollText> <Arrow /></Link>
+          <Link href="/finder" className="hero-secondary"><RollText>{t("Find your drink", "اعثر على مشروبك")}</RollText></Link>
+        </div>
       </div>
     </section>
-    <div className="home-content container">
+    <div className="home-content container" ref={contentRef}>
       <SpecialsBanner />
-      <details className="home-categories">
-        <summary>{t("Browse menu categories", "تصفّح أقسام القائمة")} <ChevronDown size={18} aria-hidden="true" /></summary>
-        <nav aria-label={t("Menu categories", "أقسام القائمة")}>
-          {categories.map((category) => <Link key={category.id} href={`/menu/${category.id}`}>
+      <section className="home-categories" data-reveal-in aria-labelledby="categories-title">
+        <div className="home-section-head">
+          <h2 id="categories-title" className="eyebrow">{t("The Menu", "القائمة")}</h2>
+          <Link href="/menu" className="text-link"><RollText>{t("View all", "عرض الكل")}</RollText> <Arrow /></Link>
+        </div>
+        <nav className="home-categories-rail" aria-label={t("Menu categories", "أقسام القائمة")}>
+          {categories.map((category, idx) => <Link key={category.id} href={`/menu/${category.id}`} style={{ "--pill-delay": `${Math.min(idx, 7) * 32}ms` } as React.CSSProperties}>
             {category.image ? <Photo name={category.image} /> :
               category.id === "specialty-coffee" ? <Coffee aria-hidden="true" /> : <CupSoda aria-hidden="true" />}
             <span>{localize(category.name)}</span>
           </Link>)}
         </nav>
-      </details>
+      </section>
 
       <FeaturedCarousel />
-      <Link className="home-lab-link" href="/coffee-lab">
+      <Link className="home-lab-link" data-reveal-in href="/coffee-lab">
         <div>
+          <span className="eyebrow">{t("Brewing & Texture", "التحضير والقوام")}</span>
           <h2>{t("Coffee Lab", "مختبر القهوة")}</h2>
           <p>{t("Explore espresso, milk texture, and how V60 is brewed.", "اكتشف الإسبريسو وقوام الحليب وطريقة تحضير في ٦٠.")}</p>
         </div>
         <Arrow />
       </Link>
 
-      <div className="home-discovery">
+      <div className="home-discovery" data-reveal-in>
         <article className="home-finder">
           <div>
             <h2>{t("Not sure what to drink?", "ماذا تشرب اليوم؟")}</h2>
             <p>{t("Tell us what you like and we’ll find it for you.", "أخبرنا بذوقك وسنقترح عليك قهوتك.")}</p>
-            <Link href="/finder" className="text-link">{t("Find your coffee", "اعثر على قهوتك")} <Arrow /></Link>
+            <Link href="/finder" className="text-link"><RollText>{t("Find your coffee", "اعثر على قهوتك")}</RollText> <Arrow /></Link>
           </div>
           <Photo name="finder-leaves" />
         </article>
@@ -109,13 +155,13 @@ export function HomePage({ header }: { header: React.ReactNode }) {
           <div>
             <span className="eyebrow">{t("Try our", "جرّب")}</span>
             <h2>{t("Desserts", "حلويات")}</h2>
-            <span className="text-link">{t("Explore sweets", "تصفّح الحلويات")} <ArrowUpRight size={16} /></span>
+            <span className="text-link"><RollText>{t("Explore sweets", "تصفّح الحلويات")}</RollText> <ArrowUpRight size={16} className="directional" /></span>
           </div>
           <Photo name="mini-muhalla" />
         </Link>
       </div>
 
-      <Link className="home-reward" href="/rewards" data-theme="dark">
+      <Link className="home-reward" data-reveal-in href="/rewards" data-theme="dark">
         <Coffee className="reward-cup" size={27} />
         <div className="home-reward-copy">
           <span className="eyebrow">{rewardsLive ? t("Rewards", "المكافآت") : t("Coming soon", "قريباً")}</span>

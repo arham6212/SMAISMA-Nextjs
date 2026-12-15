@@ -68,9 +68,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <body>
       <div className="launch-splash" aria-hidden="true" data-theme="dark">
         <div className="launch-brand">
-          <img src="/brand/smaisma-mark.svg" alt="" width={58} height={54} />
-          <p className="launch-name"><span lang="en">SMAISMA</span><span lang="ar">سميسمة</span></p>
-          <p className="launch-tagline"><span lang="en">Specialty Coffee</span><span lang="ar">قهوة مختصة</span></p>
+          <span className="launch-ring" aria-hidden="true" />
+          <div className="launch-logo-wrap">
+            <img className="launch-logo" src="/brand/smaisma-logo.svg" alt="" width={182} height={74} />
+          </div>
+          <span className="launch-rule" aria-hidden="true" />
+          <p className="launch-tagline"><span lang="en">Al Wakra Souq · Est. 2011</span><span lang="ar">سوق الوكرة · قهوة مختصة</span></p>
         </div>
       </div>
       {children}

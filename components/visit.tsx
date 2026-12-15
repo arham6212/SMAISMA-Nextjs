@@ -15,7 +15,7 @@ export function VisitCard() {
       <a className="button" href={contact.map} target="_blank" rel="noreferrer"><MapPin size={17} aria-hidden="true" /> {t("Directions", "الاتجاهات")}</a>
       <a className="button secondary" href={whatsappLink()} target="_blank" rel="noreferrer"><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>
       <a className="button secondary" href={`tel:${contact.phone}`}><Phone size={17} aria-hidden="true" /> <bdi dir="ltr">{contact.phoneLabel}</bdi></a>
-      <a className="button secondary" href={contact.instagram} target="_blank" rel="noreferrer"><Instagram size={17} aria-hidden="true" /> @smaismaqtr</a>
+      <a className="button secondary" href={contact.instagram} target="_blank" rel="noreferrer"><Instagram size={17} aria-hidden="true" /> <bdi dir="ltr">@smaismaqtr</bdi></a>
     </div>
   </section>;
 }

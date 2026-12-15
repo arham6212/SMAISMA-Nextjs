@@ -3,7 +3,7 @@ import savedOverrides from "./menu-overrides.json";
 import addedRows from "./menu-products.json";
 import { arabicDescriptions } from "./menu-copy";
 import type { MenuDataset, MenuProduct, Translation } from "./menu-schema";
-import { hotV60, icedV60, spanishLatte, type ProductPreparation } from "./preparation-scenes";
+import { coffeePreparations, icedV60, type ProductPreparation } from "./preparation-scenes";
 
 export type Language = "en" | "ar";
 export type { CoffeeFlavor, Translation } from "./menu-schema";
@@ -153,7 +153,7 @@ export const products: Product[] = menuDataset.products.filter((item) => overrid
   image: edit?.photo_url ?? item.visual.photograph ?? productImages[item.visual.assetKey],
   coffee: item.customerConfirmed?.coffee,
   flavors: item.customerConfirmed?.flavors,
-  preparation: item.id === "spanish-latte" ? spanishLatte : item.id === "filtered-coffee" ? hotV60 : undefined,
+  preparation: coffeePreparations[item.id],
   icedPreparation: item.id === "filtered-coffee" && item.customerConfirmed?.temperatures?.includes("iced") ? icedV60 : undefined,
   source: edit?.available == null ? item : { ...item, available: edit.available },
   };

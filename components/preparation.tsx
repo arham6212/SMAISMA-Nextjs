@@ -34,17 +34,22 @@ export default function Preparation({ product, preparation, flavor }: { product:
   const reference = temperature === "iced"
     ? product.source.referenceQuantitiesByTemperature?.iced
     : product.source.referenceQuantities;
-  const layers = useMemo(() => preparation.showReferenceFill
-    ? measuredLiquidLayers(product.source.variants[0]?.ingredientLayers ?? [], reference)
-    : undefined, [preparation.showReferenceFill, product, reference]);
-  const fillStops = useMemo(() => {
-    if (!layers) return undefined;
+  const layers = useMemo(() => {
+    if (!preparation.showReferenceFill) return undefined;
+    const rawLayers = product.source.variants[0]?.ingredientLayers ?? [];
+    return measuredLiquidLayers(rawLayers, reference) ?? (rawLayers.length ? rawLayers : undefined);
+  }, [preparation.showReferenceFill, product, reference]);
+  const { fillStops, addedByStage, totalVolume } = useMemo(() => {
+    if (!layers) return { fillStops: undefined, addedByStage: undefined, totalVolume: 0 };
     const added = new Set<string>();
     const total = layers.reduce((sum, layer) => sum + layer.relativeVolume, 0);
-    return stages.map((step) => {
+    const stageSets: Set<string>[] = [];
+    const stopsList = stages.map((step) => {
       step.referenceIngredients?.forEach((ingredient) => added.add(ingredient));
+      stageSets.push(new Set(added));
       return layers.reduce((sum, layer) => sum + (added.has(layer.ingredient) ? layer.relativeVolume : 0), 0) / total;
     });
+    return { fillStops: stopsList, addedByStage: stageSets, totalVolume: total };
   }, [layers, stages]);
   const liftIndex = stages.findIndex(({ lift }) => lift);
   const stops = useMemo(() => {
@@ -112,7 +117,7 @@ export default function Preparation({ product, preparation, flavor }: { product:
   }, [stops, fillStops]);
 
   function move(index: number) {
-    if (seek.current) seek.current(index, "instant");
+    if (seek.current) seek.current(index, "smooth");
     else {
       lastStage.current = index;
       setStage(index);
@@ -127,7 +132,7 @@ export default function Preparation({ product, preparation, flavor }: { product:
   });
 
   return <section className="preparation" ref={track}
-    style={{ "--preparation-distance": stops[stops.length - 1] * 68 + "svh" } as CSSProperties}>
+    style={{ "--preparation-units": stops[stops.length - 1] } as CSSProperties}>
     <div className="preparation-view container">
       <div className="preparation-heading">
         {preparation.title && <span className="eyebrow">
@@ -161,7 +166,13 @@ export default function Preparation({ product, preparation, flavor }: { product:
               </div>
             </div>
           </div>)}
-          {stages.some(({ pour }) => pour) && <div className="preparation-pour" />}
+          {stages.some(({ pour }) => pour) && <>
+            {["spanish-latte", "pistachio-latte", "lotus-latte"].includes(product.id) && (
+              <canvas className="preparation-liquid" aria-hidden="true" />
+            )}
+            <div className="preparation-pour" />
+            <div className="preparation-ripple" />
+          </>}
           {stages.some(({ stir }) => stir) && <div className="preparation-bar-spoon" />}
           {stages.some(({ kettle }) => kettle) && <div className="preparation-kettle">
             <img className="preparation-kettle-image" src="/images/preparation/v60/kettle.webp" alt="" decoding="async" />
@@ -173,30 +184,52 @@ export default function Preparation({ product, preparation, flavor }: { product:
           {preparation.glassWordmark && <Wordmark decorative />}
         </div>
       </div>
-      {layers && fillStops && <div className="preparation-fill" aria-hidden="true">
-        <div className="preparation-fill-layers" style={{ "--stage-fill": `${fillStops[stage] * 100}%` } as CSSProperties}>
-          {layers.map((layer) => <span key={layer.ingredient} style={{ flexGrow: layer.relativeVolume, backgroundColor: layer.color }} />)}
+      {layers && fillStops && totalVolume > 0 && <div className="preparation-proportion" aria-hidden="true">
+        <div className="preparation-fill">
+          <div className="preparation-fill-layers" style={{ "--stage-fill": `${fillStops[stage] * 100}%` } as CSSProperties}>
+            {layers.map((layer) => <span key={layer.ingredient} style={{ flexGrow: layer.relativeVolume, backgroundColor: layer.color }} />)}
+          </div>
         </div>
+        <ul className="preparation-legend">
+          {layers.map((layer) => {
+            const pct = Math.round((layer.relativeVolume / totalVolume) * 100);
+            const active = addedByStage?.[stage]?.has(layer.ingredient);
+            return <li key={layer.ingredient} data-active={active || undefined}>
+              <i style={{ backgroundColor: layer.color }} />
+              <span>{localize(ingredientName(layer.ingredient))}</span>
+              <b>{formatNumber(pct)}%</b>
+            </li>;
+          })}
+        </ul>
       </div>}
       <div className="preparation-caption">
-        <div aria-live="polite" aria-atomic="true" className="preparation-caption-copy" key={stage}>
-          <span className="preparation-step">{t("Step", "الخطوة")} {formatNumber(stage + 1)} / {formatNumber(stages.length)}</span>
-          <h2>{localize(activeStage.name)}</h2>
-          {Boolean(amounts?.length) && <ul className="preparation-amounts">
-            {amounts?.map(({ name, amount, unit }) => <li key={name}>
-              {localize(name === "water" && reference?.basis === "brewed_drink"
-                ? [ "Total brew water", "إجمالي ماء التحضير" ] : ingredientName(name))}
-              <strong>{formatPreparationAmount(amount, unit, language)}</strong>
-            </li>)}
-          </ul>}
-          {activeStage.note && <p className="preparation-note">{localize(activeStage.note)}</p>}
-        </div>
-        <div className="preparation-dots" aria-hidden="true">
-          {stages.map((_, index) => <span key={index} data-current={index === stage ? "" : undefined} data-done={index < stage ? "" : undefined} />)}
+        <div aria-live="polite" aria-atomic="true">
+          <div key={stage} className="preparation-caption-copy">
+            <span className="preparation-step">
+              {t("Step", "الخطوة")} {formatNumber(stage + 1)} / {formatNumber(stages.length)}
+              {activeStage.craft && <> · {localize(activeStage.craft)}</>}
+            </span>
+            <h2>{localize(activeStage.name)}</h2>
+            {Boolean(amounts?.length) && <ul className="preparation-amounts">
+              {amounts?.map(({ name, amount, unit }) => <li key={name}>
+                {localize(name === "water" && reference?.basis === "brewed_drink"
+                  ? [ "Total brew water", "إجمالي ماء التحضير" ] : ingredientName(name))}
+                <strong>{formatPreparationAmount(amount, unit, language)}</strong>
+              </li>)}
+            </ul>}
+            {activeStage.note && <p className="preparation-note">{localize(activeStage.note)}</p>}
+          </div>
         </div>
         <div className="stage-controls">
           <button type="button" className="icon-button" aria-label={t("Previous stage", "المرحلة السابقة")}
             aria-disabled={stage === 0} onClick={() => stage > 0 && move(stage - 1)}><ChevronUp /></button>
+          <div className="stage-dots" role="tablist" aria-label={t("Preparation stages", "مراحل التحضير")}>
+            {stages.map((step, index) => <button key={index} type="button" role="tab"
+              aria-selected={index === stage}
+              aria-label={`${index + 1} / ${stages.length}: ${localize(step.name)}`}
+              className={index === stage ? "stage-dot active" : "stage-dot"}
+              onClick={() => move(index)} />)}
+          </div>
           <button type="button" className="icon-button" aria-label={t("Next stage", "المرحلة التالية")}
             aria-disabled={stage === stages.length - 1} onClick={() => stage < stages.length - 1 && move(stage + 1)}><ChevronDown /></button>
         </div>

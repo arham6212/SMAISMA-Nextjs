@@ -46,11 +46,14 @@ function Header({ home, immersive, back }: { home?: boolean; immersive?: boolean
       </div>
       {!immersive && <nav className="header-menu" id="header-menu" hidden={!open} aria-label={t("Explore Smaisma", "استكشف سميسمة")}>
         <Link href="/menu" onClick={() => setOpen(false)}>{t("Menu", "القائمة")}</Link>
+        <Link href="/menu/mojitos" onClick={() => setOpen(false)}>{t("Mojitos", "موهيتو")}</Link>
         <Link href="/finder" onClick={() => setOpen(false)}>{t("Coffee Finder", "اعثر على قهوتك")}</Link>
         <Link href="/coffee-lab" onClick={() => setOpen(false)}>{t("Coffee Lab", "مختبر القهوة")}</Link>
+        <Link href="/rewards" onClick={() => setOpen(false)}>{t("Rewards", "المكافآت")}</Link>
         <Link href="/events" onClick={() => setOpen(false)}>{t("Events & Catering", "الفعاليات والضيافة")}</Link>
         <Link href="/wholesale" onClick={() => setOpen(false)}>{t("Wholesale", "البيع بالجملة")}</Link>
         <Link href="/story" onClick={() => setOpen(false)}>{t("Our Story", "قصتنا")}</Link>
+        <Link href="/more" onClick={() => setOpen(false)}>{t("More", "المزيد")}</Link>
       </nav>}
     </div>
   </header>;
