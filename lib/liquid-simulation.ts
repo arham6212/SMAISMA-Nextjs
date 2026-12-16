@@ -5,6 +5,14 @@ export type LiquidSimulationState = {
   stirEnergy: number;
   fizz?: number;
   fizzColor?: string;
+  mode?: "glass" | "ambient";
+  pointerX?: number;
+  pointerY?: number;
+};
+
+type SimulationController = {
+  update: (next: LiquidSimulationState) => void;
+  destroy: () => void;
 };
 
 type Particle = {
@@ -26,11 +34,405 @@ const TENSION = 0.032;
 const DAMPING = 0.048;
 const SPREAD = 0.22;
 
+const VERTEX_SHADER = `
+attribute vec2 a_pos;
+varying vec2 v_uv;
+void main() {
+  v_uv = a_pos * 0.5 + 0.5;
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}
+`;
+
+const FRAGMENT_SHADER = `
+precision highp float;
+
+varying vec2 v_uv;
+
+uniform vec2 u_res;
+uniform float u_time;
+uniform float u_mode;       // 0.0 = glass overlay, 1.0 = ambient caustic stage
+uniform float u_fill;
+uniform float u_pourEnergy;
+uniform float u_stirEnergy;
+uniform float u_pourType;   // 0.0 = milk, 1.0 = espresso
+uniform float u_fizz;
+uniform vec3 u_accent;      // normalized RGB (0..1)
+uniform vec2 u_pointer;     // normalized 0..1 cursor position
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    p = rot * p * 2.04 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+
+// Sparkling micro-effervescence lattice in upward flow
+float bubbles(vec2 uv, float speed, float density, float seed) {
+  vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
+  vec2 q = (uv - vec2(0.5)) * aspect;
+  q.y -= u_time * speed;
+  q *= density;
+
+  vec2 cell = floor(q);
+  vec2 local = fract(q) - 0.5;
+  float rnd = hash21(cell + seed);
+  if (rnd < 0.62) return 0.0;
+
+  vec2 jitter = vec2(sin(rnd * 43.1 + u_time * 2.1), cos(rnd * 19.7)) * 0.24;
+  float dist = length(local - jitter);
+  float r = mix(0.04, 0.12, fract(rnd * 13.7));
+  float ring = smoothstep(r, r - 0.04, dist);
+  float spec = smoothstep(r * 0.45, 0.0, length(local - jitter - vec2(-r * 0.28, r * 0.28)));
+  return clamp(ring * 0.48 + spec * 0.85, 0.0, 1.0);
+}
+
+vec4 renderAmbient(vec2 uv) {
+  vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
+  vec2 p = (uv - 0.5) * aspect;
+  vec2 ptr = (u_pointer - 0.5) * aspect;
+
+  // Domain-warped velvet liquid silk caustics
+  float t = u_time * 0.22;
+  vec2 warp = vec2(
+    fbm(p * 1.45 + vec2(t * 0.7, -t * 0.5)),
+    fbm(p * 1.45 + vec2(-t * 0.6, t * 0.8) + 4.1)
+  );
+  float flow = fbm(p * 1.9 + warp * (1.35 + u_stirEnergy * 0.8) + ptr * 0.18);
+  float causticWave = pow(clamp(1.0 - abs(flow - 0.52) * 3.1, 0.0, 1.0), 2.2);
+
+  // Diagonal sunlight beam catching rising effervescent mist
+  float lightShaft = smoothstep(0.95, 0.15, length((p - ptr * 0.45) * vec2(0.85, 1.15)));
+  float mist = bubbles(uv, 0.12, 16.0, 3.1) * 0.28 + bubbles(uv, 0.07, 9.5, 11.4) * 0.22;
+
+  vec3 highlight = mix(u_accent, vec3(1.0, 0.96, 0.92), 0.35);
+  vec3 auraCol = mix(u_accent * 0.38, highlight, causticWave * 0.75) * (0.42 + lightShaft * 0.58);
+  vec3 bubbleCol = mix(u_accent, vec3(1.0, 0.97, 0.94), 0.72) * mist;
+
+  float radialMask = smoothstep(0.92, 0.12, length((uv - 0.5) * vec2(1.05, 1.25)));
+  float alpha = clamp((causticWave * 0.42 + mist * 0.5 + lightShaft * 0.16) * radialMask, 0.0, 0.78);
+  vec3 finalCol = (auraCol + bubbleCol) * alpha;
+  return vec4(finalCol, alpha);
+}
+
+vec4 renderGlass(vec2 uv) {
+  // Taller silhouette when shimmering Mojito carbonation is active vs rocks tumbler pour guide
+  float y = 1.0 - uv.y;
+  float fizzBlend = clamp(u_fizz, 0.0, 1.0);
+  float topY = mix(0.36, 0.16, fizzBlend);
+  float botY = mix(0.855, 0.90, fizzBlend);
+  float t = clamp((y - topY) / (botY - topY), 0.0, 1.0);
+  float halfW = mix(mix(0.242, 0.195, fizzBlend), mix(0.202, 0.175, fizzBlend), t);
+  float dx = abs(uv.x - 0.5) - halfW;
+  float dy = max(topY - y, y - botY);
+  float glassMask = smoothstep(0.012, -0.008, max(dx, dy));
+  if (glassMask <= 0.001) return vec4(0.0);
+
+  float fill = clamp(u_fill, 0.08, 1.0);
+  float surfaceY = mix(0.83 - fill * 0.39, 0.18, fizzBlend);
+
+  // Dynamic surface waves driven by pour and stir energy
+  float nx = (uv.x - 0.5) * 4.2;
+  float waveAmp = 0.004 + u_pourEnergy * 0.015 + u_stirEnergy * 0.014;
+  float wave = sin(nx * 2.8 + u_time * 6.5) * 0.55
+             + sin(nx * 5.3 - u_time * 9.2) * 0.30
+             + cos(nx * 1.4 + u_time * 3.8) * 0.15;
+  float crestY = surfaceY + wave * waveAmp;
+  float belowSurface = smoothstep(crestY - 0.012, crestY + 0.016, y);
+
+  // Domain-warped organic plumes for espresso/milk pouring & stirring
+  float swirlRate = 0.45 + u_stirEnergy * 1.4;
+  vec2 flowUv = vec2(uv.x - 0.5, y - surfaceY) * vec2(3.6, 4.4);
+  float curl = fbm(flowUv + vec2(sin(u_time * swirlRate) * 0.5, -u_time * (0.4 + u_pourEnergy * 0.7)));
+  float pourActive = clamp(u_pourEnergy * 1.3 + u_stirEnergy * (1.0 - fizzBlend) * 1.15, 0.0, 1.0);
+  float plume = smoothstep(0.32, 0.76, curl) * pourActive;
+
+  vec3 milkCol = vec3(0.99, 0.94, 0.85);
+  vec3 espressoCol = vec3(0.42, 0.21, 0.09);
+  vec3 cremaCol = vec3(0.84, 0.55, 0.31);
+  vec3 pourTint = mix(milkCol, mix(espressoCol, cremaCol, curl), u_pourType);
+  vec3 stirTint = mix(cremaCol, milkCol, curl);
+  vec3 liquidTint = mix(pourTint, stirTint, clamp(u_stirEnergy, 0.0, 0.85));
+
+  // Luminous meniscus specular rim for coffee pour guide only (hidden on pre-filled Mojito photography)
+  float meniscusDist = abs(y - crestY);
+  float meniscus = exp(-meniscusDist * 140.0) * (0.28 + u_pourEnergy * 0.55 + u_stirEnergy * 0.45) * (1.0 - fizzBlend);
+  vec3 meniscusCol = mix(milkCol, cremaCol, u_pourType * 0.75);
+
+  // Fizzy sparkle inside mojito glasses
+  float effervescence = 0.0;
+  if (u_fizz > 0.02) {
+    float b1 = bubbles(uv, 0.28, 18.0, 5.2);
+    float b2 = bubbles(uv, 0.18, 28.0, 14.8);
+    effervescence = (b1 * 0.65 + b2 * 0.55) * u_fizz;
+  }
+
+  float swirlAlpha = belowSurface * plume * 0.48;
+  float fizzAlpha = belowSurface * effervescence * 0.72;
+  float alpha = clamp((swirlAlpha + meniscus + fizzAlpha) * glassMask, 0.0, 0.9);
+
+  vec3 rgb = liquidTint * swirlAlpha
+           + meniscusCol * meniscus * 1.15
+           + mix(u_accent, vec3(1.0, 0.98, 0.95), 0.65) * fizzAlpha;
+
+  return vec4(rgb, alpha);
+}
+
+void main() {
+  if (u_mode > 0.5) {
+    gl_FragColor = renderAmbient(v_uv);
+  } else {
+    gl_FragColor = renderGlass(v_uv);
+  }
+}
+`;
+
+function parseRgb(input?: string): [number, number, number] {
+  if (!input) return [0.95, 0.86, 0.78];
+  const parts = input.split(",").map((v) => Number.parseFloat(v.trim()));
+  if (parts.length >= 3 && parts.every((n) => Number.isFinite(n))) {
+    return [parts[0] / 255, parts[1] / 255, parts[2] / 255];
+  }
+  return [0.95, 0.86, 0.78];
+}
+
+function compileShader(gl: WebGLRenderingContext | WebGL2RenderingContext, type: number, source: string) {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+function createWebGLRenderer(canvas: HTMLCanvasElement): SimulationController | null {
+  const attrs: WebGLContextAttributes = {
+    alpha: true,
+    antialias: true,
+    premultipliedAlpha: true,
+    powerPreference: "high-performance",
+  };
+  const gl = (canvas.getContext("webgl2", attrs) || canvas.getContext("webgl", attrs)) as
+    | WebGL2RenderingContext
+    | WebGLRenderingContext
+    | null;
+  if (!gl) return null;
+
+  let program: WebGLProgram | null = null;
+  let buffer: WebGLBuffer | null = null;
+  let uniforms: Record<string, WebGLUniformLocation | null> = {};
+
+  function setupProgram() {
+    if (!gl) return false;
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+    if (!vs || !fs) return false;
+
+    program = gl.createProgram();
+    if (!program) return false;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      program = null;
+      return false;
+    }
+
+    buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+    const posLoc = gl.getAttribLocation(program, "a_pos");
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    uniforms = {
+      u_res: gl.getUniformLocation(program, "u_res"),
+      u_time: gl.getUniformLocation(program, "u_time"),
+      u_mode: gl.getUniformLocation(program, "u_mode"),
+      u_fill: gl.getUniformLocation(program, "u_fill"),
+      u_pourEnergy: gl.getUniformLocation(program, "u_pourEnergy"),
+      u_stirEnergy: gl.getUniformLocation(program, "u_stirEnergy"),
+      u_pourType: gl.getUniformLocation(program, "u_pourType"),
+      u_fizz: gl.getUniformLocation(program, "u_fizz"),
+      u_accent: gl.getUniformLocation(program, "u_accent"),
+      u_pointer: gl.getUniformLocation(program, "u_pointer"),
+    };
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    return true;
+  }
+
+  if (!setupProgram()) return null;
+
+  let state: LiquidSimulationState = { fill: 0, pour: null, pourEnergy: 0, stirEnergy: 0 };
+  let targetAccent: [number, number, number] = [0.95, 0.86, 0.78];
+  const smoothAccent: [number, number, number] = [0.95, 0.86, 0.78];
+  let smoothPtrX = 0.5;
+  let smoothPtrY = 0.5;
+  let smoothPourType = 0;
+
+  let width = 1;
+  let height = 1;
+  let rafId = 0;
+  let lastTime = 0;
+  let elapsed = 0;
+  let destroyed = false;
+  let inView = true;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = Math.max(1, Math.round(rect.width * dpr));
+    height = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    gl?.viewport(0, 0, width, height);
+  }
+
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(canvas);
+  resize();
+
+  const intersectionObserver = typeof IntersectionObserver !== "undefined"
+    ? new IntersectionObserver(([entry]) => {
+        inView = entry?.isIntersecting ?? true;
+        if (inView) wake();
+        else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      }, { threshold: 0.01 })
+    : null;
+  intersectionObserver?.observe(canvas);
+
+  function isActive() {
+    return state.mode === "ambient"
+      || state.pourEnergy > 0.015
+      || state.stirEnergy > 0.015
+      || (state.fizz ?? 0) > 0.015;
+  }
+
+  function wake() {
+    if (destroyed || rafId || !inView || document.visibilityState === "hidden") return;
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function onVisibilityChange() {
+    if (document.visibilityState === "visible") wake();
+    else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
+  function onContextLost(event: Event) {
+    event.preventDefault();
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+  function onContextRestored() {
+    if (setupProgram()) wake();
+  }
+  canvas.addEventListener("webglcontextlost", onContextLost);
+  canvas.addEventListener("webglcontextrestored", onContextRestored);
+
+  function tick(now: number) {
+    rafId = 0;
+    if (destroyed || !gl || !program || gl.isContextLost()) return;
+
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    elapsed += dt;
+
+    const lerpRate = Math.min(1, dt * 6);
+    for (let i = 0; i < 3; i++) {
+      smoothAccent[i] += (targetAccent[i] - smoothAccent[i]) * lerpRate;
+    }
+    smoothPtrX += ((state.pointerX ?? 0.5) - smoothPtrX) * Math.min(1, dt * 5);
+    smoothPtrY += ((state.pointerY ?? 0.5) - smoothPtrY) * Math.min(1, dt * 5);
+    const pourTarget = state.pour === "espresso" ? 1 : 0;
+    smoothPourType += (pourTarget - smoothPourType) * Math.min(1, dt * 8);
+
+    gl.useProgram(program);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    gl.uniform2f(uniforms.u_res, width, height);
+    gl.uniform1f(uniforms.u_time, elapsed);
+    gl.uniform1f(uniforms.u_mode, state.mode === "ambient" ? 1 : 0);
+    gl.uniform1f(uniforms.u_fill, state.fill);
+    gl.uniform1f(uniforms.u_pourEnergy, state.pourEnergy);
+    gl.uniform1f(uniforms.u_stirEnergy, state.stirEnergy);
+    gl.uniform1f(uniforms.u_pourType, smoothPourType);
+    gl.uniform1f(uniforms.u_fizz, state.fizz ?? 0);
+    gl.uniform3f(uniforms.u_accent, smoothAccent[0], smoothAccent[1], smoothAccent[2]);
+    gl.uniform2f(uniforms.u_pointer, smoothPtrX, 1.0 - smoothPtrY);
+
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    if (isActive()) rafId = requestAnimationFrame(tick);
+  }
+
+  return {
+    update(next: LiquidSimulationState) {
+      state = next;
+      if (next.fizzColor) targetAccent = parseRgb(next.fizzColor);
+      wake();
+    },
+    destroy() {
+      destroyed = true;
+      resizeObserver.disconnect();
+      intersectionObserver?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
+      if (rafId) cancelAnimationFrame(rafId);
+      if (buffer) gl?.deleteBuffer(buffer);
+      if (program) gl?.deleteProgram(program);
+    },
+  };
+}
+
 /**
- * Lightweight 2D shallow-water wave, droplet, and espresso-diffusion simulation
- * clipped to the interior of the preparation glass.
+ * Fallback lightweight 2D shallow-water wave, droplet, and espresso-diffusion simulation
+ * when WebGL is unavailable in the user's environment.
  */
-export function createLiquidSimulation(canvas: HTMLCanvasElement) {
+function createCanvas2DSimulation(canvas: HTMLCanvasElement): SimulationController {
   const ctx = canvas.getContext("2d");
   if (!ctx) return { update: () => {}, destroy: () => {} };
 
@@ -79,7 +481,6 @@ export function createLiquidSimulation(canvas: HTMLCanvasElement) {
   document.addEventListener("visibilitychange", onVisibilityChange);
 
   function clipGlassPath() {
-    // Matches the centered rocks tumbler silhouette inside the 4:5 portrait frame.
     const topY = height * 0.36;
     const bottomY = height * 0.855;
     const topHalf = width * 0.245;
@@ -230,9 +631,8 @@ export function createLiquidSimulation(canvas: HTMLCanvasElement) {
     ctx!.save();
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx!.clearRect(0, 0, width, height);
-    clipGlassPath();
+    if (state.mode !== "ambient") clipGlassPath();
 
-    // Update & draw particles.
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life += dt;
@@ -283,13 +683,12 @@ export function createLiquidSimulation(canvas: HTMLCanvasElement) {
       }
     }
 
-    // Draw subtle meniscus highlight along the simulated wave nodes.
     let waveEnergy = 0;
     for (let i = 0; i < WAVE_NODES; i++) {
       waveEnergy += Math.abs(heights[i]) + Math.abs(velocities[i]);
     }
 
-    if (waveEnergy > 0.015 || state.pourEnergy > 0.03 || state.stirEnergy > 0.03) {
+    if (state.mode !== "ambient" && (waveEnergy > 0.015 || state.pourEnergy > 0.03 || state.stirEnergy > 0.03)) {
       const leftX = width * 0.25;
       const rightX = width * 0.75;
       const stepX = (rightX - leftX) / (WAVE_NODES - 1);
@@ -332,4 +731,12 @@ export function createLiquidSimulation(canvas: HTMLCanvasElement) {
       if (rafId) cancelAnimationFrame(rafId);
     },
   };
+}
+
+/**
+ * Modern GPU WebGL fluid caustic, meniscus wave, swirl dispersion, and
+ * effervescence simulation with automatic 2D fallback.
+ */
+export function createLiquidSimulation(canvas: HTMLCanvasElement): SimulationController {
+  return createWebGLRenderer(canvas) ?? createCanvas2DSimulation(canvas);
 }

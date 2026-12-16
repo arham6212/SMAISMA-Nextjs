@@ -12,6 +12,7 @@ type MojitoTheme = {
   backdrop: string;
   cardBg: string;
   fizzColor: string;
+  auraColor: string;
   traits: [Translation, Translation, Translation];
 };
 
@@ -21,6 +22,7 @@ const mojitoThemes: Record<string, MojitoTheme> = {
     backdrop: "radial-gradient(ellipse 78% 72% at 50% 44%, #8a2c32 0%, #3a171a 52%, #1d1112 100%)",
     cardBg: "#2c1719",
     fizzColor: "255, 224, 220",
+    auraColor: "235, 92, 102",
     traits: [["Crisp", "منعش"], ["Berry", "توت"], ["Mint", "نعناع"]],
   },
   "blueberry-mojito": {
@@ -28,6 +30,7 @@ const mojitoThemes: Record<string, MojitoTheme> = {
     backdrop: "radial-gradient(ellipse 78% 72% at 50% 44%, #363d78 0%, #1c1f3d 52%, #131420 100%)",
     cardBg: "#1b1d30",
     fizzColor: "226, 232, 255",
+    auraColor: "118, 134, 248",
     traits: [["Cool", "بارد"], ["Velvet", "ناعم"], ["Zesty", "حمضي"]],
   },
   "watermelon-mojito": {
@@ -35,6 +38,7 @@ const mojitoThemes: Record<string, MojitoTheme> = {
     backdrop: "radial-gradient(ellipse 78% 72% at 50% 44%, #96343c 0%, #3d181c 52%, #1f1113 100%)",
     cardBg: "#2e1719",
     fizzColor: "255, 226, 224",
+    auraColor: "242, 106, 114",
     traits: [["Juicy", "عصيري"], ["Bright", "مشرق"], ["Chilled", "مثلج"]],
   },
   "pomegranate-mojito": {
@@ -42,6 +46,7 @@ const mojitoThemes: Record<string, MojitoTheme> = {
     backdrop: "radial-gradient(ellipse 78% 72% at 50% 44%, #751c2f 0%, #33121a 52%, #1b0f13 100%)",
     cardBg: "#271318",
     fizzColor: "255, 214, 222",
+    auraColor: "208, 62, 92",
     traits: [["Ruby", "ياقوتي"], ["Tart", "لاذع"], ["Sparkling", "فوار"]],
   },
 };
@@ -50,7 +55,10 @@ export function MojitosShowcase({ products }: { products: Product[] }) {
   const { localize, t, language } = useLocale();
   const [index, setIndex] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const ambientRef = useRef<HTMLCanvasElement>(null);
   const simRef = useRef<ReturnType<typeof createLiquidSimulation> | null>(null);
+  const ambientSimRef = useRef<ReturnType<typeof createLiquidSimulation> | null>(null);
+  const pointerRef = useRef({ x: 0.5, y: 0.5 });
   const swipeStart = useRef<number | null>(null);
 
   const active = products[index] ?? products[0];
@@ -58,30 +66,49 @@ export function MojitosShowcase({ products }: { products: Product[] }) {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const ambient = ambientRef.current;
     const motionOk = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
     if (!motionOk) return;
 
-    const sim = createLiquidSimulation(canvas);
-    simRef.current = sim;
-    sim.update({
-      fill: 0.72,
-      pour: null,
-      pourEnergy: 0,
-      stirEnergy: 0.14,
-      fizz: 0.85,
-      fizzColor: theme.fizzColor,
-    });
+    if (canvas) {
+      const sim = createLiquidSimulation(canvas);
+      simRef.current = sim;
+      sim.update({
+        fill: 0.72,
+        pour: null,
+        pourEnergy: 0,
+        stirEnergy: 0.14,
+        fizz: 0.85,
+        fizzColor: theme.fizzColor,
+      });
+    }
+    if (ambient) {
+      const amb = createLiquidSimulation(ambient);
+      ambientSimRef.current = amb;
+      amb.update({
+        mode: "ambient",
+        fill: 0.85,
+        pour: null,
+        pourEnergy: 0,
+        stirEnergy: 0.12,
+        fizz: 0.65,
+        fizzColor: theme.auraColor,
+        pointerX: pointerRef.current.x,
+        pointerY: pointerRef.current.y,
+      });
+    }
     return () => {
-      sim.destroy();
+      simRef.current?.destroy();
       simRef.current = null;
+      ambientSimRef.current?.destroy();
+      ambientSimRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     const sim = simRef.current;
-    if (!sim) return;
-    sim.update({
+    const amb = ambientSimRef.current;
+    sim?.update({
       fill: 0.76,
       pour: null,
       pourEnergy: 0,
@@ -89,8 +116,19 @@ export function MojitosShowcase({ products }: { products: Product[] }) {
       fizz: 0.95,
       fizzColor: theme.fizzColor,
     });
+    amb?.update({
+      mode: "ambient",
+      fill: 0.85,
+      pour: null,
+      pourEnergy: 0,
+      stirEnergy: 0.35,
+      fizz: 0.75,
+      fizzColor: theme.auraColor,
+      pointerX: pointerRef.current.x,
+      pointerY: pointerRef.current.y,
+    });
     const settle = window.setTimeout(() => {
-      sim.update({
+      sim?.update({
         fill: 0.72,
         pour: null,
         pourEnergy: 0,
@@ -98,9 +136,20 @@ export function MojitosShowcase({ products }: { products: Product[] }) {
         fizz: 0.75,
         fizzColor: theme.fizzColor,
       });
+      amb?.update({
+        mode: "ambient",
+        fill: 0.85,
+        pour: null,
+        pourEnergy: 0,
+        stirEnergy: 0.08,
+        fizz: 0.55,
+        fizzColor: theme.auraColor,
+        pointerX: pointerRef.current.x,
+        pointerY: pointerRef.current.y,
+      });
     }, 360);
     return () => window.clearTimeout(settle);
-  }, [index, theme.fizzColor]);
+  }, [index, theme.fizzColor, theme.auraColor]);
 
   if (!active) return null;
 
@@ -110,6 +159,26 @@ export function MojitosShowcase({ products }: { products: Product[] }) {
 
   function onPointerDown(event: PointerEvent<HTMLElement>) {
     swipeStart.current = event.clientX;
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    pointerRef.current = {
+      x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
+      y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)),
+    };
+    ambientSimRef.current?.update({
+      mode: "ambient",
+      fill: 0.85,
+      pour: null,
+      pourEnergy: 0,
+      stirEnergy: 0.14,
+      fizz: 0.6,
+      fizzColor: theme.auraColor,
+      pointerX: pointerRef.current.x,
+      pointerY: pointerRef.current.y,
+    });
   }
 
   function onPointerUp(event: PointerEvent<HTMLElement>) {
@@ -130,6 +199,7 @@ export function MojitosShowcase({ products }: { products: Product[] }) {
       aria-label={t("Mojitos showcase", "عرض الموهيتو")}
       style={{ "--mojito-backdrop": theme.backdrop } as CSSProperties}
       onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onKeyDown={(event) => {
         if (event.key === "ArrowRight") step(language === "ar" ? -1 : 1);
@@ -137,6 +207,7 @@ export function MojitosShowcase({ products }: { products: Product[] }) {
       }}
     >
       <div className="mojito-backdrop" aria-hidden="true" />
+      <canvas ref={ambientRef} className="mojito-ambient-gl" aria-hidden="true" />
 
       <div className="mojito-word-layer" aria-hidden="true">
         <span key={active.id} className="mojito-word">
