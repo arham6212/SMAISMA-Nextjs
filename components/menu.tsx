@@ -5,7 +5,7 @@ import { Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
 import { CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
-import { OrderOnWhatsApp, SpecialsBanner } from "./visit";
+import { SpecialsBanner } from "./visit";
 import { ingredientName } from "../lib/menu-copy";
 import type { ReferenceQuantities } from "../lib/menu-schema";
 import { RecipePreview } from "./recipe-preview";
@@ -106,8 +106,6 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
     item.id !== product.id && all.findIndex((candidate) => candidate.id === item.id) === index
   ).slice(0, 4);
   const { source } = product;
-  const selectedFlavor = product.flavors?.find(({ id }) => id === flavor);
-  const orderName = selectedFlavor ? `${localize(product.name)} (${localize(selectedFlavor.name)})` : localize(product.name);
   const hasPreparation = source.preparation.length > 0 || source.variants.some(({ ingredientLayers, preparation }) => ingredientLayers.length || preparation.length);
   const hasQuantities = Boolean(source.referenceQuantities && source.referenceQuantities.ingredients.length > 1);
   const specsCard = (hasQuantities || hasPreparation) ? <div className="pd-card pd-card-specs">
@@ -153,8 +151,7 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
             </label>)}
           </div>
         </fieldset>}
-        {(comparable.includes(product) || source.available !== false) && <div className="product-actions">
-          {source.available !== false && <OrderOnWhatsApp name={orderName} />}
+        {comparable.includes(product) && <div className="product-actions">
           <CompareDrinkLink product={product} />
         </div>}
         <StoryHeroNotes product={product} />

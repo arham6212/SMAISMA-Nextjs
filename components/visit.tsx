@@ -27,9 +27,3 @@ export function SpecialsBanner() {
   if (!en && !ar) return null;
   return <p className="specials-banner"><Sparkles size={17} aria-hidden="true" /> <span dir="auto">{t(en || ar!, ar || en!)}</span></p>;
 }
-
-export function OrderOnWhatsApp({ name }: { name: string }) {
-  const { t } = useLocale();
-  return <a className="button order-whatsapp" href={whatsappLink(t(`Hi Smaisma, I would like to order: ${name}`, `مرحباً سميسمة، أود طلب: ${name}`))}
-    target="_blank" rel="noreferrer"><MessageCircle size={17} aria-hidden="true" /> {t("Order on WhatsApp", "اطلب عبر واتساب")}</a>;
-}

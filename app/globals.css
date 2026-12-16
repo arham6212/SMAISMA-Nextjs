@@ -236,27 +236,19 @@ svg { flex: none; stroke-width: 1.65; }
   inset-inline: 0;
   inset-block-start: 0;
   width: 100%;
-  height: 64%;
+  height: 66%;
   object-fit: cover;
-  object-position: 36% 14%;
+  object-position: 56% 26%;
 }
-/* Absorb the bottom-right cream corner pattern of hero-mobile.webp and blend cleanly into #140e0a */
-.hero-media::before,
 .hero-media::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-}
-.hero-media::before {
-  z-index: 1;
-  background: linear-gradient(150deg, transparent 58%, #140e0a 73%);
-}
-.hero-media::after {
   z-index: 2;
   background:
-    linear-gradient(to top, #140e0a 0%, #140e0a 39%, rgb(20 14 10 / .88) 57%, rgb(20 14 10 / .3) 75%, transparent 92%),
-    radial-gradient(ellipse 78% 85% at 50% 30%, transparent 45%, rgb(20 14 10 / .68) 100%);
+    linear-gradient(to top, #140e0a 0%, #140e0a 37%, rgb(20 14 10 / .84) 56%, rgb(20 14 10 / .24) 76%, transparent 94%),
+    radial-gradient(ellipse 82% 88% at 52% 30%, transparent 48%, rgb(20 14 10 / .62) 100%);
 }
 [dir="rtl"] .hero-media { transform: scaleX(-1); }
 .hero-steam { position: absolute; z-index: 3; inset-block: 10% 52%; inset-inline-end: 26%; width: 72px; pointer-events: none; opacity: 0; }
@@ -1876,8 +1868,7 @@ svg { flex: none; stroke-width: 1.65; }
   .header-location { padding-inline-start: 22px; margin-inline-start: 8px; }
   .home-hero { min-block-size: clamp(560px, 78svh, 740px); }
   .hero-media { inset-inline-start: auto; inset-inline-end: 0; width: min(68%, 920px); }
-  .hero-image { height: 100%; object-position: 35% 32%; }
-  .hero-media::before { background: linear-gradient(149deg, transparent 60%, #140e0a 73%); }
+  .hero-image { height: 100%; object-position: 52% 44%; }
   .hero-media::after {
     background:
       linear-gradient(to right, #140e0a 0%, rgb(20 14 10 / .72) 26%, transparent 56%),
@@ -2382,7 +2373,6 @@ svg { flex: none; stroke-width: 1.65; }
     grid-template-columns: repeat(2, minmax(156px, auto));
   }
 }
-.order-whatsapp { margin-top: 0; }
 .specials-banner { display: flex; align-items: center; gap: 9px; margin: 16px 0; padding: 12px 16px; border: 1px solid var(--caramel); border-radius: 12px; background: var(--muted-surface); color: var(--ink); font-weight: 600; }
 .specials-banner svg { flex: none; color: var(--accent); }
 

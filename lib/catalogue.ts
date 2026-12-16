@@ -82,16 +82,16 @@ export const translate = (language: Language, text: Translation) => text[languag
 const categoryPresentation: Record<string, { arabic: string; image?: string }> = {
   "classic-coffee": { arabic: "قهوة كلاسيكية", image: "cat-espresso" },
   "signature-coffee": { arabic: "قهوة مميزة", image: "cat-signature" },
-  "specialty-coffee": { arabic: "قهوة مختصة" },
+  "specialty-coffee": { arabic: "قهوة مختصة", image: "preparation/v60/serve" },
   "traditional-coffee": { arabic: "قهوة تقليدية", image: "cat-arabic-coffee" },
   matcha: { arabic: "ماتشا", image: "cat-matcha" },
   mojitos: { arabic: "موهيتو", image: "menu/mojitos" },
-  "iced-tea": { arabic: "شاي مثلج" },
-  milkshakes: { arabic: "ميلك شيك" },
-  "other-drinks": { arabic: "مشروبات أخرى" },
-  water: { arabic: "مياه" },
+  "iced-tea": { arabic: "شاي مثلج", image: "menu/peach-iced-tea" },
+  milkshakes: { arabic: "ميلك شيك", image: "menu/chocolate-milkshake" },
+  "other-drinks": { arabic: "مشروبات أخرى", image: "menu/hot-chocolate" },
+  water: { arabic: "مياه", image: "menu/mineral-water" },
   desserts: { arabic: "حلويات", image: "cat-sweets" },
-  "ice-cream": { arabic: "آيس كريم" },
+  "ice-cream": { arabic: "آيس كريم", image: "menu/vanilla-saffron-ice-cream" },
 };
 
 export const categories = menuDataset.categories.map(({ id, name }) => ({
