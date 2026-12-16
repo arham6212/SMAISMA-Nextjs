@@ -1,6 +1,20 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { createLiquidSimulation } from "./liquid-simulation";
+import { createLiquidSimulation, type BrewMood } from "./liquid-simulation";
+
+export type PreparationMotionInteraction = {
+  mood?: BrewMood;
+  impulse?: number;
+  pointerX?: number;
+  pointerY?: number;
+};
+
+export type PreparationMotionFrame = {
+  fill: number;
+  pour: "milk" | "espresso" | null;
+  pourEnergy: number;
+  stirEnergy: number;
+};
 
 export function startPreparationMotion(
   track: HTMLElement,
@@ -8,6 +22,7 @@ export function startPreparationMotion(
   stops: number[],
   onStageChange: (index: number) => void,
   fillStops?: number[],
+  onLiquidFrame?: (frame: PreparationMotionFrame) => void,
 ) {
   gsap.registerPlugin(ScrollTrigger);
 
@@ -17,6 +32,17 @@ export function startPreparationMotion(
   const liquidSim = liquidCanvas ? createLiquidSimulation(liquidCanvas) : undefined;
   let trigger: ScrollTrigger | undefined;
   let currentStage = -1;
+  let interaction: PreparationMotionInteraction = {};
+  let latestLiquid: PreparationMotionFrame = {
+    fill: fillStops ? fillStops[0] : 0,
+    pour: null,
+    pourEnergy: 0,
+    stirEnergy: 0,
+  };
+
+  function pushLiquid() {
+    liquidSim?.update({ ...latestLiquid, ...interaction });
+  }
 
   const context = gsap.context(() => {
     gsap.set(frames, { opacity: 0 });
@@ -227,21 +253,55 @@ export function startPreparationMotion(
           }
         }
 
-        liquidSim.update({ fill, pour: activePour, pourEnergy, stirEnergy });
+        latestLiquid = { fill, pour: activePour, pourEnergy, stirEnergy };
+        onLiquidFrame?.(latestLiquid);
+        pushLiquid();
+      } else if (onLiquidFrame) {
+        let activePour: "milk" | "espresso" | null = null;
+        let pourEnergy = 0;
+        let stirEnergy = 0;
+        let fill = fillStops ? fillStops[0] : 0;
+        for (let i = 0; i < stops.length - 1; i++) {
+          const segStart = stops[i];
+          const segEnd = stops[i + 1];
+          if (time >= segStart && time <= segEnd) {
+            const u = (time - segStart) / (segEnd - segStart || 1);
+            const incoming = frames[i + 1];
+            const pourType = incoming.dataset.pour as "milk" | "espresso" | undefined;
+            if (pourType && u > 0.04 && u < 0.84) {
+              activePour = pourType;
+              pourEnergy = Math.sin(((u - 0.04) / 0.8) * Math.PI);
+            }
+            if (incoming.dataset.stir !== undefined && u > 0.14 && u < 0.86) {
+              stirEnergy = Math.sin(((u - 0.14) / 0.72) * Math.PI);
+            }
+            if (fillStops) {
+              const tFill = Math.min(1, Math.max(0, (u - 0.13) / 0.72));
+              fill = fillStops[i] + (fillStops[i + 1] - fillStops[i]) * tFill;
+            }
+            break;
+          } else if (time > segEnd && fillStops) {
+            fill = fillStops[i + 1];
+          }
+        }
+        latestLiquid = { fill, pour: activePour, pourEnergy, stirEnergy };
+        onLiquidFrame(latestLiquid);
       }
     });
+
+    pushLiquid();
 
     trigger = ScrollTrigger.create({
       trigger: track,
       animation: timeline,
       start: "top top",
       end: "bottom bottom",
-      scrub: 0.35,
+      scrub: 0.24,
       // Settle on a finished step when scrolling stops, so no frame is left half-way.
       snap: {
         snapTo: stops.map((stop) => stop / scrollEnd).concat(1),
-        duration: { min: 0.2, max: 0.45 },
-        delay: 0.08,
+        duration: { min: 0.18, max: 0.4 },
+        delay: 0.16,
         ease: "power2.inOut",
         inertia: false,
       },
@@ -251,8 +311,14 @@ export function startPreparationMotion(
   return {
     seek(index: number, behavior: ScrollBehavior = "smooth") {
       if (!trigger) return;
-      const position = trigger.start + (trigger.end - trigger.start) * (stops[index] / scrollEnd);
-      window.scrollTo({ top: Math.ceil(position), behavior });
+      const ratio = scrollEnd > 0 ? stops[index] / scrollEnd : 0;
+      const raw = trigger.start + (trigger.end - trigger.start) * ratio;
+      const position = Math.max(trigger.start, Math.min(trigger.end - 1, Math.round(raw)));
+      window.scrollTo({ top: position, behavior });
+    },
+    setInteraction(next: PreparationMotionInteraction) {
+      interaction = { ...interaction, ...next };
+      pushLiquid();
     },
     destroy() {
       liquidSim?.destroy();

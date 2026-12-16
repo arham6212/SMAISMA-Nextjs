@@ -1,3 +1,5 @@
+export type BrewMood = "chill" | "milk" | "espresso" | "fold" | "v60";
+
 export type LiquidSimulationState = {
   fill: number;
   pour: "milk" | "espresso" | null;
@@ -6,6 +8,8 @@ export type LiquidSimulationState = {
   fizz?: number;
   fizzColor?: string;
   mode?: "glass" | "ambient";
+  mood?: BrewMood;
+  impulse?: number;
   pointerX?: number;
   pointerY?: number;
 };
@@ -56,6 +60,8 @@ uniform float u_pourEnergy;
 uniform float u_stirEnergy;
 uniform float u_pourType;   // 0.0 = milk, 1.0 = espresso
 uniform float u_fizz;
+uniform float u_mood;       // 0.0 = chill, 1.0 = milk, 2.0 = espresso, 3.0 = fold, 4.0 = v60
+uniform float u_impulse;    // 0..1 smooth surge on step change or pointer interaction
 uniform vec3 u_accent;      // normalized RGB (0..1)
 uniform vec2 u_pointer;     // normalized 0..1 cursor position
 
@@ -108,79 +114,146 @@ float bubbles(vec2 uv, float speed, float density, float seed) {
   return clamp(ring * 0.48 + spec * 0.85, 0.0, 1.0);
 }
 
+vec3 moodPrimary(float mood) {
+  vec3 c0 = vec3(0.45, 0.41, 0.38); // chilled glass slate-warmth
+  vec3 c1 = vec3(0.95, 0.87, 0.74); // sweet condensed cream ivory
+  vec3 c2 = vec3(0.76, 0.42, 0.19); // dark roasted espresso amber
+  vec3 c3 = vec3(0.86, 0.62, 0.40); // folded caramel silk
+  vec3 c4 = vec3(0.82, 0.49, 0.24); // v60 bloom copper
+  vec3 col = mix(c0, c1, clamp(mood, 0.0, 1.0));
+  col = mix(col, c2, clamp(mood - 1.0, 0.0, 1.0));
+  col = mix(col, c3, clamp(mood - 2.0, 0.0, 1.0));
+  col = mix(col, c4, clamp(mood - 3.0, 0.0, 1.0));
+  return col;
+}
+
+vec3 moodSecondary(float mood) {
+  vec3 s0 = vec3(0.19, 0.16, 0.14);
+  vec3 s1 = vec3(0.62, 0.50, 0.39);
+  vec3 s2 = vec3(0.28, 0.13, 0.06);
+  vec3 s3 = vec3(0.46, 0.25, 0.12);
+  vec3 s4 = vec3(0.34, 0.18, 0.09);
+  vec3 col = mix(s0, s1, clamp(mood, 0.0, 1.0));
+  col = mix(col, s2, clamp(mood - 1.0, 0.0, 1.0));
+  col = mix(col, s3, clamp(mood - 2.0, 0.0, 1.0));
+  col = mix(col, s4, clamp(mood - 3.0, 0.0, 1.0));
+  return col;
+}
+
 vec4 renderAmbient(vec2 uv) {
   vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
   vec2 p = (uv - 0.5) * aspect;
   vec2 ptr = (u_pointer - 0.5) * aspect;
 
-  // Domain-warped velvet liquid silk caustics
-  float t = u_time * 0.22;
-  vec2 warp = vec2(
-    fbm(p * 1.45 + vec2(t * 0.7, -t * 0.5)),
-    fbm(p * 1.45 + vec2(-t * 0.6, t * 0.8) + 4.1)
+  // Sparkling bright caustics for Mojitos when fizz is active; velvet silk atmosphere for coffee craft
+  if (u_fizz > 0.04) {
+    float t = u_time * 0.22;
+    vec2 warp = vec2(
+      fbm(p * 1.45 + vec2(t * 0.7, -t * 0.5)),
+      fbm(p * 1.45 + vec2(-t * 0.6, t * 0.8) + 4.1)
+    );
+    float flow = fbm(p * 1.9 + warp * (1.35 + u_stirEnergy * 0.8) + ptr * 0.18);
+    float causticWave = pow(clamp(1.0 - abs(flow - 0.52) * 3.1, 0.0, 1.0), 2.2);
+
+    float lightShaft = smoothstep(0.95, 0.15, length((p - ptr * 0.45) * vec2(0.85, 1.15)));
+    float mist = bubbles(uv, 0.12, 16.0, 3.1) * 0.28 + bubbles(uv, 0.07, 9.5, 11.4) * 0.22;
+
+    vec3 highlight = mix(u_accent, vec3(1.0, 0.96, 0.92), 0.35);
+    vec3 auraCol = mix(u_accent * 0.38, highlight, causticWave * 0.75) * (0.42 + lightShaft * 0.58);
+    vec3 bubbleCol = mix(u_accent, vec3(1.0, 0.97, 0.94), 0.72) * mist;
+
+    float radialMask = smoothstep(0.92, 0.12, length((uv - 0.5) * vec2(1.05, 1.25)));
+    float alpha = clamp((causticWave * 0.42 + mist * 0.5 + lightShaft * 0.16) * radialMask, 0.0, 0.78);
+    return vec4((auraCol + bubbleCol) * alpha, alpha);
+  }
+
+  // Coffee Atelier: calm domain-warped satin silk fluid reacting smoothly to stage & cursor
+  float speed = 0.11 + u_impulse * 0.18 + u_stirEnergy * 0.16;
+  float t = u_time * speed;
+  float ptrDist = length(p - ptr);
+  vec2 ptrPush = (p - ptr) * exp(-ptrDist * 3.4) * (0.14 + u_impulse * 0.24);
+
+  vec2 q = p * 1.25 - ptrPush;
+  vec2 warp1 = vec2(
+    fbm(q + vec2(t * 0.45, -t * 0.32)),
+    fbm(q + vec2(-t * 0.38, t * 0.42) + 3.7)
   );
-  float flow = fbm(p * 1.9 + warp * (1.35 + u_stirEnergy * 0.8) + ptr * 0.18);
-  float causticWave = pow(clamp(1.0 - abs(flow - 0.52) * 3.1, 0.0, 1.0), 2.2);
+  vec2 warp2 = vec2(
+    fbm(q * 1.55 + warp1 * (1.2 + u_stirEnergy * 0.7 + u_impulse * 0.65) + vec2(t * 0.2, 1.4)),
+    fbm(q * 1.55 + warp1 * 1.15 - vec2(t * 0.18, 2.9))
+  );
+  float silk = fbm(q * 1.35 + warp2 * (1.15 + u_pourEnergy * 0.55 + u_impulse * 0.5));
+  float ribbon = exp(-pow(abs(silk - 0.5) * 4.4, 1.65));
+  float sheen = smoothstep(0.42, 0.78, silk) * 0.55;
 
-  // Diagonal sunlight beam catching rising effervescent mist
-  float lightShaft = smoothstep(0.95, 0.15, length((p - ptr * 0.45) * vec2(0.85, 1.15)));
-  float mist = bubbles(uv, 0.12, 16.0, 3.1) * 0.28 + bubbles(uv, 0.07, 9.5, 11.4) * 0.22;
+  // Soft stage halo weaving silk across both glass & editorial stage without hard boxing
+  float cursorHalo = exp(-ptrDist * 2.4) * (0.18 + u_impulse * 0.32);
+  float stageAura = smoothstep(1.24, 0.16, length((uv - vec2(0.56, 0.50)) * vec2(0.84, 1.06)));
 
-  vec3 highlight = mix(u_accent, vec3(1.0, 0.96, 0.92), 0.35);
-  vec3 auraCol = mix(u_accent * 0.38, highlight, causticWave * 0.75) * (0.42 + lightShaft * 0.58);
-  vec3 bubbleCol = mix(u_accent, vec3(1.0, 0.97, 0.94), 0.72) * mist;
+  vec3 primary = moodPrimary(u_mood);
+  vec3 secondary = moodSecondary(u_mood);
+  vec3 tint = mix(secondary, primary, clamp(silk * 0.85 + ribbon * 0.45, 0.0, 1.0));
+  vec3 cremaRim = mix(primary, vec3(0.99, 0.94, 0.86), 0.36);
+  vec3 finalCol = mix(tint, cremaRim, ribbon * (0.48 + u_impulse * 0.32) + cursorHalo * 0.42);
 
-  float radialMask = smoothstep(0.92, 0.12, length((uv - 0.5) * vec2(1.05, 1.25)));
-  float alpha = clamp((causticWave * 0.42 + mist * 0.5 + lightShaft * 0.16) * radialMask, 0.0, 0.78);
-  vec3 finalCol = (auraCol + bubbleCol) * alpha;
-  return vec4(finalCol, alpha);
+  float intensity = mix(0.24, 0.52, clamp(u_fill * 0.65 + u_mood * 0.12, 0.0, 1.0)) + u_impulse * 0.22;
+  float alpha = clamp((ribbon * 0.58 + sheen * 0.34 + cursorHalo * 0.45) * stageAura * intensity, 0.0, 0.72);
+  return vec4(finalCol * alpha, alpha);
 }
 
 vec4 renderGlass(vec2 uv) {
   // Taller silhouette when shimmering Mojito carbonation is active vs rocks tumbler pour guide
   float y = 1.0 - uv.y;
   float fizzBlend = clamp(u_fizz, 0.0, 1.0);
-  float topY = mix(0.36, 0.16, fizzBlend);
-  float botY = mix(0.855, 0.90, fizzBlend);
+  float topY = mix(0.34, 0.16, fizzBlend);
+  float botY = mix(0.865, 0.90, fizzBlend);
   float t = clamp((y - topY) / (botY - topY), 0.0, 1.0);
-  float halfW = mix(mix(0.242, 0.195, fizzBlend), mix(0.202, 0.175, fizzBlend), t);
+  float halfW = mix(mix(0.248, 0.195, fizzBlend), mix(0.204, 0.175, fizzBlend), t);
   float dx = abs(uv.x - 0.5) - halfW;
   float dy = max(topY - y, y - botY);
-  float glassMask = smoothstep(0.012, -0.008, max(dx, dy));
+  float glassMask = smoothstep(0.014, -0.008, max(dx, dy));
   if (glassMask <= 0.001) return vec4(0.0);
 
-  float fill = clamp(u_fill, 0.08, 1.0);
-  float surfaceY = mix(0.83 - fill * 0.39, 0.18, fizzBlend);
+  float fill = clamp(u_fill, 0.0, 1.0);
+  if (fill <= 0.02 && fizzBlend <= 0.02 && u_impulse <= 0.02) return vec4(0.0);
 
-  // Dynamic surface waves driven by pour and stir energy
+  float surfaceY = mix(0.84 - max(fill, 0.08) * 0.40, 0.18, fizzBlend);
+  vec2 ptrLocal = vec2(uv.x - u_pointer.x, y - (1.0 - u_pointer.y));
+  float ptrNear = exp(-length(ptrLocal) * 6.5) * (1.0 - fizzBlend);
+
+  // Dynamic surface waves driven by pour, stir, impulse, and subtle idle breathing
   float nx = (uv.x - 0.5) * 4.2;
-  float waveAmp = 0.004 + u_pourEnergy * 0.015 + u_stirEnergy * 0.014;
-  float wave = sin(nx * 2.8 + u_time * 6.5) * 0.55
-             + sin(nx * 5.3 - u_time * 9.2) * 0.30
-             + cos(nx * 1.4 + u_time * 3.8) * 0.15;
+  float idleBreath = step(0.08, fill) * (1.0 - fizzBlend) * 0.0018;
+  float waveAmp = idleBreath + 0.003 + u_pourEnergy * 0.016 + u_stirEnergy * 0.015 + u_impulse * 0.011;
+  float wave = sin(nx * 2.8 + u_time * 5.2 + ptrNear * 3.0) * 0.55
+             + sin(nx * 5.3 - u_time * 7.8) * 0.30
+             + cos(nx * 1.4 + u_time * 2.9) * 0.15;
   float crestY = surfaceY + wave * waveAmp;
   float belowSurface = smoothstep(crestY - 0.012, crestY + 0.016, y);
 
-  // Domain-warped organic plumes for espresso/milk pouring & stirring
-  float swirlRate = 0.45 + u_stirEnergy * 1.4;
-  vec2 flowUv = vec2(uv.x - 0.5, y - surfaceY) * vec2(3.6, 4.4);
-  float curl = fbm(flowUv + vec2(sin(u_time * swirlRate) * 0.5, -u_time * (0.4 + u_pourEnergy * 0.7)));
-  float pourActive = clamp(u_pourEnergy * 1.3 + u_stirEnergy * (1.0 - fizzBlend) * 1.15, 0.0, 1.0);
-  float plume = smoothstep(0.32, 0.76, curl) * pourActive;
+  // Domain-warped organic plumes for espresso/milk pouring, stirring, and subtle convection at rest
+  float swirlRate = 0.28 + u_stirEnergy * 1.45 + u_impulse * 0.85;
+  vec2 flowUv = vec2(uv.x - 0.5, y - surfaceY) * vec2(3.5, 4.3);
+  float curl = fbm(flowUv + vec2(sin(u_time * swirlRate) * 0.45, -u_time * (0.22 + u_pourEnergy * 0.72)) + ptrLocal * 1.2);
+  float idleDrift = step(0.12, fill) * (1.0 - fizzBlend) * (0.14 + ptrNear * 0.36);
+  float pourActive = clamp(u_pourEnergy * 1.3 + u_stirEnergy * (1.0 - fizzBlend) * 1.15 + u_impulse * 0.55 + idleDrift, 0.0, 1.0);
+  float plume = smoothstep(0.30, 0.78, curl) * pourActive;
 
   vec3 milkCol = vec3(0.99, 0.94, 0.85);
-  vec3 espressoCol = vec3(0.42, 0.21, 0.09);
-  vec3 cremaCol = vec3(0.84, 0.55, 0.31);
+  vec3 espressoCol = vec3(0.44, 0.22, 0.10);
+  vec3 cremaCol = vec3(0.86, 0.58, 0.33);
+  vec3 stageTone = moodPrimary(u_mood);
   vec3 pourTint = mix(milkCol, mix(espressoCol, cremaCol, curl), u_pourType);
-  vec3 stirTint = mix(cremaCol, milkCol, curl);
-  vec3 liquidTint = mix(pourTint, stirTint, clamp(u_stirEnergy, 0.0, 0.85));
+  vec3 stirTint = mix(mix(cremaCol, stageTone, 0.35), milkCol, curl);
+  vec3 liquidTint = mix(pourTint, stirTint, clamp(max(u_stirEnergy, idleDrift), 0.0, 0.85));
 
   // Luminous meniscus specular rim for coffee pour guide only (hidden on pre-filled Mojito photography)
   float meniscusDist = abs(y - crestY);
-  float meniscus = exp(-meniscusDist * 140.0) * (0.28 + u_pourEnergy * 0.55 + u_stirEnergy * 0.45) * (1.0 - fizzBlend);
-  vec3 meniscusCol = mix(milkCol, cremaCol, u_pourType * 0.75);
+  float meniscusBase = step(0.08, fill) * (0.12 + u_pourEnergy * 0.55 + u_stirEnergy * 0.45 + u_impulse * 0.35 + ptrNear * 0.22);
+  float meniscus = exp(-meniscusDist * 155.0) * meniscusBase * (1.0 - fizzBlend);
+  vec3 meniscusCol = mix(milkCol, cremaCol, u_pourType * 0.65);
 
-  // Fizzy sparkle inside mojito glasses
+  // Fizzy sparkle inside mojito glasses only
   float effervescence = 0.0;
   if (u_fizz > 0.02) {
     float b1 = bubbles(uv, 0.28, 18.0, 5.2);
@@ -188,9 +261,9 @@ vec4 renderGlass(vec2 uv) {
     effervescence = (b1 * 0.65 + b2 * 0.55) * u_fizz;
   }
 
-  float swirlAlpha = belowSurface * plume * 0.48;
+  float swirlAlpha = belowSurface * plume * 0.34;
   float fizzAlpha = belowSurface * effervescence * 0.72;
-  float alpha = clamp((swirlAlpha + meniscus + fizzAlpha) * glassMask, 0.0, 0.9);
+  float alpha = clamp((swirlAlpha + meniscus + fizzAlpha) * glassMask, 0.0, 0.86);
 
   vec3 rgb = liquidTint * swirlAlpha
            + meniscusCol * meniscus * 1.15
@@ -215,6 +288,17 @@ function parseRgb(input?: string): [number, number, number] {
     return [parts[0] / 255, parts[1] / 255, parts[2] / 255];
   }
   return [0.95, 0.86, 0.78];
+}
+
+function moodToIndex(mood?: BrewMood): number {
+  switch (mood) {
+    case "milk": return 1;
+    case "espresso": return 2;
+    case "fold": return 3;
+    case "v60": return 4;
+    case "chill":
+    default: return 0;
+  }
 }
 
 function compileShader(gl: WebGLRenderingContext | WebGL2RenderingContext, type: number, source: string) {
@@ -282,6 +366,8 @@ function createWebGLRenderer(canvas: HTMLCanvasElement): SimulationController | 
       u_stirEnergy: gl.getUniformLocation(program, "u_stirEnergy"),
       u_pourType: gl.getUniformLocation(program, "u_pourType"),
       u_fizz: gl.getUniformLocation(program, "u_fizz"),
+      u_mood: gl.getUniformLocation(program, "u_mood"),
+      u_impulse: gl.getUniformLocation(program, "u_impulse"),
       u_accent: gl.getUniformLocation(program, "u_accent"),
       u_pointer: gl.getUniformLocation(program, "u_pointer"),
     };
@@ -299,6 +385,10 @@ function createWebGLRenderer(canvas: HTMLCanvasElement): SimulationController | 
   let smoothPtrX = 0.5;
   let smoothPtrY = 0.5;
   let smoothPourType = 0;
+  let smoothMood = 0;
+  let smoothImpulse = 0;
+  let lastImpulseToken = 0;
+  let pointerEnergy = 0;
 
   let width = 1;
   let height = 1;
@@ -338,8 +428,11 @@ function createWebGLRenderer(canvas: HTMLCanvasElement): SimulationController | 
 
   function isActive() {
     return state.mode === "ambient"
+      || state.fill > 0.05
       || state.pourEnergy > 0.015
       || state.stirEnergy > 0.015
+      || smoothImpulse > 0.015
+      || pointerEnergy > 0.015
       || (state.fizz ?? 0) > 0.015;
   }
 
@@ -383,10 +476,16 @@ function createWebGLRenderer(canvas: HTMLCanvasElement): SimulationController | 
     for (let i = 0; i < 3; i++) {
       smoothAccent[i] += (targetAccent[i] - smoothAccent[i]) * lerpRate;
     }
-    smoothPtrX += ((state.pointerX ?? 0.5) - smoothPtrX) * Math.min(1, dt * 5);
-    smoothPtrY += ((state.pointerY ?? 0.5) - smoothPtrY) * Math.min(1, dt * 5);
+    const ptrX = state.pointerX ?? 0.5;
+    const ptrY = state.pointerY ?? 0.5;
+    smoothPtrX += (ptrX - smoothPtrX) * Math.min(1, dt * 5);
+    smoothPtrY += (ptrY - smoothPtrY) * Math.min(1, dt * 5);
     const pourTarget = state.pour === "espresso" ? 1 : 0;
     smoothPourType += (pourTarget - smoothPourType) * Math.min(1, dt * 8);
+    smoothMood += (moodToIndex(state.mood) - smoothMood) * Math.min(1, dt * 4.5);
+    smoothImpulse *= Math.exp(-dt * 1.45);
+    pointerEnergy *= Math.exp(-dt * 2.2);
+    const effectiveImpulse = Math.min(1.2, smoothImpulse + pointerEnergy);
 
     gl.useProgram(program);
     gl.clearColor(0, 0, 0, 0);
@@ -400,6 +499,8 @@ function createWebGLRenderer(canvas: HTMLCanvasElement): SimulationController | 
     gl.uniform1f(uniforms.u_stirEnergy, state.stirEnergy);
     gl.uniform1f(uniforms.u_pourType, smoothPourType);
     gl.uniform1f(uniforms.u_fizz, state.fizz ?? 0);
+    gl.uniform1f(uniforms.u_mood, smoothMood);
+    gl.uniform1f(uniforms.u_impulse, effectiveImpulse);
     gl.uniform3f(uniforms.u_accent, smoothAccent[0], smoothAccent[1], smoothAccent[2]);
     gl.uniform2f(uniforms.u_pointer, smoothPtrX, 1.0 - smoothPtrY);
 
@@ -410,6 +511,16 @@ function createWebGLRenderer(canvas: HTMLCanvasElement): SimulationController | 
 
   return {
     update(next: LiquidSimulationState) {
+      if (
+        next.pointerX !== undefined && next.pointerY !== undefined &&
+        (Math.abs(next.pointerX - (state.pointerX ?? 0.5)) > 0.012 || Math.abs(next.pointerY - (state.pointerY ?? 0.5)) > 0.012)
+      ) {
+        pointerEnergy = Math.min(0.45, pointerEnergy + 0.12);
+      }
+      if (next.impulse !== undefined && next.impulse !== lastImpulseToken) {
+        lastImpulseToken = next.impulse;
+        smoothImpulse = 1.0;
+      }
       state = next;
       if (next.fizzColor) targetAccent = parseRgb(next.fizzColor);
       wake();
