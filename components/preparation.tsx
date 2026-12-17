@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import type { CoffeeFlavor, Product, ProductPreparation } from "../lib/catalogue";
 import { createLiquidSimulation, type BrewMood } from "../lib/liquid-simulation";
 import type { PreparationMotionFrame, PreparationMotionInteraction } from "../lib/preparation-motion";
 import { ingredientName } from "../lib/menu-copy";
 import { formatPreparationAmount, measuredLiquidLayers } from "../lib/preparation-quantities";
 import { Arrow, Photo, useLocale, Wordmark } from "./ui";
+
+const FLUID_MORPH_PRODUCTS = new Set(["spanish-latte"]);
 
 function resolveBrewMood(step: ProductPreparation["stages"][number], productId: string): BrewMood {
   if (step.pour === "espresso") return "espresso";
@@ -49,29 +51,32 @@ export default function Preparation({ product, preparation, flavor }: { product:
     const rawLayers = product.source.variants[0]?.ingredientLayers ?? [];
     return measuredLiquidLayers(rawLayers, reference) ?? (rawLayers.length ? rawLayers : undefined);
   }, [preparation.showReferenceFill, product, reference]);
-  const { fillStops, addedByStage, totalVolume, percentages } = useMemo(() => {
-    if (!layers) return { fillStops: undefined, addedByStage: undefined, totalVolume: 0, percentages: [] as number[] };
+  const fillStops = useMemo(() => {
+    if (!layers) return undefined;
     const added = new Set<string>();
     const total = layers.reduce((sum, layer) => sum + layer.relativeVolume, 0);
-    const stageSets: Set<string>[] = [];
-    const stopsList = stages.map((step) => {
+    if (total <= 0) return undefined;
+    return stages.map((step) => {
       step.referenceIngredients?.forEach((ingredient) => added.add(ingredient));
-      stageSets.push(new Set(added));
       return layers.reduce((sum, layer) => sum + (added.has(layer.ingredient) ? layer.relativeVolume : 0), 0) / total;
     });
-    // Distribute integer rounding remainder by largest fraction so proportions always total 100%.
-    const split = layers.map((layer, index) => {
-      const exact = total > 0 ? (layer.relativeVolume / total) * 100 : 0;
-      const floor = Math.floor(exact);
-      return { index, floor, rem: exact - floor };
-    });
-    const pcts = split.map((item) => item.floor);
-    const remaining = total > 0 ? 100 - pcts.reduce((sum, val) => sum + val, 0) : 0;
-    const byRemainder = [...split].sort((a, b) => b.rem - a.rem);
-    for (let i = 0; i < remaining && i < byRemainder.length; i++) pcts[byRemainder[i].index]++;
-    return { fillStops: stopsList, addedByStage: stageSets, totalVolume: total, percentages: pcts };
   }, [layers, stages]);
   const liftIndex = stages.findIndex(({ lift }) => lift);
+  const isFluidMorph = FLUID_MORPH_PRODUCTS.has(product.id);
+  const frameSequence = useMemo(() => {
+    const seq: { stageIndex: number; image: string; isAction: boolean; framing?: ProductPreparation["stages"][number]["framing"] }[] = [];
+    stages.forEach((step, stageIndex) => {
+      if (isFluidMorph) {
+        const actions = step.actionFrames ?? (step.actionImage ? [step.actionImage] : []);
+        for (const actionImg of actions) {
+          seq.push({ stageIndex, image: actionImg, isAction: true, framing: step.framing });
+        }
+      }
+      seq.push({ stageIndex, image: step.image, isAction: false, framing: step.framing });
+    });
+    return seq;
+  }, [stages, isFluidMorph]);
+
   const stops = useMemo(() => {
     const times = [0];
     for (const { scrollWeight = 1 } of stages.slice(1)) {
@@ -85,7 +90,6 @@ export default function Preparation({ product, preparation, flavor }: { product:
   const ambientSimRef = useRef<ReturnType<typeof createLiquidSimulation> | null>(null);
   const setMotionInteraction = useRef<((next: PreparationMotionInteraction) => void) | undefined>(undefined);
   const ambientPtr = useRef({ x: 0.34, y: 0.48 });
-  const vesselPtr = useRef({ x: 0.5, y: 0.5 });
   const impulseRef = useRef(0);
   const latestLiquidRef = useRef<PreparationMotionFrame>({
     fill: fillStops?.[0] ?? 0,
@@ -94,8 +98,10 @@ export default function Preparation({ product, preparation, flavor }: { product:
     stirEnergy: 0,
   });
   const seek = useRef<((index: number, behavior?: ScrollBehavior) => void) | undefined>(undefined);
+  const togglePlay = useRef<(() => void) | undefined>(undefined);
   const lastStage = useRef(0);
   const [stage, setStage] = useState(0);
+  const [playing, setPlaying] = useState(false);
 
   const activeStage = stages[stage];
   const activeMood = resolveBrewMood(activeStage, product.id);
@@ -142,8 +148,6 @@ export default function Preparation({ product, preparation, flavor }: { product:
     setMotionInteraction.current?.({
       mood: activeMood,
       impulse: impulseRef.current,
-      pointerX: vesselPtr.current.x,
-      pointerY: vesselPtr.current.y,
     });
   }, [stage, activeMood, activeStage.pour, fillStops, stages.length]);
 
@@ -161,54 +165,72 @@ export default function Preparation({ product, preparation, flavor }: { product:
       destroy?.();
       destroy = undefined;
       seek.current = undefined;
+      togglePlay.current = undefined;
       setMotionInteraction.current = undefined;
+      setPlaying(false);
       delete element.dataset.scroll;
+      delete element.dataset.morph;
+      delete element.dataset.scrolled;
+      element.style.removeProperty("--motion-progress");
 
       if (!preference.matches) return;
 
       try {
         // Keep stepping available while the selected product's photos and motion code load.
-        const [{ startPreparationMotion }] = await Promise.all([
+        const [{ startPreparationMotion, startFluidMorphMotion }] = await Promise.all([
           import("../lib/preparation-motion"),
           Promise.all(Array.from(element.querySelectorAll<HTMLImageElement>(".preparation-frame img, .preparation-kettle-image"), (image) => image.decode())),
         ]);
         if (version !== generation) return;
 
-        element.dataset.scroll = "";
         const selectedStage = lastStage.current;
-        const motion = startPreparationMotion(
-          element,
-          frames,
-          stops,
-          (index) => {
-            lastStage.current = index;
-            setStage(index);
-          },
-          fillStops,
-          (liquidFrame) => {
-            latestLiquidRef.current = liquidFrame;
-            ambientSimRef.current?.update({
-              mode: "ambient",
-              ...liquidFrame,
-              mood: resolveBrewMood(stages[lastStage.current], product.id),
-              impulse: impulseRef.current,
-              pointerX: ambientPtr.current.x,
-              pointerY: ambientPtr.current.y,
-            });
-          },
-        );
-        destroy = motion.destroy;
-        seek.current = motion.seek;
-        setMotionInteraction.current = motion.setInteraction;
-        motion.setInteraction({
-          mood: resolveBrewMood(stages[selectedStage], product.id),
-          impulse: impulseRef.current,
-          pointerX: vesselPtr.current.x,
-          pointerY: vesselPtr.current.y,
-        });
-        if (selectedStage !== 0) motion.seek(selectedStage, "instant");
+        const onStage = (index: number) => {
+          lastStage.current = index;
+          setStage(index);
+        };
+        const onFrame = (liquidFrame: PreparationMotionFrame) => {
+          latestLiquidRef.current = liquidFrame;
+          ambientSimRef.current?.update({
+            mode: "ambient",
+            ...liquidFrame,
+            mood: resolveBrewMood(stages[lastStage.current], product.id),
+            impulse: impulseRef.current,
+            pointerX: ambientPtr.current.x,
+            pointerY: ambientPtr.current.y,
+          });
+        };
+
+        if (isFluidMorph) {
+          element.dataset.scroll = "";
+          element.dataset.morph = "";
+          const motion = startFluidMorphMotion(element, frames, stages, onStage, fillStops, onFrame, setPlaying);
+          destroy = motion.destroy;
+          seek.current = motion.seek;
+          togglePlay.current = motion.play;
+          setMotionInteraction.current = motion.setInteraction;
+          motion.setInteraction({
+            mood: resolveBrewMood(stages[selectedStage], product.id),
+            impulse: impulseRef.current,
+          });
+          if (selectedStage !== 0) motion.seek(selectedStage, "instant");
+        } else {
+          element.dataset.scroll = "";
+          const motion = startPreparationMotion(element, frames, stops, onStage, fillStops, onFrame);
+          destroy = motion.destroy;
+          seek.current = motion.seek;
+          togglePlay.current = undefined;
+          setMotionInteraction.current = motion.setInteraction;
+          motion.setInteraction({
+            mood: resolveBrewMood(stages[selectedStage], product.id),
+            impulse: impulseRef.current,
+          });
+          if (selectedStage !== 0) motion.seek(selectedStage, "instant");
+        }
       } catch {
-        if (version === generation) delete element.dataset.scroll;
+        if (version === generation) {
+          delete element.dataset.scroll;
+          delete element.dataset.morph;
+        }
       }
     }
 
@@ -219,10 +241,15 @@ export default function Preparation({ product, preparation, flavor }: { product:
       preference.removeEventListener("change", syncMotion);
       destroy?.();
       seek.current = undefined;
+      togglePlay.current = undefined;
       setMotionInteraction.current = undefined;
+      setPlaying(false);
       delete element.dataset.scroll;
+      delete element.dataset.morph;
+      delete element.dataset.scrolled;
+      element.style.removeProperty("--motion-progress");
     };
-  }, [stops, fillStops, stages, product.id]);
+  }, [stops, fillStops, stages, product.id, isFluidMorph]);
 
   function move(index: number) {
     if (seek.current) seek.current(index, "smooth");
@@ -249,41 +276,6 @@ export default function Preparation({ product, preparation, flavor }: { product:
     });
   }
 
-  function handleVesselPointer(event: ReactPointerEvent<HTMLDivElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / Math.max(1, rect.width)));
-    const y = Math.min(1, Math.max(0, (event.clientY - rect.top) / Math.max(1, rect.height)));
-    vesselPtr.current = { x, y };
-    setMotionInteraction.current?.({
-      mood: activeMood,
-      impulse: impulseRef.current,
-      pointerX: x,
-      pointerY: y,
-    });
-  }
-
-  function triggerVesselRipple() {
-    impulseRef.current += 1;
-    ambientSimRef.current?.update({
-      mode: "ambient",
-      fill: latestLiquidRef.current.fill || (fillStops?.[stage] ?? 0),
-      pour: activeStage.pour ?? null,
-      pourEnergy: latestLiquidRef.current.pourEnergy,
-      stirEnergy: latestLiquidRef.current.stirEnergy,
-      mood: activeMood,
-      impulse: impulseRef.current,
-      pointerX: ambientPtr.current.x,
-      pointerY: ambientPtr.current.y,
-    });
-    setMotionInteraction.current?.({
-      mood: activeMood,
-      impulse: impulseRef.current,
-      pointerX: vesselPtr.current.x,
-      pointerY: vesselPtr.current.y,
-    });
-  }
-
-  const formatNumber = (value: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(value);
   const formatStepIndex = (value: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en", { minimumIntegerDigits: 2 }).format(value);
   const amounts = activeStage.referenceIngredients?.flatMap((name) => {
     const ingredient = reference?.ingredients.find((item) => item.name === name);
@@ -305,17 +297,17 @@ export default function Preparation({ product, preparation, flavor }: { product:
             className="preparation-portrait"
             aria-hidden="true"
             data-product={product.id}
-            onPointerMove={handleVesselPointer}
-            onPointerDown={triggerVesselRipple}
           >
-            {stages.map(({ image, framing, reveal, pour, stir, kettle, drain, lift }, index) => <div key={index}
-              className={index === stage ? "preparation-frame current" : "preparation-frame"}
-              data-reveal={index > 0 ? reveal : undefined}
-              data-pour={index > 0 ? pour : undefined}
-              data-stir={index > 0 && stir ? "" : undefined}
-              data-kettle={index > 0 ? kettle : undefined}
-              data-drain={index > 0 && drain ? "" : undefined}
-              data-lift={index > 0 && lift ? "" : undefined}
+            {frameSequence.map(({ stageIndex, image, framing, isAction }, index) => <div key={index}
+              className={!isAction && stageIndex === stage ? "preparation-frame current" : "preparation-frame"}
+              data-stage-index={stageIndex}
+              data-stage-action={isAction ? "true" : undefined}
+              data-reveal={index > 0 ? stages[stageIndex]?.reveal : undefined}
+              data-pour={index > 0 ? stages[stageIndex]?.pour : undefined}
+              data-stir={index > 0 && stages[stageIndex]?.stir ? "" : undefined}
+              data-kettle={index > 0 ? stages[stageIndex]?.kettle : undefined}
+              data-drain={index > 0 && stages[stageIndex]?.drain ? "" : undefined}
+              data-lift={index > 0 && stages[stageIndex]?.lift ? "" : undefined}
               style={framing ? { "--frame-x": framing.x + "%", "--frame-y": framing.y + "%", "--frame-scale": framing.scale } as CSSProperties : undefined}>
               <div className="preparation-window">
                 <div className="preparation-shot">
@@ -327,14 +319,15 @@ export default function Preparation({ product, preparation, flavor }: { product:
                 </div>
               </div>
             </div>)}
-            {stages.some(({ pour }) => pour) && <>
-              {["spanish-latte", "pistachio-latte", "lotus-latte"].includes(product.id) && (
-                <canvas className="preparation-liquid" aria-hidden="true" />
-              )}
-              <div className="preparation-pour" />
-              <div className="preparation-ripple" />
-            </>}
-            {stages.some(({ stir }) => stir) && <div className="preparation-bar-spoon" />}
+            {isFluidMorph
+              ? <canvas className="preparation-morph-gl" aria-hidden="true" />
+              : <>
+                  {stages.some(({ pour }) => pour) && <>
+                    <div className="preparation-pour" />
+                    <div className="preparation-ripple" />
+                  </>}
+                  {stages.some(({ stir }) => stir) && <div className="preparation-bar-spoon" />}
+                </>}
             {stages.some(({ kettle }) => kettle) && <div className="preparation-kettle">
               <img className="preparation-kettle-image" src="/images/preparation/v60/kettle.webp" alt="" decoding="async" />
               <span className="preparation-kettle-water" />
@@ -344,86 +337,117 @@ export default function Preparation({ product, preparation, flavor }: { product:
               style={{ backgroundImage: `url(/images/${stages[liftIndex - 1].image}.webp)` }} />}
             {preparation.glassWordmark && <Wordmark decorative />}
           </div>
-          {layers && fillStops && totalVolume > 0 && (
-            <div className="preparation-vessel-telemetry" aria-hidden="true">
-              <span className="preparation-vessel-pct">{formatNumber(Math.round((fillStops[stage] ?? 0) * 100))}%</span>
-              <span className="preparation-vessel-label">{t("Cup level", "امتلاء الكوب")}</span>
-            </div>
-          )}
         </div>
       </div>
 
       <div className="preparation-editorial-col">
         <header className="preparation-heading">
-          {preparation.title && <span className="eyebrow">
-            {localize(preparation.title)}{flavor && <> · {localize(flavor.name)}</>}
-          </span>}
-          <h1>{localize(product.name)}</h1>
-          {reference ? <p className="preparation-reference">
-            {t("Reference per", "المرجع لكل")} {formatPreparationAmount(reference.per, reference.basisUnit, language)}
-            {reference.basis === "brewed_drink" && <> {t("brewed", "بعد التحضير")}</>}
-          </p> : product.source.verification.requiresBaristaReview &&
-            <p className="preparation-reference">{t("Illustrated brew guide", "دليل تحضير توضيحي")}</p>}
+          <h1>{localize(product.name)}{flavor && <span> · {localize(flavor.name)}</span>}</h1>
         </header>
 
         <div className="preparation-caption">
           <div className="preparation-caption-frame" aria-live="polite" aria-atomic="true">
-            <div key={stage} className="preparation-caption-copy">
-              <div className="preparation-step">
-                <span className="preparation-step-count">
-                  {formatStepIndex(stage + 1)} <small>/ {formatStepIndex(stages.length)}</small>
-                </span>
-                {activeStage.craft && <span className="preparation-step-craft">{localize(activeStage.craft)}</span>}
-              </div>
+            <div className="preparation-caption-copy">
+              {!isFluidMorph && (
+                <p className="preparation-step-index">
+                  <span>{formatStepIndex(stage + 1)}</span>
+                  <span aria-hidden="true"> / {formatStepIndex(stages.length)}</span>
+                </p>
+              )}
               <h2>{localize(activeStage.name)}</h2>
-              {Boolean(amounts?.length) && <ul className="preparation-amounts">
-                {amounts?.map(({ name, amount, unit }) => <li key={name}>
-                  <span>{localize(name === "water" && reference?.basis === "brewed_drink"
-                    ? ["Total brew water", "إجمالي ماء التحضير"] : ingredientName(name))}</span>
-                  <strong>{formatPreparationAmount(amount, unit, language)}</strong>
-                </li>)}
-              </ul>}
-              {activeStage.note && <p className="preparation-note">{localize(activeStage.note)}</p>}
+              <p className="preparation-note">{activeStage.note ? localize(activeStage.note) : ""}</p>
+              <p className="preparation-amount-line" aria-hidden={!amounts?.length && !activeStage.craft}>
+                {amounts?.length ? amounts.map(({ name, amount, unit }, idx) => (
+                  <span key={name}>
+                    {idx > 0 && " · "}
+                    {localize(name === "water" && reference?.basis === "brewed_drink"
+                      ? ["Water", "الماء"] : ingredientName(name))}{" "}
+                    <strong>{formatPreparationAmount(amount, unit, language)}</strong>
+                  </span>
+                )) : (activeStage.craft ? localize(activeStage.craft) : "\u00A0")}
+              </p>
             </div>
           </div>
+        </div>
+      </div>
 
-          {layers && fillStops && totalVolume > 0 && <div className="preparation-proportion" aria-hidden="true">
-            <div className="preparation-fill">
-              <div className="preparation-fill-layers" style={{ "--stage-fill": `${fillStops[stage] * 100}%` } as CSSProperties}>
-                {layers.map((layer) => <span key={layer.ingredient} style={{ flexGrow: layer.relativeVolume, backgroundColor: layer.color }} />)}
-              </div>
+      {isFluidMorph ? (
+        <div className="preparation-timeline minimal">
+          <div className="preparation-scroll-hint" aria-hidden="true">
+            <span>{t("Scroll to prepare", "اسحب للتحضير")}</span>
+            <ChevronDown size={14} />
+          </div>
+          <div className="preparation-minimal-bar">
+            <button
+              type="button"
+              className="preparation-reduced-step"
+              onClick={() => stage > 0 && move(stage - 1)}
+              aria-disabled={stage === 0}
+              aria-label={t("Previous stage", "المرحلة السابقة")}
+            >
+              <ChevronLeft className="directional" size={16} aria-hidden="true" />
+            </button>
+            <div
+              className="preparation-minimal-track"
+              role="progressbar"
+              aria-label={t("Preparation progress", "تقدّم التحضير")}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round((stage / Math.max(1, stages.length - 1)) * 100)}
+              aria-valuetext={localize(activeStage.name)}
+              style={{
+                "--stage-step-progress": `${(stage / Math.max(1, stages.length - 1)) * 100}%`,
+              } as CSSProperties}
+            >
+              <span className="preparation-timeline-fill" />
             </div>
-            <ul className="preparation-legend">
-              {layers.map((layer, index) => {
-                const pct = percentages[index] ?? 0;
-                const active = addedByStage?.[stage]?.has(layer.ingredient);
-                return <li key={layer.ingredient} data-active={active || undefined}>
-                  <i style={{ backgroundColor: layer.color }} />
-                  <span>{localize(ingredientName(layer.ingredient))}</span>
-                  <b>{formatNumber(pct)}%</b>
-                </li>;
-              })}
-            </ul>
-          </div>}
-
-          <nav className="stage-controls" aria-label={t("Preparation stages", "مراحل التحضير")}>
-            <button type="button" className="icon-button stage-arrow" aria-label={t("Previous stage", "المرحلة السابقة")}
-              aria-disabled={stage === 0} onClick={() => stage > 0 && move(stage - 1)}><ChevronUp /></button>
+            <button
+              type="button"
+              className="preparation-reduced-step"
+              onClick={() => stage < stages.length - 1 && move(stage + 1)}
+              aria-disabled={stage === stages.length - 1}
+              aria-label={t("Next stage", "المرحلة التالية")}
+            >
+              <ChevronRight className="directional" size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="preparation-play"
+              onClick={() => togglePlay.current?.()}
+              aria-label={playing ? t("Pause preparation", "إيقاف العرض") : t("Play continuous preparation", "تشغيل العرض المستمر")}
+            >
+              {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <nav
+          className="preparation-timeline"
+          aria-label={t("Preparation stages", "مراحل التحضير")}
+          style={{
+            "--stage-count": stages.length,
+            "--stage-step-progress": `${(stage / Math.max(1, stages.length - 1)) * 100}%`,
+          } as CSSProperties}
+        >
+          <div className="preparation-timeline-rail">
+            <div className="preparation-timeline-track" aria-hidden="true">
+              <span className="preparation-timeline-fill" />
+            </div>
             <div className="stage-dots" role="tablist" aria-label={t("Preparation stages", "مراحل التحضير")}>
               {stages.map((step, index) => <button key={index} type="button" role="tab"
                 aria-selected={index === stage}
+                title={localize(step.name)}
                 aria-label={`${index + 1} / ${stages.length}: ${localize(step.name)}`}
                 className={index === stage ? "stage-dot active" : "stage-dot"}
                 onClick={() => move(index)}>
+                  <span className="stage-dot-pip" aria-hidden="true" />
                   <span className="stage-dot-num">{formatStepIndex(index + 1)}</span>
-                  <span className="stage-dot-title">{localize(step.name)}</span>
+                  <span className="stage-dot-label">{localize(step.name)}</span>
                 </button>)}
             </div>
-            <button type="button" className="icon-button stage-arrow" aria-label={t("Next stage", "المرحلة التالية")}
-              aria-disabled={stage === stages.length - 1} onClick={() => stage < stages.length - 1 && move(stage + 1)}><ChevronDown /></button>
-          </nav>
-        </div>
-      </div>
+          </div>
+        </nav>
+      )}
     </div>
   </section>;
 }

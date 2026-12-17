@@ -1,6 +1,6 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { createLiquidSimulation, type BrewMood } from "./liquid-simulation";
+import { createFluidMorphSimulation, createLiquidSimulation, type BrewMood } from "./liquid-simulation";
 
 export type PreparationMotionInteraction = {
   mood?: BrewMood;
@@ -13,6 +13,7 @@ export type PreparationMotionFrame = {
   fill: number;
   pour: "milk" | "espresso" | null;
   pourEnergy: number;
+  pourProgress?: number;
   stirEnergy: number;
 };
 
@@ -92,7 +93,7 @@ export function startPreparationMotion(
         }, transitionStart + duration);
       }
 
-      if (stream && pour) {
+      if (stream && pour && !liquidSim?.isWebGL) {
         const pourStart = start + distance * 0.04;
         timeline.set(stream, {
           attr: { "data-liquid": pour },
@@ -216,6 +217,8 @@ export function startPreparationMotion(
     timeline.to({}, { duration: 0.22 }, endTime);
     timeline.eventCallback("onUpdate", () => {
       const time = timeline.time();
+      const progressPct = `${Math.max(0, Math.min(1, endTime > 0 ? time / endTime : 0)) * 100}%`;
+      track.style.setProperty("--motion-progress", progressPct);
       let nextStage = 0;
       while (nextStage < captionStops.length && time >= captionStops[nextStage]) nextStage++;
       if (nextStage !== currentStage) {
@@ -226,6 +229,7 @@ export function startPreparationMotion(
       if (liquidSim) {
         let activePour: "milk" | "espresso" | null = null;
         let pourEnergy = 0;
+        let pourProgress = 0;
         let stirEnergy = 0;
         let fill = fillStops ? fillStops[0] : 0;
 
@@ -238,7 +242,8 @@ export function startPreparationMotion(
             const pourType = incoming.dataset.pour as "milk" | "espresso" | undefined;
             if (pourType && u > 0.04 && u < 0.84) {
               activePour = pourType;
-              pourEnergy = Math.sin(((u - 0.04) / 0.8) * Math.PI);
+              pourProgress = (u - 0.04) / 0.8;
+              pourEnergy = Math.sin(pourProgress * Math.PI);
             }
             if (incoming.dataset.stir !== undefined && u > 0.14 && u < 0.86) {
               stirEnergy = Math.sin(((u - 0.14) / 0.72) * Math.PI);
@@ -253,7 +258,7 @@ export function startPreparationMotion(
           }
         }
 
-        latestLiquid = { fill, pour: activePour, pourEnergy, stirEnergy };
+        latestLiquid = { fill, pour: activePour, pourEnergy, pourProgress, stirEnergy };
         onLiquidFrame?.(latestLiquid);
         pushLiquid();
       } else if (onLiquidFrame) {
@@ -322,6 +327,309 @@ export function startPreparationMotion(
     },
     destroy() {
       liquidSim?.destroy();
+      context.revert();
+    },
+  };
+}
+
+/**
+ * Continuous scroll-driven photo-sequence controller using clean optical WebGL
+ * blending across pre-aligned preparation frames with GSAP ScrollTrigger.
+ */
+export function startFluidMorphMotion(
+  track: HTMLElement,
+  frames: HTMLElement[],
+  stages: { reveal?: "rise" | "sink"; ice?: boolean; pour?: "milk" | "espresso"; stir?: boolean; actionImage?: string; actionFrames?: string[] }[],
+  onStageChange: (index: number) => void,
+  fillStops?: number[],
+  onLiquidFrame?: (frame: PreparationMotionFrame) => void,
+  onPlayChange?: (playing: boolean) => void,
+) {
+  gsap.registerPlugin(ScrollTrigger);
+
+  const morphCanvas = track.querySelector<HTMLCanvasElement>(".preparation-morph-gl");
+  const morphSim = morphCanvas ? createFluidMorphSimulation(morphCanvas) : null;
+  const frameImgs = frames.map((frame) => frame.querySelector<HTMLImageElement>("img"));
+  const frameMeta = frames.map((frame) => ({
+    stageIndex: Number(frame.dataset.stageIndex ?? 0),
+    isAction: frame.dataset.stageAction === "true",
+  }));
+  const referenceFill = track.querySelector<HTMLElement>(".preparation-fill-layers");
+  const timelineNav = track.querySelector<HTMLElement>(".preparation-timeline");
+
+  // Count how many frames belong to each stage so multi-frame action sequences (e.g. 8 ice drop frames)
+  // divide that stage's scroll weight smoothly and switch the stage caption on the very first frame.
+  const stageFrameCounts = new Map<number, number>();
+  for (let i = 1; i < frames.length; i++) {
+    const idx = frameMeta[i].stageIndex;
+    stageFrameCounts.set(idx, (stageFrameCounts.get(idx) ?? 0) + 1);
+  }
+
+  const frameStops: number[] = [0];
+  const stageSeekTimes: number[] = new Array(stages.length).fill(0);
+  const stageEnterTimes: number[] = [];
+  const enteredStages = new Set<number>([0]);
+
+  for (let i = 1; i < frames.length; i++) {
+    const meta = frameMeta[i];
+    const stageDef = stages[meta.stageIndex] as { scrollWeight?: number; actionImage?: string; actionFrames?: string[] };
+    const w = stageDef?.scrollWeight ?? 1;
+    const count = stageFrameCounts.get(meta.stageIndex) ?? 1;
+    let segLen: number;
+    if (count === 2) {
+      segLen = w * (meta.isAction ? 0.46 : 0.54);
+    } else {
+      segLen = w / Math.max(1, count);
+    }
+    const prevT = frameStops[frameStops.length - 1];
+    const nextT = prevT + segLen;
+    frameStops.push(nextT);
+    if (!enteredStages.has(meta.stageIndex)) {
+      enteredStages.add(meta.stageIndex);
+      stageEnterTimes.push(prevT + Math.min(segLen * 0.15, w * 0.015));
+    }
+    if (!meta.isAction) {
+      stageSeekTimes[meta.stageIndex] = nextT;
+    }
+  }
+
+  const endTime = frameStops[frameStops.length - 1] || 1;
+
+  let interaction: PreparationMotionInteraction = {};
+  let currentStage = 0;
+  let destroyed = false;
+  let scrollTween: gsap.core.Tween | null = null;
+  let trigger: ScrollTrigger | undefined;
+  let isPlaying = false;
+
+  const smoothstep = (e0: number, e1: number, x: number) => {
+    const t = Math.max(0, Math.min(1, (x - e0) / Math.max(e1 - e0, 1e-5)));
+    return t * t * (3 - 2 * t);
+  };
+
+  function setTimelineProgress(progress: number) {
+    const clamped = Math.max(0, Math.min(1, progress));
+    const pct = `${clamped * 100}%`;
+    track.style.setProperty("--motion-progress", pct);
+    timelineNav?.style.setProperty("--motion-progress", pct);
+  }
+
+  function renderAtTime(time: number) {
+    if (destroyed) return;
+    const clampedTime = Math.max(0, Math.min(endTime, time));
+    const progress = endTime > 0 ? clampedTime / endTime : 0;
+    setTimelineProgress(progress);
+    if (progress > 0.025) track.dataset.scrolled = "true";
+    else delete track.dataset.scrolled;
+
+    let seg = 0;
+    for (let i = 0; i < frameStops.length - 1; i++) {
+      if (clampedTime >= frameStops[i] && (clampedTime <= frameStops[i + 1] || i === frameStops.length - 2)) {
+        seg = i;
+        break;
+      }
+    }
+
+    const segStart = frameStops[seg];
+    const segEnd = frameStops[seg + 1] ?? segStart + 1;
+    const rawU = Math.max(0, Math.min(1, (clampedTime - segStart) / Math.max(segEnd - segStart, 1e-5)));
+    // Crisp micro-blend for rapid stop-motion sequences (count > 2), gentle dwell curve for single action transitions
+    const stepCount = stageFrameCounts.get(frameMeta[seg + 1]?.stageIndex ?? 0) ?? 1;
+    const morphU = stepCount > 2 ? smoothstep(0.18, 0.82, rawU) : smoothstep(0.06, 0.94, rawU);
+
+    const activeStageIdx = frameMeta[seg + 1]?.stageIndex ?? frameMeta[seg]?.stageIndex ?? 0;
+    const prevStageIdx = Math.max(0, activeStageIdx - 1);
+    const activeStageDef = stages[activeStageIdx];
+    const activePour = activeStageDef?.pour ?? null;
+
+    const stageStartT = stageSeekTimes[prevStageIdx] ?? 0;
+    const stageEndT = stageSeekTimes[activeStageIdx] ?? endTime;
+    const stageU = Math.max(0, Math.min(1, (clampedTime - stageStartT) / Math.max(stageEndT - stageStartT, 1e-5)));
+
+    const pourEnergy = activePour ? Math.sin(stageU * Math.PI) : 0;
+    const stirEnergy = activeStageDef?.stir ? Math.sin(stageU * Math.PI) : 0;
+    const startFill = fillStops?.[prevStageIdx] ?? (prevStageIdx / Math.max(1, stages.length - 1));
+    const endFill = fillStops?.[activeStageIdx] ?? (activeStageIdx / Math.max(1, stages.length - 1));
+    const fill = startFill + (endFill - startFill) * stageU;
+
+    if (referenceFill && fillStops) {
+      referenceFill.style.setProperty("--motion-fill", `${fill * 100}%`);
+    }
+
+    if (morphSim?.isWebGL) {
+      morphSim.update({
+        fromImg: frameImgs[seg] ?? null,
+        toImg: frameImgs[seg + 1] ?? frameImgs[seg] ?? null,
+        morph: morphU,
+      });
+    } else {
+      frames.forEach((frame, idx) => {
+        if (idx === seg) frame.style.opacity = `${1 - morphU}`;
+        else if (idx === seg + 1) frame.style.opacity = `${morphU}`;
+        else frame.style.opacity = "0";
+      });
+    }
+
+    onLiquidFrame?.({
+      fill,
+      pour: activePour,
+      pourEnergy,
+      pourProgress: activePour ? stageU : 0,
+      stirEnergy,
+    });
+  }
+
+  if (morphSim?.isWebGL) {
+    track.dataset.morphReady = "";
+  }
+
+  const stateObj = { time: 0 };
+  const context = gsap.context(() => {
+    const timeline = gsap.timeline({ paused: true });
+    timeline.to(stateObj, {
+      time: endTime,
+      duration: endTime,
+      ease: "none",
+      onUpdate: () => {
+        const t = stateObj.time;
+        let nextStage = 0;
+        while (nextStage < stageEnterTimes.length && t >= stageEnterTimes[nextStage]) nextStage++;
+        if (nextStage !== currentStage) {
+          currentStage = nextStage;
+          onStageChange(nextStage);
+        }
+        renderAtTime(t);
+      },
+    });
+
+    trigger = ScrollTrigger.create({
+      trigger: track,
+      animation: timeline,
+      start: "top top",
+      end: "bottom bottom",
+      scrub: 0.24,
+    });
+  }, track);
+
+  renderAtTime(0);
+
+  function stopAutoPlay() {
+    if (scrollTween) {
+      scrollTween.kill();
+      scrollTween = null;
+    }
+    if (isPlaying) {
+      isPlaying = false;
+      onPlayChange?.(false);
+    }
+  }
+
+  function scrollToTime(targetTime: number, behavior: ScrollBehavior = "smooth", durationSec?: number, asPlayback = false) {
+    if (!trigger) return;
+    stopAutoPlay();
+    const ratio = endTime > 0 ? Math.max(0, Math.min(1, targetTime / endTime)) : 0;
+    const raw = trigger.start + (trigger.end - trigger.start) * ratio;
+    const targetY = Math.max(trigger.start, Math.min(trigger.end, Math.round(raw)));
+
+    if (behavior === "instant") {
+      window.scrollTo({ top: targetY, behavior: "auto" });
+      return;
+    }
+
+    const distRatio = Math.abs(targetY - window.scrollY) / Math.max(1, trigger.end - trigger.start);
+    const dur = durationSec ?? Math.max(0.55, distRatio * 6.5);
+    const proxy = { y: window.scrollY };
+
+    if (asPlayback) {
+      isPlaying = true;
+      onPlayChange?.(true);
+    }
+
+    scrollTween = gsap.to(proxy, {
+      y: targetY,
+      duration: dur,
+      ease: asPlayback ? "none" : "power2.inOut",
+      onUpdate: () => {
+        window.scrollTo(0, proxy.y);
+      },
+      onComplete: () => {
+        scrollTween = null;
+        if (isPlaying) {
+          isPlaying = false;
+          onPlayChange?.(false);
+        }
+      },
+    });
+  }
+
+  function seek(index: number, behavior: ScrollBehavior = "smooth") {
+    const clamped = Math.max(0, Math.min(stageSeekTimes.length - 1, index));
+    scrollToTime(stageSeekTimes[clamped] ?? 0, behavior);
+  }
+
+  function play() {
+    if (!trigger) return;
+    if (isPlaying) {
+      stopAutoPlay();
+      return;
+    }
+    const progress = trigger.progress ?? 0;
+    if (progress >= 0.985) {
+      window.scrollTo(0, trigger.start);
+      requestAnimationFrame(() => {
+        if (!destroyed) scrollToTime(endTime, "smooth", 9.0, true);
+      });
+    } else {
+      const remaining = Math.max(1.2, (1 - progress) * 9.0);
+      scrollToTime(endTime, "smooth", remaining, true);
+    }
+  }
+
+  function onUserInterrupt() {
+    if (isPlaying || scrollTween) stopAutoPlay();
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    const isRtl = document.documentElement.dir === "rtl";
+    if (event.key === "ArrowDown" || event.key === (isRtl ? "ArrowLeft" : "ArrowRight")) {
+      event.preventDefault();
+      seek(currentStage + 1, "smooth");
+    } else if (event.key === "ArrowUp" || event.key === (isRtl ? "ArrowRight" : "ArrowLeft")) {
+      event.preventDefault();
+      seek(currentStage - 1, "smooth");
+    } else if (event.key === " ") {
+      const target = event.target as HTMLElement | null;
+      if (!target || !target.closest("button, a, input, select, textarea")) {
+        event.preventDefault();
+        play();
+      }
+    }
+  }
+
+  window.addEventListener("wheel", onUserInterrupt, { passive: true });
+  window.addEventListener("touchstart", onUserInterrupt, { passive: true });
+  window.addEventListener("keydown", onKeyDown);
+
+  return {
+    seek,
+    play,
+    pause: stopAutoPlay,
+    setInteraction(next: PreparationMotionInteraction) {
+      interaction = { ...interaction, ...next };
+      void interaction;
+      renderAtTime(stateObj.time);
+    },
+    destroy() {
+      destroyed = true;
+      stopAutoPlay();
+      window.removeEventListener("wheel", onUserInterrupt);
+      window.removeEventListener("touchstart", onUserInterrupt);
+      window.removeEventListener("keydown", onKeyDown);
+      delete track.dataset.morphReady;
+      delete track.dataset.scrolled;
+      track.style.removeProperty("--motion-progress");
+      timelineNav?.style.removeProperty("--motion-progress");
+      morphSim?.destroy();
       context.revert();
     },
   };

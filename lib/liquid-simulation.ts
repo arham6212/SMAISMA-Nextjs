@@ -4,6 +4,7 @@ export type LiquidSimulationState = {
   fill: number;
   pour: "milk" | "espresso" | null;
   pourEnergy: number;
+  pourProgress?: number;
   stirEnergy: number;
   fizz?: number;
   fizzColor?: string;
@@ -15,6 +16,7 @@ export type LiquidSimulationState = {
 };
 
 type SimulationController = {
+  isWebGL?: boolean;
   update: (next: LiquidSimulationState) => void;
   destroy: () => void;
 };
@@ -47,24 +49,7 @@ void main() {
 }
 `;
 
-const FRAGMENT_SHADER = `
-precision highp float;
-
-varying vec2 v_uv;
-
-uniform vec2 u_res;
-uniform float u_time;
-uniform float u_mode;       // 0.0 = glass overlay, 1.0 = ambient caustic stage
-uniform float u_fill;
-uniform float u_pourEnergy;
-uniform float u_stirEnergy;
-uniform float u_pourType;   // 0.0 = milk, 1.0 = espresso
-uniform float u_fizz;
-uniform float u_mood;       // 0.0 = chill, 1.0 = milk, 2.0 = espresso, 3.0 = fold, 4.0 = v60
-uniform float u_impulse;    // 0..1 smooth surge on step change or pointer interaction
-uniform vec3 u_accent;      // normalized RGB (0..1)
-uniform vec2 u_pointer;     // normalized 0..1 cursor position
-
+const NOISE_GLSL = `
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
@@ -93,6 +78,28 @@ float fbm(vec2 p) {
   }
   return v;
 }
+`;
+
+const FRAGMENT_SHADER = `
+precision highp float;
+
+varying vec2 v_uv;
+
+uniform vec2 u_res;
+uniform float u_time;
+uniform float u_mode;       // 0.0 = glass overlay, 1.0 = ambient caustic stage
+uniform float u_fill;
+uniform float u_pourEnergy;
+uniform float u_pourProgress;
+uniform float u_stirEnergy;
+uniform float u_pourType;   // 0.0 = milk, 1.0 = espresso
+uniform float u_fizz;
+uniform float u_mood;       // 0.0 = chill, 1.0 = milk, 2.0 = espresso, 3.0 = fold, 4.0 = v60
+uniform float u_impulse;    // 0..1 smooth surge on step change or pointer interaction
+uniform vec3 u_accent;      // normalized RGB (0..1)
+uniform vec2 u_pointer;     // normalized 0..1 cursor position
+
+${NOISE_GLSL}
 
 // Sparkling micro-effervescence lattice in upward flow
 float bubbles(vec2 uv, float speed, float density, float seed) {
@@ -167,38 +174,30 @@ vec4 renderAmbient(vec2 uv) {
     return vec4((auraCol + bubbleCol) * alpha, alpha);
   }
 
-  // Coffee Atelier: calm domain-warped satin silk fluid reacting smoothly to stage & cursor
-  float speed = 0.11 + u_impulse * 0.18 + u_stirEnergy * 0.16;
+  // Minimal Coffee Atelier: serene wide-wavelength silk luminance around vessel & stage
+  float speed = 0.08 + u_impulse * 0.1 + u_stirEnergy * 0.12;
   float t = u_time * speed;
   float ptrDist = length(p - ptr);
-  vec2 ptrPush = (p - ptr) * exp(-ptrDist * 3.4) * (0.14 + u_impulse * 0.24);
+  vec2 ptrPush = (p - ptr) * exp(-ptrDist * 2.2) * (0.06 + u_impulse * 0.12);
 
-  vec2 q = p * 1.25 - ptrPush;
+  vec2 q = p * 0.52 - ptrPush;
   vec2 warp1 = vec2(
-    fbm(q + vec2(t * 0.45, -t * 0.32)),
-    fbm(q + vec2(-t * 0.38, t * 0.42) + 3.7)
+    fbm(q + vec2(t * 0.35, -t * 0.25)),
+    fbm(q + vec2(-t * 0.28, t * 0.32) + 3.7)
   );
-  vec2 warp2 = vec2(
-    fbm(q * 1.55 + warp1 * (1.2 + u_stirEnergy * 0.7 + u_impulse * 0.65) + vec2(t * 0.2, 1.4)),
-    fbm(q * 1.55 + warp1 * 1.15 - vec2(t * 0.18, 2.9))
-  );
-  float silk = fbm(q * 1.35 + warp2 * (1.15 + u_pourEnergy * 0.55 + u_impulse * 0.5));
-  float ribbon = exp(-pow(abs(silk - 0.5) * 4.4, 1.65));
-  float sheen = smoothstep(0.42, 0.78, silk) * 0.55;
+  float silk = fbm(q * 0.72 + warp1 * (0.65 + u_stirEnergy * 0.45 + u_impulse * 0.35));
+  float veil = smoothstep(0.28, 0.82, silk);
 
-  // Soft stage halo weaving silk across both glass & editorial stage without hard boxing
-  float cursorHalo = exp(-ptrDist * 2.4) * (0.18 + u_impulse * 0.32);
-  float stageAura = smoothstep(1.24, 0.16, length((uv - vec2(0.56, 0.50)) * vec2(0.84, 1.06)));
+  float cursorHalo = exp(-ptrDist * 2.0) * (0.09 + u_impulse * 0.16);
+  float glassFocus = exp(-length((uv - vec2(0.38, 0.52)) * vec2(1.15, 1.45)) * 1.9);
+  float stageAura = smoothstep(1.15, 0.12, length((uv - vec2(0.45, 0.50)) * vec2(0.85, 1.05)));
 
   vec3 primary = moodPrimary(u_mood);
   vec3 secondary = moodSecondary(u_mood);
-  vec3 tint = mix(secondary, primary, clamp(silk * 0.85 + ribbon * 0.45, 0.0, 1.0));
-  vec3 cremaRim = mix(primary, vec3(0.99, 0.94, 0.86), 0.36);
-  vec3 finalCol = mix(tint, cremaRim, ribbon * (0.48 + u_impulse * 0.32) + cursorHalo * 0.42);
-
-  float intensity = mix(0.24, 0.52, clamp(u_fill * 0.65 + u_mood * 0.12, 0.0, 1.0)) + u_impulse * 0.22;
-  float alpha = clamp((ribbon * 0.58 + sheen * 0.34 + cursorHalo * 0.45) * stageAura * intensity, 0.0, 0.72);
-  return vec4(finalCol * alpha, alpha);
+  vec3 tint = mix(secondary, primary, veil * 0.7 + glassFocus * 0.3);
+  float intensity = mix(0.14, 0.26, clamp(u_fill * 0.65 + u_mood * 0.1, 0.0, 1.0)) + u_impulse * 0.12;
+  float alpha = clamp((veil * 0.42 + glassFocus * 0.55 + cursorHalo * 0.5) * stageAura * intensity, 0.0, 0.34);
+  return vec4(tint * alpha, alpha);
 }
 
 vec4 renderGlass(vec2 uv) {
@@ -212,46 +211,88 @@ vec4 renderGlass(vec2 uv) {
   float dx = abs(uv.x - 0.5) - halfW;
   float dy = max(topY - y, y - botY);
   float glassMask = smoothstep(0.014, -0.008, max(dx, dy));
-  if (glassMask <= 0.001) return vec4(0.0);
 
   float fill = clamp(u_fill, 0.0, 1.0);
-  if (fill <= 0.02 && fizzBlend <= 0.02 && u_impulse <= 0.02) return vec4(0.0);
+  float pourActiveVis = clamp(u_pourEnergy * 1.4, 0.0, 1.0) * (1.0 - fizzBlend);
+  if (glassMask <= 0.001 && pourActiveVis <= 0.01) return vec4(0.0);
+  if (fill <= 0.02 && fizzBlend <= 0.02 && u_impulse <= 0.02 && pourActiveVis <= 0.01) return vec4(0.0);
 
   float surfaceY = mix(0.84 - max(fill, 0.08) * 0.40, 0.18, fizzBlend);
   vec2 ptrLocal = vec2(uv.x - u_pointer.x, y - (1.0 - u_pointer.y));
   float ptrNear = exp(-length(ptrLocal) * 6.5) * (1.0 - fizzBlend);
 
-  // Dynamic surface waves driven by pour, stir, impulse, and subtle idle breathing
+  // Volumetric pouring fluid ribbon above and meeting the surface
+  float pourProg = clamp(u_pourProgress, 0.0, 1.0);
+  float clampSurface = clamp(surfaceY, 0.36, 0.84);
+  float streamBot = smoothstep(0.0, 0.22, pourProg) * (clampSurface + 0.035);
+  float streamTop = smoothstep(0.68, 0.98, pourProg) * (clampSurface + 0.035);
+
   float nx = (uv.x - 0.5) * 4.2;
   float idleBreath = step(0.08, fill) * (1.0 - fizzBlend) * 0.0018;
-  float waveAmp = idleBreath + 0.003 + u_pourEnergy * 0.016 + u_stirEnergy * 0.015 + u_impulse * 0.011;
+  float waveAmp = idleBreath + 0.003 + u_pourEnergy * 0.020 + u_stirEnergy * 0.015 + u_impulse * 0.011;
   float wave = sin(nx * 2.8 + u_time * 5.2 + ptrNear * 3.0) * 0.55
              + sin(nx * 5.3 - u_time * 7.8) * 0.30
              + cos(nx * 1.4 + u_time * 2.9) * 0.15;
   float crestY = surfaceY + wave * waveAmp;
   float belowSurface = smoothstep(crestY - 0.012, crestY + 0.016, y);
 
+  vec3 milkCol = vec3(0.98, 0.92, 0.80);
+  vec3 milkSpec = vec3(1.0, 0.98, 0.93);
+  vec3 espressoCore = vec3(0.24, 0.10, 0.04);
+  vec3 espressoCol = vec3(0.56, 0.27, 0.11);
+  vec3 cremaCol = vec3(0.90, 0.62, 0.34);
+
+  float streamAlpha = 0.0;
+  vec3 streamCol = vec3(0.0);
+  float streamCenter = 0.525;
+  if (pourActiveVis > 0.015) {
+    float rippleFlow = fbm(vec2(y * 3.8 - u_time * 4.6, u_time * 0.45));
+    streamCenter = 0.525 + (rippleFlow - 0.5) * 0.016 + sin(y * 14.0 - u_time * 11.0) * 0.004;
+    float pourPower = pow(clamp(u_pourEnergy * 1.15, 0.0, 1.0), 0.48);
+    float baseHalf = mix(0.035, 0.029, u_pourType);
+    float gravityTaper = mix(1.04, 0.72, clamp(y / max(crestY, 0.25), 0.0, 1.0));
+    float belly = 0.92 + 0.14 * sin(y * 24.0 - u_time * 15.0);
+    float halfStreamW = baseHalf * pourPower * gravityTaper * belly;
+
+    float inSpan = smoothstep(streamTop - 0.045, streamTop + 0.02, y)
+                 * smoothstep(streamBot + 0.02, streamBot - 0.04, y)
+                 * smoothstep(0.03, 0.15, y);
+    float distStream = abs(uv.x - streamCenter);
+    float cylMask = smoothstep(halfStreamW * 1.15, halfStreamW * 0.42, distStream) * inSpan;
+    float cylX = clamp((uv.x - streamCenter) / max(halfStreamW, 0.0001), -1.0, 1.0);
+    float cylSpec = exp(-pow((cylX + 0.22) * 2.4, 2.0));
+    float streak = fbm(vec2(cylX * 2.4, y * 7.2 - u_time * 8.2));
+
+    vec3 milkStream = mix(milkCol, milkSpec, cylSpec * 0.75 + streak * 0.2);
+    vec3 espStream = mix(espressoCore, mix(espressoCol, cremaCol, cylSpec * 0.7 + streak * 0.35), clamp(0.45 + cylSpec * 0.55, 0.0, 1.0));
+    streamCol = mix(milkStream, espStream, u_pourType);
+    // Taper fade gently just after plunging below crestY
+    float plungeFade = smoothstep(crestY + 0.055, crestY - 0.01, y);
+    streamAlpha = cylMask * plungeFade * clamp(0.76 + pourPower * 0.20, 0.0, 0.94);
+  }
+
   // Domain-warped organic plumes for espresso/milk pouring, stirring, and subtle convection at rest
   float swirlRate = 0.28 + u_stirEnergy * 1.45 + u_impulse * 0.85;
-  vec2 flowUv = vec2(uv.x - 0.5, y - surfaceY) * vec2(3.5, 4.3);
-  float curl = fbm(flowUv + vec2(sin(u_time * swirlRate) * 0.45, -u_time * (0.22 + u_pourEnergy * 0.72)) + ptrLocal * 1.2);
+  vec2 flowUv = vec2(uv.x - streamCenter, y - surfaceY) * vec2(3.6, 4.4);
+  float curl = fbm(flowUv + vec2(sin(u_time * swirlRate) * 0.45, -u_time * (0.22 + u_pourEnergy * 0.85)) + ptrLocal * 1.2);
+  float plungeMask = exp(-abs(uv.x - streamCenter) * 7.5) * smoothstep(crestY - 0.02, crestY + 0.06, y);
   float idleDrift = step(0.12, fill) * (1.0 - fizzBlend) * (0.14 + ptrNear * 0.36);
-  float pourActive = clamp(u_pourEnergy * 1.3 + u_stirEnergy * (1.0 - fizzBlend) * 1.15 + u_impulse * 0.55 + idleDrift, 0.0, 1.0);
-  float plume = smoothstep(0.30, 0.78, curl) * pourActive;
+  float pourActive = clamp(u_pourEnergy * 1.35 + plungeMask * pourActiveVis * 1.1 + u_stirEnergy * (1.0 - fizzBlend) * 1.15 + u_impulse * 0.55 + idleDrift, 0.0, 1.0);
+  float plume = smoothstep(0.28, 0.78, curl) * pourActive;
 
-  vec3 milkCol = vec3(0.99, 0.94, 0.85);
-  vec3 espressoCol = vec3(0.44, 0.22, 0.10);
-  vec3 cremaCol = vec3(0.86, 0.58, 0.33);
   vec3 stageTone = moodPrimary(u_mood);
-  vec3 pourTint = mix(milkCol, mix(espressoCol, cremaCol, curl), u_pourType);
+  vec3 pourTint = mix(milkCol, mix(espressoCore, cremaCol, curl), u_pourType);
   vec3 stirTint = mix(mix(cremaCol, stageTone, 0.35), milkCol, curl);
   vec3 liquidTint = mix(pourTint, stirTint, clamp(max(u_stirEnergy, idleDrift), 0.0, 0.85));
 
-  // Luminous meniscus specular rim for coffee pour guide only (hidden on pre-filled Mojito photography)
+  // Soft broad splash glow & localized meniscus rim around pour impact
+  float impactDist = length(vec2((uv.x - streamCenter) * 1.05, (y - crestY) * 2.6));
+  float splash = exp(-impactDist * 8.5) * pourActiveVis * smoothstep(0.14, 0.28, pourProg) * (1.0 - smoothstep(0.74, 0.96, pourProg)) * 0.44;
+  float streamFocus = mix(0.28, 0.85, exp(-abs(uv.x - streamCenter) * 4.2));
   float meniscusDist = abs(y - crestY);
-  float meniscusBase = step(0.08, fill) * (0.12 + u_pourEnergy * 0.55 + u_stirEnergy * 0.45 + u_impulse * 0.35 + ptrNear * 0.22);
+  float meniscusBase = step(0.08, fill) * (0.08 + (u_pourEnergy * 0.42 * streamFocus) + u_stirEnergy * 0.36 + u_impulse * 0.28 + ptrNear * 0.20);
   float meniscus = exp(-meniscusDist * 155.0) * meniscusBase * (1.0 - fizzBlend);
-  vec3 meniscusCol = mix(milkCol, cremaCol, u_pourType * 0.65);
+  vec3 meniscusCol = mix(milkCol, cremaCol, u_pourType * 0.72);
 
   // Fizzy sparkle inside mojito glasses only
   float effervescence = 0.0;
@@ -261,15 +302,17 @@ vec4 renderGlass(vec2 uv) {
     effervescence = (b1 * 0.65 + b2 * 0.55) * u_fizz;
   }
 
-  float swirlAlpha = belowSurface * plume * 0.34;
+  float swirlAlpha = belowSurface * plume * 0.44;
   float fizzAlpha = belowSurface * effervescence * 0.72;
-  float alpha = clamp((swirlAlpha + meniscus + fizzAlpha) * glassMask, 0.0, 0.86);
+  float interiorAlpha = clamp((swirlAlpha + meniscus + splash + fizzAlpha) * glassMask, 0.0, 0.90);
 
-  vec3 rgb = liquidTint * swirlAlpha
-           + meniscusCol * meniscus * 1.15
-           + mix(u_accent, vec3(1.0, 0.98, 0.95), 0.65) * fizzAlpha;
+  vec3 interiorRgb = liquidTint * swirlAlpha
+                   + meniscusCol * (meniscus + splash) * 1.15
+                   + mix(u_accent, vec3(1.0, 0.98, 0.95), 0.65) * fizzAlpha;
 
-  return vec4(rgb, alpha);
+  vec3 combinedRgb = interiorRgb * glassMask + streamCol * streamAlpha * (1.0 - interiorAlpha * 0.35);
+  float combinedAlpha = clamp(interiorAlpha + streamAlpha * (1.0 - interiorAlpha * 0.35), 0.0, 0.96);
+  return vec4(combinedRgb, combinedAlpha);
 }
 
 void main() {
@@ -363,6 +406,7 @@ function createWebGLRenderer(canvas: HTMLCanvasElement): SimulationController | 
       u_mode: gl.getUniformLocation(program, "u_mode"),
       u_fill: gl.getUniformLocation(program, "u_fill"),
       u_pourEnergy: gl.getUniformLocation(program, "u_pourEnergy"),
+      u_pourProgress: gl.getUniformLocation(program, "u_pourProgress"),
       u_stirEnergy: gl.getUniformLocation(program, "u_stirEnergy"),
       u_pourType: gl.getUniformLocation(program, "u_pourType"),
       u_fizz: gl.getUniformLocation(program, "u_fizz"),
@@ -496,6 +540,7 @@ function createWebGLRenderer(canvas: HTMLCanvasElement): SimulationController | 
     gl.uniform1f(uniforms.u_mode, state.mode === "ambient" ? 1 : 0);
     gl.uniform1f(uniforms.u_fill, state.fill);
     gl.uniform1f(uniforms.u_pourEnergy, state.pourEnergy);
+    gl.uniform1f(uniforms.u_pourProgress, state.pourProgress ?? 0.5);
     gl.uniform1f(uniforms.u_stirEnergy, state.stirEnergy);
     gl.uniform1f(uniforms.u_pourType, smoothPourType);
     gl.uniform1f(uniforms.u_fizz, state.fizz ?? 0);
@@ -510,6 +555,7 @@ function createWebGLRenderer(canvas: HTMLCanvasElement): SimulationController | 
   }
 
   return {
+    isWebGL: false,
     update(next: LiquidSimulationState) {
       if (
         next.pointerX !== undefined && next.pointerY !== undefined &&
@@ -831,6 +877,7 @@ function createCanvas2DSimulation(canvas: HTMLCanvasElement): SimulationControll
   }
 
   return {
+    isWebGL: false,
     update(next: LiquidSimulationState) {
       state = next;
       wake();
@@ -850,4 +897,179 @@ function createCanvas2DSimulation(canvas: HTMLCanvasElement): SimulationControll
  */
 export function createLiquidSimulation(canvas: HTMLCanvasElement): SimulationController {
   return createWebGLRenderer(canvas) ?? createCanvas2DSimulation(canvas);
+}
+
+export type FluidMorphState = {
+  fromImg: HTMLImageElement | null;
+  toImg: HTMLImageElement | null;
+  morph: number;
+};
+
+export type FluidMorphController = {
+  isWebGL: boolean;
+  update: (next: FluidMorphState) => void;
+  destroy: () => void;
+};
+
+const MORPH_FRAGMENT_SHADER = `
+precision highp float;
+
+varying vec2 v_uv;
+
+uniform sampler2D u_texFrom;
+uniform sampler2D u_texTo;
+uniform vec2 u_res;
+uniform float u_fromAspect;
+uniform float u_toAspect;
+uniform float u_morph;
+
+vec2 coverUv(vec2 uv, float viewAspect, float texAspect) {
+  vec2 ratio = viewAspect > texAspect
+    ? vec2(1.0, texAspect / max(viewAspect, 0.001))
+    : vec2(viewAspect / max(texAspect, 0.001), 1.0);
+  return clamp((uv - 0.5) * ratio + 0.5, 0.002, 0.998);
+}
+
+void main() {
+  float viewAspect = u_res.x / max(u_res.y, 1.0);
+  float m = smoothstep(0.0, 1.0, clamp(u_morph, 0.0, 1.0));
+  vec3 colFrom = texture2D(u_texFrom, coverUv(v_uv, viewAspect, u_fromAspect)).rgb;
+  vec3 colTo = texture2D(u_texTo, coverUv(v_uv, viewAspect, u_toAspect)).rgb;
+  gl_FragColor = vec4(mix(colFrom, colTo, m), 1.0);
+}
+`;
+
+/**
+ * Clean GPU optical sequence blender for matched studio frame sequences.
+ */
+export function createFluidMorphSimulation(canvas: HTMLCanvasElement): FluidMorphController {
+  const attrs: WebGLContextAttributes = { alpha: false, antialias: true, powerPreference: "high-performance" };
+  const gl = (canvas.getContext("webgl2", attrs) || canvas.getContext("webgl", attrs)) as
+    | WebGL2RenderingContext
+    | WebGLRenderingContext
+    | null;
+
+  if (!gl) return { isWebGL: false, update: () => {}, destroy: () => {} };
+
+  let program: WebGLProgram | null = null;
+  let buffer: WebGLBuffer | null = null;
+  let uniforms: Record<string, WebGLUniformLocation | null> = {};
+  const texCache = new Map<string, { tex: WebGLTexture; aspect: number }>();
+
+  function setupProgram() {
+    if (!gl) return false;
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, MORPH_FRAGMENT_SHADER);
+    if (!vs || !fs) return false;
+    program = gl.createProgram();
+    if (!program) return false;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      program = null;
+      return false;
+    }
+    buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const posLoc = gl.getAttribLocation(program, "a_pos");
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    uniforms = {
+      u_texFrom: gl.getUniformLocation(program, "u_texFrom"),
+      u_texTo: gl.getUniformLocation(program, "u_texTo"),
+      u_res: gl.getUniformLocation(program, "u_res"),
+      u_fromAspect: gl.getUniformLocation(program, "u_fromAspect"),
+      u_toAspect: gl.getUniformLocation(program, "u_toAspect"),
+      u_morph: gl.getUniformLocation(program, "u_morph"),
+    };
+    return true;
+  }
+
+  if (!setupProgram()) return { isWebGL: false, update: () => {}, destroy: () => {} };
+
+  function resolveTexture(img: HTMLImageElement | null) {
+    if (!gl || !img || !img.complete || img.naturalWidth <= 0) return null;
+    const key = img.currentSrc || img.src;
+    const cached = texCache.get(key);
+    if (cached) return cached;
+    const tex = gl.createTexture();
+    if (!tex) return null;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    const entry = { tex, aspect: img.naturalWidth / Math.max(1, img.naturalHeight) };
+    texCache.set(key, entry);
+    return entry;
+  }
+
+  let state: FluidMorphState = { fromImg: null, toImg: null, morph: 1 };
+  let width = 1;
+  let height = 1;
+  let destroyed = false;
+
+  function drawFrame() {
+    if (destroyed || !gl || !program || gl.isContextLost()) return;
+    const texTo = resolveTexture(state.toImg) ?? resolveTexture(state.fromImg);
+    if (!texTo) return;
+    const texFrom = resolveTexture(state.fromImg) ?? texTo;
+
+    gl.useProgram(program);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texFrom.tex);
+    gl.uniform1i(uniforms.u_texFrom, 0);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, texTo.tex);
+    gl.uniform1i(uniforms.u_texTo, 1);
+
+    gl.uniform2f(uniforms.u_res, width, height);
+    gl.uniform1f(uniforms.u_fromAspect, texFrom.aspect);
+    gl.uniform1f(uniforms.u_toAspect, texTo.aspect);
+    gl.uniform1f(uniforms.u_morph, state.morph);
+
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = Math.max(1, Math.round(rect.width * dpr));
+    height = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    gl?.viewport(0, 0, width, height);
+    if (state.toImg || state.fromImg) drawFrame();
+  }
+
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(canvas);
+  resize();
+
+  return {
+    isWebGL: true,
+    update(next: FluidMorphState) {
+      state = next;
+      if (!destroyed) drawFrame();
+    },
+    destroy() {
+      destroyed = true;
+      resizeObserver.disconnect();
+      for (const { tex } of texCache.values()) gl?.deleteTexture(tex);
+      texCache.clear();
+      if (buffer) gl?.deleteBuffer(buffer);
+      if (program) gl?.deleteProgram(program);
+    },
+  };
 }

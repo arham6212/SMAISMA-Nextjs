@@ -12,9 +12,12 @@ type PreparationStage = {
   name: Translation;
   craft?: Translation;
   image: string;
+  actionImage?: string;
+  actionFrames?: string[];
   note?: Translation;
   scrollWeight?: number;
   reveal?: "rise" | "sink";
+  ice?: boolean;
   pour?: "milk" | "espresso";
   kettle?: "bloom" | "spiral";
   drain?: boolean;
@@ -119,36 +122,50 @@ export const spanishLatte = {
     {
       name: ["Ice", "الثلج"],
       craft: ["Slow dilution", "ذوبان بطيء"],
+      actionFrames: [
+        "preparation/spanish-latte/frame-ice-01",
+        "preparation/spanish-latte/frame-ice-02",
+        "preparation/spanish-latte/frame-ice-03",
+        "preparation/spanish-latte/frame-ice-04",
+        "preparation/spanish-latte/frame-ice-05",
+        "preparation/spanish-latte/frame-ice-06",
+        "preparation/spanish-latte/frame-ice-07",
+        "preparation/spanish-latte/frame-ice-08",
+      ],
       image: "preparation/spanish-latte/soft-ice",
       note: ["Dense, large cubes chill fast while keeping dilution slow.", "المكعبات الكبيرة تبرّد المشروب بسرعة مع إبطاء الذوبان."],
-      scrollWeight: 0.9,
+      ice: true,
+      scrollWeight: 1.25,
     },
     {
       name: ["Sweet milk", "الحليب المحلّى"],
       craft: ["Density layering", "تدرّج الكثافة"],
-      image: "preparation/spanish-latte/soft-milk",
+      actionImage: "preparation/spanish-latte/frame-milk-pour",
+      image: "preparation/spanish-latte/frame-milk-filled",
       referenceIngredients: ["sweetened condensed milk", "milk"],
       note: ["Rich condensed milk anchors the base beneath cold milk.", "يستقر الحليب المكثف في القاع أسفل الحليب البارد لقوام متوازن."],
-      scrollWeight: 1.05,
+      scrollWeight: 1.15,
       reveal: "rise",
       pour: "milk",
     },
     {
       name: ["Espresso", "الإسبريسو"],
       craft: ["Crema marbling", "تموّج الكريما"],
-      image: "preparation/spanish-latte/soft-espresso",
+      actionImage: "preparation/spanish-latte/frame-espresso-pour",
+      image: "preparation/spanish-latte/frame-espresso-layered",
       referenceIngredients: ["espresso"],
       note: ["Pouring slowly over ice preserves crema and layers the roast.", "السكب البطيء فوق الثلج يحافظ على الكريما ويُظهر طبقات الإسبريسو."],
-      scrollWeight: 1.3,
+      scrollWeight: 1.25,
       reveal: "sink",
       pour: "espresso",
     },
     {
       name: ["Stir and serve", "حرّك وقدّم"],
       craft: ["Gentle fold", "مزج متناغم"],
-      image: "preparation/spanish-latte/soft-latte",
+      actionImage: "preparation/spanish-latte/frame-stirring",
+      image: "preparation/spanish-latte/frame-finished-latte",
       note: ["One gentle stir folds sweetness and roast into caramel ribbons.", "تحريك هادئ واحد يمزج الحلاوة مع الإسبريسو في تموّجات كراميل متناغمة."],
-      scrollWeight: 1.2,
+      scrollWeight: 1.35,
       stir: true,
     },
   ],
