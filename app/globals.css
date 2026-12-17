@@ -1590,9 +1590,13 @@ svg { flex: none; stroke-width: 1.65; }
   overflow: hidden;
   mask-image:
     linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 8%, #000 84%, transparent 99%);
+    linear-gradient(to bottom, transparent 0%, #000 8%, #000 var(--preparation-fade-start, 84%), transparent 99%);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
+}
+.preparation-portrait[data-product="spanish-latte"] {
+  --preparation-fade-start: 92%;
+  scale: .9;
 }
 .preparation-frame, .preparation-window, .preparation-shot, .preparation-frame img {
   position: absolute;

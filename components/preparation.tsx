@@ -311,7 +311,7 @@ export default function Preparation({ product, preparation, flavor }: { product:
               style={framing ? { "--frame-x": framing.x + "%", "--frame-y": framing.y + "%", "--frame-scale": framing.scale } as CSSProperties : undefined}>
               <div className="preparation-window">
                 <div className="preparation-shot">
-                  <img src={`/images/${image}.webp`} alt="" decoding="async" fetchPriority={index === 0 ? "high" : "auto"}
+                  <img src={`/images/${image}.webp${image.includes("/frame-") ? "?v=2" : ""}`} alt="" decoding="async" fetchPriority={index === 0 ? "high" : "auto"}
                     onError={({ currentTarget }) => {
                       const poster = `/images/${stages[0].image}.webp`;
                       if (currentTarget.getAttribute("src") !== poster) currentTarget.src = poster;
