@@ -3,9 +3,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { AddedProduct, MenuOverride } from "../lib/catalogue";
 import { defaultHours, type SiteSettings } from "../lib/site-settings";
-import { brand } from "../lib/catalogue";
+import { brand, defaultFeatured, hasSeededCatalogue, isPrintedProduct, productImage, toMenuProduct } from "../lib/catalogue";
 import { contact, normalizePhone } from "../lib/contact";
 import { Photo } from "./ui";
+import { CommerceAdmin } from "./commerce-admin";
 
 export interface AdminItem {
   id: string;
@@ -76,7 +77,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"menu" | "site" | "rewards" | "inbox">("menu");
+  const [tab, setTab] = useState<keyof typeof tabLabels>("menu");
 
   useEffect(() => setToken(sessionStorage.getItem(tokenKey)), []);
 
@@ -101,7 +102,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
       if (!(await api("/rest/v1/admins?select=user_id", token)).length) return signOut("This account is not an admin.");
       const [rows, products]: [MenuOverride[], AddedProduct[]] = await Promise.all([
         api("/rest/v1/menu_overrides?select=*", token),
-        api("/rest/v1/menu_products?select=*&order=created_at", token),
+        api("/rest/v1/menu_products?select=*&order=sort_order.asc.nullslast,created_at.asc,id.asc", token),
       ]);
       setAdded(products);
       setOverrides(Object.fromEntries(rows.map((row) => [row.product_id, row])));
@@ -135,14 +136,25 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     </form>
   </AdminShell>;
 
-  // Added products come live from Supabase, so new ones show before the admin site is rebuilt.
+  if (!overrides) return <AdminShell actions={<button className="button secondary" type="button" disabled={busy} onClick={() => signOut()}>Sign out</button>}><p role="status">{message || "Checking staff access…"}</p></AdminShell>;
+
+  // Live database rows include both imported menu products and staff additions.
   const addedIds = new Set(added.map(({ id }) => id));
   const categoryName = (id: string) => categories.find((category) => category.id === id)?.name ?? id;
-  const items: AdminItem[] = [...printedItems.filter(({ id }) => !addedIds.has(id)), ...added.map((row) => ({
-    id: row.id, category: categoryName(row.category), name_en: row.name_en, name_ar: row.name_ar,
-    description_en: row.description_en, description_ar: row.description_ar, price: row.price,
-    available: true, listed: true, featured: null, photo: row.photo_url, added: true,
-  }))];
+  const seeded = hasSeededCatalogue || added.some(row => row.details != null);
+  const liveItems: AdminItem[] = added.map(row => {
+    const product = toMenuProduct(row);
+    const original = printedItems.find(item => item.id === row.id);
+    return {
+      id: row.id, category: categoryName(row.category), name_en: row.name_en, name_ar: row.name_ar,
+      description_en: row.description_en, description_ar: row.description_ar, price: row.price,
+      available: row.details ? product.available !== false : original?.available ?? true,
+      listed: row.details ? product.listedOnMenu : original?.listed ?? true,
+      featured: defaultFeatured[row.id] ?? null, photo: productImage(product) ?? original?.photo ?? null,
+      added: !row.details && !isPrintedProduct(row.id),
+    };
+  });
+  const items: AdminItem[] = seeded ? liveItems : [...printedItems.filter(({ id }) => !addedIds.has(id)), ...liveItems];
   const photoOf = (item: AdminItem) => overrides?.[item.id]?.photo_url ?? item.photo;
 
   const addProduct = (event: FormEvent<HTMLFormElement>) => {
@@ -242,15 +254,18 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     .map(({ item }) => overrides?.[item.id]?.name_en ?? item.name_en);
 
   return <AdminShell actions={<>
-    {(tab === "menu" || tab === "site") && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
-    <button className="button secondary" type="button" onClick={() => signOut()}>Sign out</button>
+    {(tab !== "rewards" && tab !== "inbox") && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
+    <button className="button secondary" type="button" disabled={busy} onClick={() => signOut()}>Sign out</button>
   </>}>
     <nav className="admin-tabs" aria-label="Admin sections">
-      {(["menu", "site", "rewards", "inbox"] as const).map((name) => <button key={name} type="button" aria-pressed={tab === name}
+      {(Object.keys(tabLabels) as (keyof typeof tabLabels)[]).map((name) => <button key={name} type="button" aria-pressed={tab === name} disabled={busy}
         onClick={() => { setTab(name); setMessage(""); }}>{tabLabels[name]}</button>)}
     </nav>
     <p className="admin-status" role="status">{message}</p>
-    {tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} />
+    {tab === "coffee" || tab === "catering" || tab === "wholesale" ? <CommerceAdmin key={tab} kind={tab}
+      request={(path, init) => api(path, token, init)} upload={(id, file) => uploadPhoto(token, id, file)}
+      run={run} done={setMessage} busy={busy} items={items.map(item => ({ id: item.id, name_en: overrides[item.id]?.name_en ?? item.name_en }))} />
+      : tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} />
       : tab === "rewards" ? <RewardsDesk token={token} run={run} done={setMessage} /> : <>
     {overrides && <p className="admin-featured"><strong>Homepage carousel:</strong> {featuredOrder.join(" → ") || "empty"}</p>}
     {overrides && <details className="admin-item admin-new">
@@ -313,7 +328,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   </AdminShell>;
 }
 
-const tabLabels = { menu: "Menu", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox" };
+const tabLabels = { menu: "Menu", coffee: "Coffee beans", catering: "Catering", wholesale: "Wholesale", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox" };
 const siteFields = ["hours_en", "hours_ar", "banner_en", "banner_ar"] as const;
 
 function SiteForm({ token, run, done }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void }) {
@@ -425,6 +440,7 @@ const kindLabels = { events: "Event inquiry", wholesale: "Wholesale inquiry", fe
 function Inbox({ token, run }: { token: string; run: (task: () => Promise<void>) => Promise<void> }) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [showHandled, setShowHandled] = useState(false);
+  const [kind, setKind] = useState<Message["kind"] | "all">("all");
 
   useEffect(() => {
     void run(async () => setMessages(await api(`/rest/v1/messages?select=*&order=created_at.desc&handled=is.${showHandled}`, token)));
@@ -436,10 +452,13 @@ function Inbox({ token, run }: { token: string; run: (task: () => Promise<void>)
     setMessages((current) => current?.filter(({ id }) => id !== message.id) ?? null);
   });
 
+  const filtered = messages?.filter(message => kind === "all" || message.kind === kind);
   return <section className="admin-group">
-    <label className="admin-check"><input type="checkbox" checked={showHandled} onChange={(event) => setShowHandled(event.target.checked)} />Show handled messages</label>
-    {!messages ? <p>Loading…</p> : !messages.length ? <p>{showHandled ? "No handled messages." : "No new messages."}</p> :
-      messages.map((message) => <article key={message.id} className="admin-item admin-message">
+    <div className="admin-row"><label>Inquiry type<select value={kind} onChange={event => setKind(event.target.value as Message["kind"] | "all")}><option value="all">All inquiries</option><option value="events">Catering</option><option value="wholesale">Wholesale</option><option value="feedback">Feedback</option></select></label>
+    <label className="admin-check"><input type="checkbox" checked={showHandled} onChange={(event) => setShowHandled(event.target.checked)} />Show handled messages</label></div>
+    <p className="admin-featured">Website enquiries sent to the inbox appear here. WhatsApp conversations remain in WhatsApp.</p>
+    {!filtered ? <p>Loading…</p> : !filtered.length ? <p>{showHandled ? "No handled messages." : "No new messages."}</p> :
+      filtered.map((message) => <article key={message.id} className="admin-item admin-message">
         <header className="admin-row">
           <strong>{kindLabels[message.kind]}</strong>
           <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</time>
@@ -463,7 +482,7 @@ function Inbox({ token, run }: { token: string; run: (task: () => Promise<void>)
 function AdminShell({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
   return <main className="container admin">
     <header className="admin-header">
-      <h1>Menu admin</h1>
+      <h1>SMAISMA admin</h1>
       {actions && <div className="button-row">{actions}</div>}
     </header>
     {children}

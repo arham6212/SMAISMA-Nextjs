@@ -1,9 +1,12 @@
 import { findProduct, type Translation } from "./catalogue";
+import { coffeeOrigins } from "./coffee-beans";
 
 export const pages: Record<string, Translation> = {
   menu: ["Menu", "القائمة"], rewards: ["Rewards", "المكافآت"], more: ["More", "المزيد"],
   compare: ["Compare Drinks", "قارن المشروبات"], finder: ["Drink Finder", "دليل المشروبات"],
   "finder/result": ["Your Drink Match", "مشروبك المناسب"], "coffee-lab": ["Coffee Lab", "مختبر القهوة"], events: ["Events & Catering", "الفعاليات والضيافة"],
+  beans: ["Coffee Beans", "حبوب البن"], "beans/basket": ["Coffee Basket", "سلة القهوة"],
+  ...Object.fromEntries(coffeeOrigins.map(origin => [`beans/${origin.id}`, origin.name])),
   "events/inquiry": ["Event Inquiry", "استفسار عن فعالية"], wholesale: ["Wholesale Coffee", "القهوة بالجملة"],
   "wholesale/inquiry": ["Wholesale Inquiry", "استفسار عن الجملة"], story: ["Our Story", "قصتنا"],
   branches: ["Our Branches", "فروعنا"], feedback: ["Feedback", "الملاحظات"],

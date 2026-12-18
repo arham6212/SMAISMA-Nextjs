@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { FlavoredSmaisma, Smaisma } from "../../components/smaisma";
 import { categories, findProduct, products, resolveCategory } from "../../lib/catalogue";
 import { pages, pageTitle } from "../../lib/titles";
+import { findCoffeeOrigin } from "../../lib/coffee-beans";
 
 const retiredRewardPaths = ["rewards/claim", "rewards/redeem", "rewards/voucher"];
 
@@ -23,9 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
   const [section, id] = slug;
   const product = (section === "product" || section === "prepare") ? findProduct(id) : undefined;
   const category = section === "menu" ? categories.find((item) => item.id === resolveCategory(id)) : undefined;
-  const description = product ? `${product.name[0]}: ${product.profile[0]}` :
+  const origin = section === "beans" ? findCoffeeOrigin(id) : undefined;
+  const description = origin ? `${origin.name[0]} coffee origin guide: ${origin.headline[0]}. Enquire about current coffee lots at SMAISMA.` : section === "beans" ? "Explore specialty coffee origins and enquire about coffee beans at SMAISMA, Qatar." : section === "wholesale" ? "Specialty coffee bean supply enquiries for cafés, retailers and hospitality businesses in Qatar." : product ? `${product.name[0]}: ${product.profile[0]}` :
     category ? `${category.name[0]} at SMAISMA, Al Wakra Souq. See the full menu with prices.` : undefined;
-  const image = product?.image ?? category?.image;
+  const image = origin?.lot?.image ?? (origin ? "beans/packet" : undefined) ?? product?.image ?? category?.image ?? (["beans", "wholesale"].includes(section) ? "wholesale" : undefined);
   const ogImage = image && (image.startsWith("https://") ? image : `/images/${image}.webp`);
   return { ...(title && { title }), ...(description && { description }),
     ...(ogImage && { openGraph: { siteName: "SMAISMA", type: "website", images: [ogImage] } }) };

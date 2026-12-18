@@ -2,6 +2,7 @@ import source from "../smaisma-menu.json";
 import savedOverrides from "./menu-overrides.json";
 import addedRows from "./menu-products.json";
 import { arabicDescriptions } from "./menu-copy";
+import { commerceValue } from "./commerce";
 import type { MenuDataset, MenuProduct, Translation } from "./menu-schema";
 import { coffeePreparations, icedV60, type ProductPreparation } from "./preparation-scenes";
 
@@ -23,7 +24,7 @@ export interface Product {
   source: MenuProduct;
 }
 
-// Products created in the admin (Supabase menu_products), pulled before each build.
+// Database catalogue records, pulled before each build. Seeded rows retain their complete product profile.
 export interface AddedProduct {
   id: string;
   category: string;
@@ -35,10 +36,18 @@ export interface AddedProduct {
   price: number | null;
   photo_url: string | null;
   created_at: string;
+  details?: MenuProduct | null;
+  sort_order?: number | null;
 }
 
 // Added products start with a blank recipe record: no taste, allergen or comparison claims until someone verifies them.
 export function toMenuProduct(row: AddedProduct): MenuProduct {
+  if (row.details) return {
+    ...row.details,
+    id: row.id, category: row.category, kind: row.kind, name: row.name_en, arabicName: row.name_ar,
+    menuLabel: row.details.menuLabel, description: row.description_en, price: row.price,
+    visual: { ...row.details.visual, photograph: row.photo_url ?? row.details.visual.photograph },
+  };
   return {
     id: row.id, name: row.name_en, arabicName: row.name_ar, menuLabel: row.name_en, kind: row.kind, category: row.category,
     price: row.price, currency: "QAR", description: row.description_en, ingredients: [],
@@ -55,11 +64,30 @@ export function toMenuProduct(row: AddedProduct): MenuProduct {
   };
 }
 
-const addedProducts = addedRows as AddedProduct[];
+const databaseProducts = addedRows as AddedProduct[];
 const printed = source as MenuDataset;
-export const menuDataset: MenuDataset = { ...printed, products: [...printed.products, ...addedProducts.map(toMenuProduct)] };
+const localProducts = new Map(printed.products.map(item => [item.id, item]));
+export const isPrintedProduct = (id: string) => localProducts.has(id);
+const databaseById = new Map(databaseProducts.map(row => [row.id, row]));
+type CatalogueMetadata = Omit<MenuDataset, "products"> & {
+  featured?: Record<string, number>;
+  categoryPresentation?: Record<string, { arabic: string; image?: string }>;
+};
+const metadata = commerceValue<CatalogueMetadata>("menu", "metadata");
+const catalogueBase = metadata ?? printed;
+export const hasSeededCatalogue = metadata != null || databaseProducts.some(row => row.details != null);
+// Once seeded, the database catalogue is authoritative. Keep the printed JSON for unconfigured and pre-migration development.
+export const menuDataset: MenuDataset = {
+  ...catalogueBase,
+  products: hasSeededCatalogue
+    ? databaseProducts.map(toMenuProduct)
+    : [...printed.products.map(item => {
+      const row = databaseById.get(item.id);
+      return row ? toMenuProduct({ ...row, details: row.details ?? item }) : item;
+    }), ...databaseProducts.filter(row => !localProducts.has(row.id)).map(toMenuProduct)],
+};
 export const arabicDescription = (id: string) =>
-  addedProducts.find((row) => row.id === id)?.description_ar || arabicDescriptions[id];
+  databaseById.get(id)?.description_ar || arabicDescriptions[id];
 
 // Admin edits from Supabase, pulled before each build. Null fields keep the printed value.
 export interface MenuOverride {
@@ -96,8 +124,8 @@ const categoryPresentation: Record<string, { arabic: string; image?: string }> =
 
 export const categories = menuDataset.categories.map(({ id, name }) => ({
   id,
-  name: [name, categoryPresentation[id]?.arabic ?? name] as Translation,
-  image: categoryPresentation[id]?.image,
+  name: [name, (metadata?.categoryPresentation ?? categoryPresentation)[id]?.arabic ?? name] as Translation,
+  image: (metadata?.categoryPresentation ?? categoryPresentation)[id]?.image,
 }));
 
 // Maps semantic keys to artwork already in this project. Unmapped products use a text card.
@@ -142,6 +170,8 @@ const productImages: Record<string, string> = {
   "vanilla-saffron-ice-cream": "menu/vanilla-saffron-ice-cream",
 };
 
+export const productImage = (item: MenuProduct) => item.visual.photograph ?? productImages[item.visual.assetKey];
+
 export const products: Product[] = menuDataset.products.filter((item) => overrides[item.id]?.listed ?? item.listedOnMenu).map((item) => {
   const edit = overrides[item.id];
   return {
@@ -150,7 +180,7 @@ export const products: Product[] = menuDataset.products.filter((item) => overrid
   name: [edit?.name_en ?? item.name, edit?.name_ar ?? item.arabicName],
   price: (edit?.price ?? item.price) ?? undefined,
   profile: [edit?.description_en ?? item.description, edit?.description_ar ?? arabicDescription(item.id) ?? item.description],
-  image: edit?.photo_url ?? item.visual.photograph ?? productImages[item.visual.assetKey],
+  image: edit?.photo_url ?? productImage(item),
   coffee: item.customerConfirmed?.coffee,
   flavors: item.customerConfirmed?.flavors,
   preparation: coffeePreparations[item.id],
@@ -160,7 +190,9 @@ export const products: Product[] = menuDataset.products.filter((item) => overrid
 });
 
 // Homepage carousel order until the admin changes it. Keyed by menu id, so the V60 is "filtered-coffee".
-export const defaultFeatured: Record<string, number> = { "spanish-latte": 1, "filtered-coffee": 2, matcha: 3, "strawberry-mojito": 4 };
+const printedFeatured: Record<string, number> = { "spanish-latte": 1, "filtered-coffee": 2, matcha: 3, "strawberry-mojito": 4 };
+
+export const defaultFeatured = metadata?.featured ?? printedFeatured;
 
 // The carousel needs a photo, so drinks without one are skipped.
 export const featuredProducts = products

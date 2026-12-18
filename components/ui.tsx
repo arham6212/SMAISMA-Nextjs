@@ -34,7 +34,7 @@ const nav: { href: string; text: Translation; icon: LucideIcon; area: string[] }
   { href: "/", text: ["Home", "الرئيسية"], icon: Home, area: [""] },
   { href: "/menu", text: ["Menu", "القائمة"], icon: LayoutGrid, area: ["menu", "product", "compare"] },
   { href: "/rewards", text: ["Rewards", "المكافآت"], icon: Gift, area: ["rewards"] },
-  { href: "/more", text: ["More", "المزيد"], icon: MoreHorizontal, area: ["more", "events", "wholesale", "story", "branches", "feedback"] },
+  { href: "/more", text: ["More", "المزيد"], icon: MoreHorizontal, area: ["more", "events", "beans", "wholesale", "story", "branches", "feedback"] },
 ];
 
 export function BottomNavigation({ section }: { section: string }) {

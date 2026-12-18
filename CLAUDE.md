@@ -97,13 +97,13 @@ The launch splash, hovers and the drawers are CSS transitions/keyframes. The glo
 - The cup mark is redrawn by hand as a vector (`CUP` path in `scripts/build-icons.mjs`). That script builds every icon: `app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`, `public/icon-{192,512}.png`, `public/icon-maskable-512.png`, and the exports in `public/brand/` and `public/brand/png/`. Re-run `node scripts/build-icons.mjs` after editing either source.
 - The launch splash (in `app/layout.tsx`) shows the mark, name and tagline in both languages; CSS picks the one matching `<html lang>`, which the head script sets from the saved language before paint.
 
-## Menu admin (admin flavor)
+## Admin
 
 One codebase, two Vercel projects from the same repo:
-- **Customer site** (smaisma.vercel.app): no `APP_FLAVOR`. `/admin` and `/api/publish` return 404.
-- **Admin site**: `APP_FLAVOR=admin` plus `VERCEL_DEPLOY_HOOK_URL` (the customer project's deploy hook). The menu editor is at `/admin`.
+- **Customer site** (smaisma.vercel.app): staff can sign in at /admin. The authenticated publish endpoint requires a staff account and server-only deploy hook.
+- **Optional separate admin site**: APP_FLAVOR=admin keeps the entire deployment out of search. Set VERCEL_DEPLOY_HOOK_URL (the customer project deploy hook) on any deployment from which staff publish.
 
-Data flow: `smaisma-menu.json` stays the printed base. Admin edits (price, in stock, shown on menu, homepage carousel position, EN/AR name and description) go to Supabase `menu_overrides`, which stores only the fields that differ from the printed menu. `scripts/pull-menu-overrides.mjs` runs before `dev`, `build` and `typecheck` and writes `lib/menu-overrides.json` (gitignored; `{}` when Supabase env is missing). `lib/catalogue.ts` merges it, so every customer page stays static. **Publish changes** in the admin calls the deploy hook, and the customer site rebuilds in about two minutes. If Supabase fails during a configured build, the build fails rather than shipping printed prices over saved edits.
+Data flow: the imported Supabase menu_products is the authoritative catalogue after the seed migration, including full original product profiles in details, bilingual descriptions, prices and artwork references. smaisma-menu.json remains an offline fallback and historical seed. Admin edits (price, in stock, shown on menu, homepage carousel position, EN/AR name and description) go to Supabase menu_overrides, which stores the differences from the database base. `scripts/pull-menu-overrides.mjs` runs before `dev`, `build` and `typecheck` and writes `lib/menu-overrides.json` (gitignored; `{}` when Supabase env is missing). `lib/catalogue.ts` merges it, so every customer page stays static. **Publish changes** in the admin calls the deploy hook, and the customer site rebuilds in about two minutes. If Supabase fails during a configured build, the build fails rather than shipping printed prices over saved edits.
 
 Setup: run `supabase/migrations/20261213000000_menu_overrides.sql`, create staff users in Supabase Auth, then `insert into public.admins (user_id) values ('<auth user id>');`. Env vars are in `.env.example`. The admin signs in with email and password through the Supabase REST APIs (no supabase-js); the session lasts one hour, then asks to sign in again.
 
@@ -117,7 +117,7 @@ With Supabase env set, `Inquiry` in `components/services.tsx` inserts into `publ
 
 ## Added products and photos
 
-Staff add products in the admin (**Add a product**). They are stored in Supabase `menu_products`. `scripts/pull-menu-overrides.mjs` also writes `lib/menu-products.json` (gitignored), and `lib/catalogue.ts` appends them to `menuDataset.products` through `toMenuProduct`. From there they work like printed products: menu, product page and later edits through `menu_overrides`. Added products carry no taste, allergen or caffeine claims and are not comparable until someone fills in a full record in `smaisma-menu.json`.
+Staff add products in the admin (**Add a product**). All original and newly added products are stored in Supabase menu_products. scripts/pull-menu-overrides.mjs writes lib/menu-products.json (gitignored), and lib/catalogue.ts reads the rows through toMenuProduct, preserving imported product details, menu ordering, and stable IDs without duplication. New products have no taste, allergen or caffeine claims and are not comparable until a verified details record is supplied.
 
 Photos upload to the public Storage bucket `menu-photos`. The admin resizes them to at most 1600px JPEG first. `menu_overrides.photo_url` replaces any product's photo; `Photo` in `components/ui.tsx` accepts a full `https://` URL as well as an image name. Deleting an added product leaves its photo file in the bucket. Run `supabase/migrations/20261213030000_menu_products.sql` after the other migrations.
 
@@ -129,4 +129,17 @@ Staff edit these in the admin's **Hours & banner** tab. They live in the single 
 
 Staff stamp cards in the admin's **Rewards** tab by the customer's phone (`normalizePhone` in `lib/contact.ts` adds 974 to 8-digit numbers). Cards live in Supabase `reward_cards`, every change in `reward_events` with the staff account. Only admins can read either table; changes go through the `reward_add` and `reward_new_token` functions, which check the caller is an admin.
 
-Customers never look up a phone number. Staff send a link (`/rewards?card=<token>`) to the customer's WhatsApp; the rewards page saves the token on that device, removes it from the address bar, and reads the stamp count live through `reward_card(token)`. **Make a new link** replaces the token if a link leaks. The link uses `contact.site`, because the admin runs on its own domain. Without Supabase env the page shows the old "Coming soon" card. Run `supabase/migrations/20261213050000_reward_cards.sql` after the other migrations.
+Customers never look up a phone number. Staff send a link (`/rewards?card=<token>`) to the customer's WhatsApp; the rewards page saves the token on that device, removes it from the address bar, and reads the stamp count live through `reward_card(token)`. **Make a new link** replaces the token if a link leaks. The link uses `contact.site`, so it points to the customer deployment even if staff use a separate admin domain. Without Supabase env the page shows the old "Coming soon" card. Run `supabase/migrations/20261213050000_reward_cards.sql` after the other migrations.
+
+### Retail, catering and wholesale catalogue
+
+Apply supabase/migrations/20261213060000_commerce_catalogue.sql before deploying this version with Supabase configured. It creates a public catalogue of product information with staff-only writes. The build script writes lib/commerce-catalogue.json (gitignored; empty array without Supabase). Customer pages merge saved entries with existing origin guides and catering defaults.
+
+- **Coffee beans**: edit each of the three existing origin guides' actual lot, farm, process, roast, tasting notes, bag weights and QAR prices, availability and packet photo. Blank prices are quote-only. Restoring defaults returns the origin to an educational guide.
+- **Catering**: customise each package style, including availability, starting price, guest capacity, duration, inclusions, sample menu and photo. Disabled packages cannot be selected in the enquiry wizard.
+- **Wholesale**: optional minimum order, lead time and supply terms. Staff still confirm pricing and actual stock through enquiries.
+- Saved entries go live after **Publish changes**. Retail basket enquiries and WhatsApp conversations are not automatically recorded in the inbox; direct website catering and wholesale enquiries remain in the existing messages table.
+
+### Initial catalogue import
+
+The migration supabase/migrations/20261218152000_import_existing_catalogue.sql imports all 38 original menu products with their complete profiles, translations, artwork references and ordering; the menu dataset metadata and 12 categories; three educational origin guides; three catering packages; wholesale's empty configurable supply terms; and the existing default business hours. It never overwrites existing catalogue entries or creates fake customer orders, enquiries, rewards, or verified bean inventory. Seeded product rows contain details and are hidden rather than deleted in the admin. The existing menu_overrides table remains the staff edit layer. The menu and coffee-origin kinds in commerce_catalogue carry the metadata and educational guide content, distinct from actual coffee lots. Static imagery and animation code stay in the repository. The one-time seed is reproducible from the original source declarations with scripts/generate-catalogue-seed.mjs; do not rerun a historical migration against production to change content. Apply a new migration instead.

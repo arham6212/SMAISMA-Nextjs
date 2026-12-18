@@ -10,3 +10,5 @@ lib/menu-overrides.json
 !.env.example
 lib/menu-products.json
 lib/site-settings.json
+
+lib/commerce-catalogue.json

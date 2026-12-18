@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ChevronRight, MessageSquare } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
+import { inquiryLive, sendInquiry } from "../lib/inquiry";
+import { CateringPage } from "./catering";
 import { brand, type Translation } from "../lib/catalogue";
 import { Arrow, Photo, StampRow, useLocale } from "./ui";
 import { VisitCard } from "./visit";
@@ -11,6 +13,7 @@ const brandPages: Record<string, { title: Translation; body: Translation; image:
   story: { title: ["A Qatari Coffee Journey", "رحلة قهوة قطرية"], body: ["Rooted in Qatari hospitality, from the traditional dallah to specialty coffee.", "جذورنا في الضيافة القطرية، من الدلّة التقليدية إلى القهوة المختصة."], image: "story" },
   branches: { title: ["Visit Smaisma", "زر سميسمة"], body: ["Find us at Al Wakra Souq.", "تجدنا في سوق الوكرة."], image: "branches" },
   events: { title: ["Coffee for every occasion.", "قهوة لكل مناسبة."], body: ["Specialty coffee for private and corporate events in Qatar.", "قهوة مختصة للفعاليات الخاصة وفعاليات الشركات في قطر."], image: "events" },
+  beans: { title: ["Coffee beans", "حبوب البن"], body: ["Explore specialty coffee origins", "استكشف مناشئ القهوة المختصة"], image: "wholesale" },
   wholesale: { title: ["Specialty Coffee for Your Business.", "قهوة مختصة لأعمالك."], body: ["Discuss a coffee supply for your café, hospitality business or events.", "ناقش احتياجات توريد القهوة لمقهاك أو منشأتك أو فعالياتك."], image: "wholesale" },
 };
 
@@ -22,23 +25,19 @@ export function BrandPage({ section }: { section: string }) {
     <div className="more-list">
       {Object.entries(brandPages).map(([href, page]) => <Link key={href} href={`/${href}`}><Photo name={page.image} />
         <h2>{href === "story" ? t("Our Story", "قصتنا") : href === "branches" ? t("Our Branches", "فروعنا") :
-          href === "events" ? t("Events & Catering", "الفعاليات والضيافة") : t("Wholesale Coffee", "قهوة بالجملة")}</h2><ChevronRight className="directional" /></Link>)}
+          href === "events" ? t("Events & Catering", "الفعاليات والضيافة") : href === "beans" ? t("Coffee Beans", "حبوب البن") : t("Wholesale Coffee", "قهوة بالجملة")}</h2><ChevronRight className="directional" /></Link>)}
       <Link href="/feedback"><MessageSquare /><h2>{t("Share Your Feedback", "شاركنا رأيك")}</h2><ChevronRight className="directional" /></Link>
     </div>
   </section>;
 
+  if (section === "events") return <CateringPage />;
   const page = brandPages[section];
   return <section className="container inner-page">
     <div className="business-hero" data-theme="dark"><Photo name={page.image} eager /><div><h1>{localize(page.title)}</h1><p>{localize(page.body)}</p></div></div>
     {section === "branches" && <VisitCard />}
-    {section === "events" && <Link className="button" href="/events/inquiry">{t("Plan your event", "خطّط لفعاليتك")} <Arrow /></Link>}
-    {section === "wholesale" && <Link className="button" href="/wholesale/inquiry">{t("Request a wholesale quote", "اطلب عرض سعر للجملة")} <Arrow /></Link>}
     {section === "story" && <Link className="button secondary" href="/menu">{t("Explore menu", "استكشف القائمة")} <Arrow /></Link>}
   </section>;
 }
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export function Inquiry({ kind }: { kind: string }) {
   const { t, language } = useLocale();
@@ -46,19 +45,12 @@ export function Inquiry({ kind }: { kind: string }) {
   const [review, setReview] = useState(false);
   const [copied, setCopied] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
-  const event = kind === "events";
   const feedback = kind === "feedback";
-  const title = event ? t("Tell us about your event.", "أخبرنا عن فعاليتك.") :
-    feedback ? t("Share your feedback.", "شاركنا رأيك.") : t("Request a Wholesale Quote.", "اطلب عرض سعر للجملة.");
+  const title = feedback ? t("Share your feedback.", "شاركنا رأيك.") : t("Request a Wholesale Quote.", "اطلب عرض سعر للجملة.");
   const fields = [
     { id: "name", label: t("Your name", "اسمك"), type: "text", required: !feedback },
     ...(feedback ? [] : [{ id: "phone", label: t("Phone", "الهاتف"), type: "tel", required: true }]),
-    ...(event ? [
-      { id: "date", label: t("Event date", "تاريخ الفعالية"), type: "date", required: true },
-      { id: "guests", label: t("Number of guests", "عدد الضيوف"), type: "number", required: true },
-      { id: "location", label: t("Location", "الموقع"), type: "text", required: true },
-    ] : []),
-    ...(!event && !feedback ? [
+    ...(!feedback ? [
       { id: "business", label: t("Business type", "نوع النشاط"), type: "text", required: true },
       { id: "volume", label: t("Estimated monthly volume (kg)", "الكمية الشهرية المقدّرة (كغ)"), type: "number", required: false },
     ] : []),
@@ -70,18 +62,13 @@ export function Inquiry({ kind }: { kind: string }) {
     event.preventDefault();
     setCopied(false);
     // Without Supabase the form keeps its copy-a-draft behaviour.
-    if (!supabaseUrl || !supabaseKey) return setReview(true);
+    if (!inquiryLive) return setReview(true);
     // Hidden field only bots fill in: pretend it was sent.
     if (new FormData(event.currentTarget).get("website")) return setStatus("sent");
     setStatus("sending");
     const sent = Object.fromEntries(fields.flatMap(({ id }) => values[id]?.trim() ? [[id, values[id].trim()]] : []));
     try {
-      const response = await fetch(`${supabaseUrl}/rest/v1/messages`, {
-        method: "POST",
-        headers: { apikey: supabaseKey, "content-type": "application/json", prefer: "return=minimal" },
-        body: JSON.stringify({ kind, language, fields: sent }),
-      });
-      if (!response.ok) throw new Error(String(response.status));
+      await sendInquiry(kind, language, sent);
       setStatus("sent");
     } catch {
       setStatus("failed");
@@ -97,7 +84,7 @@ export function Inquiry({ kind }: { kind: string }) {
   </section>;
   return <section className="container inner-page inquiry">
     <div className="page-title">
-      <span className="eyebrow">{event ? t("Event inquiry", "استفسار عن فعالية") : feedback ? t("Feedback", "الملاحظات") : t("Wholesale inquiry", "استفسار عن الجملة")}</span>
+      <span className="eyebrow">{feedback ? t("Feedback", "الملاحظات") : t("Wholesale inquiry", "استفسار عن الجملة")}</span>
       <h1>{review ? t("Review your draft.", "راجع مسودتك.") : title}</h1>
     </div>
     {review ? <div className="draft">
@@ -115,11 +102,11 @@ export function Inquiry({ kind }: { kind: string }) {
     </div> : <form onSubmit={submit}>
       {fields.map(({ id, label, type, required }) => <label key={id}>{label}
         {type === "textarea" ? <textarea required={required} rows={4} value={values[id] ?? ""} onChange={(e) => setValues({ ...values, [id]: e.target.value })} /> :
-          <input type={type} required={required} min={type === "number" ? (id === "guests" ? 1 : 0) : undefined} value={values[id] ?? ""} onChange={(e) => setValues({ ...values, [id]: e.target.value })} />}
+          <input type={type} required={required} min={type === "number" ? 0 : undefined} value={values[id] ?? ""} onChange={(e) => setValues({ ...values, [id]: e.target.value })} />}
       </label>)}
       <input className="sr-only" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <button className="button" type="submit" disabled={status === "sending"}>
-        {supabaseUrl && supabaseKey ? t("Send", "أرسل") : t("Review draft", "راجع المسودة")} <Arrow />
+        {inquiryLive ? t("Send", "أرسل") : t("Review draft", "راجع المسودة")} <Arrow />
       </button>
     </form>}
   </section>;

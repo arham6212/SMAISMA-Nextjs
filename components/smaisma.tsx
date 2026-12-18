@@ -14,6 +14,11 @@ import { Catalogue, ProductPage } from "./menu";
 import { Compare } from "./compare";
 import { Finder } from "./finder";
 import { BrandPage, Inquiry, NotFound, Rewards } from "./services";
+import { EventInquiry } from "./catering-inquiry";
+import { CoffeeBeansPage, CoffeeOriginPage, WholesalePage } from "./coffee-beans";
+import { WholesaleInquiry } from "./wholesale-inquiry";
+import { BeanBasketPage } from "./bean-basket";
+import { findCoffeeOrigin } from "../lib/coffee-beans";
 
 const Preparation = dynamic(() => import("./preparation"));
 const PreparationTemperature = dynamic(() => import("./preparation").then((module) => module.PreparationTemperature));
@@ -51,6 +56,7 @@ function Header({ home, immersive, back }: { home?: boolean; immersive?: boolean
         <Link href="/coffee-lab" onClick={() => setOpen(false)}>{t("Coffee Lab", "مختبر القهوة")}</Link>
         <Link href="/rewards" onClick={() => setOpen(false)}>{t("Rewards", "المكافآت")}</Link>
         <Link href="/events" onClick={() => setOpen(false)}>{t("Events & Catering", "الفعاليات والضيافة")}</Link>
+        <Link href="/beans" onClick={() => setOpen(false)}>{t("Coffee Beans", "حبوب البن")}</Link>
         <Link href="/wholesale" onClick={() => setOpen(false)}>{t("Wholesale", "البيع بالجملة")}</Link>
         <Link href="/story" onClick={() => setOpen(false)}>{t("Our Story", "قصتنا")}</Link>
         <Link href="/more" onClick={() => setOpen(false)}>{t("More", "المزيد")}</Link>
@@ -108,7 +114,9 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
   if (section === "finder") back = id === "result" ? "/finder?edit=1" : "/";
   if (section === "coffee-lab") back = "/";
   if (section === "product" || section === "compare") back = "/menu";
+  if (section === "beans") back = id ? "/beans" : "/more";
   if (["story", "branches", "events", "wholesale", "feedback"].includes(section)) back = id === "inquiry" ? `/${section}` : "/more";
+  const coffeeOrigin = section === "beans" ? findCoffeeOrigin(id) : undefined;
   const header = <Header home={!section} immersive={immersive} back={back} />;
 
   return <Locale.Provider value={{ language, toggle }}>
@@ -129,8 +137,12 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
         )}
         {section === "rewards" && <Rewards />}
         {section === "not-found" && <NotFound />}
-        {(section === "feedback" || id === "inquiry") && <Inquiry kind={section} />}
-        {["more", "story", "branches", "events", "wholesale"].includes(section) && !id && <BrandPage section={section} />}
+        {section === "events" && id === "inquiry" && <EventInquiry />}
+        {section === "wholesale" && id === "inquiry" && <WholesaleInquiry />}
+        {section === "wholesale" && !id && <WholesalePage />}
+        {section === "beans" && (id === "basket" ? <BeanBasketPage /> : coffeeOrigin ? <CoffeeOriginPage key={coffeeOrigin.id} origin={coffeeOrigin} /> : <CoffeeBeansPage />)}
+        {section === "feedback" && <Inquiry kind={section} />}
+        {["more", "story", "branches", "events"].includes(section) && !id && <BrandPage section={section} />}
       </main>
       {!immersive && <BottomNavigation section={section} />}
     </div>

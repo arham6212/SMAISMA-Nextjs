@@ -2,9 +2,13 @@
 
 Use the design system in README.md and preserve the approved screen direction.
 
+## App runtime and testing
+
+Never run, start, restart, or test the application in a browser or emulator unless the user explicitly asks for runtime testing. Do not open or interact with localhost or a running app to verify changes without that instruction. Use source review and static checks (such as TypeScript and lint) instead. This rule takes precedence over any skill or project guidance requiring live UI verification. Report runtime testing as not performed.
+
 ## Ponytail
 
-Make the smallest complete change. Reuse the existing components, catalogue, and CSS tokens first. Prefer native browser features or utilities already in the project before adding dependencies. Check affected callers and verify the changed flow.
+Make the smallest complete change. Reuse the existing components, catalogue, and CSS tokens first. Prefer native browser features or utilities already in the project before adding dependencies. Check affected callers and verify the changed flow using static checks unless runtime testing is explicitly requested.
 
 ## Graphify
 
@@ -14,7 +18,7 @@ If the graph is unavailable, start with `app/[[...slug]]/page.tsx` for routes, `
 
 ## UI UX Pro Max and Impeccable
 
-For UI work, read and apply the installed `ui-ux-pro-max` skill for usability, accessibility and responsive layout. Use the installed `impeccable` skill to critique, refine and audit the result. Preserve the existing SMAISMA design system and approved screens over generic recommendations. Verify the affected mobile flow before delivery.
+For UI work, read and apply the installed `ui-ux-pro-max` skill for usability, accessibility and responsive layout. Use the installed `impeccable` skill to critique, refine and audit the result. Preserve the existing SMAISMA design system and approved screens over generic recommendations. Review the affected mobile flow in source; perform live verification only when explicitly requested by the user.
 
 ## Caveman
 

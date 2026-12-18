@@ -34,6 +34,7 @@ const footerLinks: { href: string; label: Translation }[] = [
   { href: "/story", label: ["Our Story", "قصتنا"] },
   { href: "/branches", label: ["Branches", "فروعنا"] },
   { href: "/events", label: ["Events & Catering", "الفعاليات والضيافة"] },
+  { href: "/beans", label: ["Coffee Beans", "حبوب البن"] },
   { href: "/wholesale", label: ["Wholesale", "البيع بالجملة"] },
   { href: "/feedback", label: ["Feedback", "شاركنا رأيك"] },
 ];
@@ -406,6 +407,19 @@ export function HomePage({ header }: { header: React.ReactNode }) {
         </div>
       </Link>
 
+      <Link className="home-catering" href="/events" data-reveal-in>
+        <Photo name="events" />
+        <div>
+          <h2>{t("Coffee for your occasion", "قهوة لمناسبتك")}</h2>
+          <p>{t("Explore catering for private and corporate events.", "استكشف الضيافة للمناسبات الخاصة وفعاليات الشركات.")}</p>
+          <span className="text-link">{t("Explore catering", "استكشف الضيافة")} <Arrow /></span>
+        </div>
+      </Link>
+
+      <div className="home-beans" data-reveal-in>
+        <Photo name="wholesale" />
+        <div><h2>{t("Specialty coffee beans", "حبوب القهوة المختصة")}</h2><p>{t("Explore coffee origins for your home or business.", "استكشف مناشئ البن لمنزلك أو نشاطك التجاري.")}</p><div className="home-beans-actions"><Link className="button" href="/beans">{t("For home", "للمنزل")} <Arrow /></Link><Link className="text-link" href="/wholesale">{t("For business", "للأعمال")} <Arrow /></Link></div></div>
+      </div>
       <VisitCard />
 
       <nav className="home-footer" aria-label={t("Explore Smaisma", "استكشف سميسمة")}>
