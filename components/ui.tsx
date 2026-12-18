@@ -68,7 +68,7 @@ export function CompareDrinkLink({ product, compact = false }: { product: Produc
   </Link>;
 }
 
-export function ProductCard({ product, heading: Heading = "h2", showCompare = false }: { product: Product; heading?: "h2" | "h3"; showCompare?: boolean }) {
+export function ProductCard({ product, heading: Heading = "h2" }: { product: Product; heading?: "h2" | "h3" }) {
   const { localize, t } = useLocale();
   return <article className="product-card">
     <Link href={`/product/${product.id}`}>
@@ -77,10 +77,7 @@ export function ProductCard({ product, heading: Heading = "h2", showCompare = fa
     </Link>
     {product.coffee && <p className="product-sourcing">{t("Sourced by SMAISMA", "من اختيار سميسمة")}</p>}
     {product.source.available === false && <p>{t("Unavailable", "غير متوفر")}</p>}
-    <div className="product-card-footer">
-      {product.price !== undefined && <Price amount={product.price} />}
-      {showCompare && <CompareDrinkLink product={product} compact />}
-    </div>
+    {product.price !== undefined && <div className="product-card-footer"><Price amount={product.price} /></div>}
   </article>;
 }
 

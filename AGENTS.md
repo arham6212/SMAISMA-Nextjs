@@ -12,6 +12,16 @@ When the CLI and graph are available, use a focused `graphify query "<question>"
 
 If the graph is unavailable, start with `app/[[...slug]]/page.tsx` for routes, `components/smaisma.tsx` for screen composition, and `lib/catalogue.ts` for product data.
 
+## UI UX Pro Max and Impeccable
+
+For UI work, read and apply the installed `ui-ux-pro-max` skill for usability, accessibility and responsive layout. Use the installed `impeccable` skill to critique, refine and audit the result. Preserve the existing SMAISMA design system and approved screens over generic recommendations. Verify the affected mobile flow before delivery.
+
+## Caveman
+
+Use the installed `caveman` skill for concise communication. Keep technical explanations, warnings, validation results and implementation details clear and complete. Do not abbreviate customer-facing content merely to reduce tokens.
+
+If any skill is unavailable, report that honestly and follow the relevant project rules instead. Setup commands are in `scripts/install-agent-skills.sh`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

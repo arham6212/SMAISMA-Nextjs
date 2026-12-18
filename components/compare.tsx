@@ -591,7 +591,6 @@ export function Compare() {
   const second = comparable.find(({ id }) => id === "flat-white" && id !== first?.id) ?? comparable.find((drink) => drink !== first);
   return <section className="container inner-page compare">
     <div className="page-title compare-title">
-      <p className="eyebrow">{t("Side by side", "جنباً إلى جنب")}</p>
       <h1>{t("Compare drinks", "قارن المشروبات")}</h1>
     </div>
     <Suspense>

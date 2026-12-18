@@ -113,8 +113,9 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
 
   return <Locale.Provider value={{ language, toggle }}>
     <div className={`app${immersive ? " immersive" : ""}`} data-theme={section === "prepare" ? "dark" : undefined}>
+      <a className="skip-link" href="#main-content">{language === "ar" ? "انتقل إلى المحتوى" : "Skip to content"}</a>
       {section && header}
-      <main id="main-content">
+      <main id="main-content" tabIndex={-1}>
         {!section && <HomePage header={header} />}
         {section === "menu" && <Catalogue category={id} />}
         {section === "product" && product && <ProductPage key={flavor?.id} product={product} initialFlavor={flavor?.id} />}
