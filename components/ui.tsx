@@ -74,10 +74,10 @@ export function ProductCard({ product, heading: Heading = "h2" }: { product: Pro
     <Link href={`/product/${product.id}`}>
       {product.image && <Photo name={product.image} />}
       <Heading>{localize(product.name)}</Heading>
+      {product.coffee && <p className="product-sourcing">{t("Sourced by SMAISMA", "من اختيار سميسمة")}</p>}
+      {product.source.available === false && <p>{t("Unavailable", "غير متوفر")}</p>}
+      {product.price !== undefined && <div className="product-card-footer"><Price amount={product.price} /></div>}
     </Link>
-    {product.coffee && <p className="product-sourcing">{t("Sourced by SMAISMA", "من اختيار سميسمة")}</p>}
-    {product.source.available === false && <p>{t("Unavailable", "غير متوفر")}</p>}
-    {product.price !== undefined && <div className="product-card-footer"><Price amount={product.price} /></div>}
   </article>;
 }
 

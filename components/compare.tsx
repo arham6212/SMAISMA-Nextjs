@@ -214,7 +214,7 @@ function MatchRing({ value, restart }: { value: number; restart: number }) {
     <div>
       <b ref={label} className="cmp-count" aria-hidden="true" />
       <span className="sr-only">{pct(value, 0)}</span>
-      <small>{t("match", "تطابق")}</small>
+      <small>{t("similarity", "تشابه")}</small>
     </div>
   </div>;
 }
@@ -302,6 +302,16 @@ function Comparison({
   });
 
   const controls = <>
+    <div className="comparison-controls">
+      <PickerHalf id="compare-first" tone="a" label={t("Drink A", "المشروب أ")}
+        product={left} other={right} onChange={(id) => onPick("left", id)} />
+      <button type="button" className="cmp-swap" disabled={!left || !right} onClick={onSwap}
+        aria-label={t("Swap drinks", "بدّل المشروبين")}>
+        <span aria-hidden="true"><ArrowLeftRight size={18} /></span>
+      </button>
+      <PickerHalf id="compare-second" tone="b" label={t("Drink B", "المشروب ب")}
+        product={right} other={left} onChange={(id) => onPick("right", id)} />
+    </div>
     {availablePresets.length > 0 && <div className="cmp-presets" role="group" aria-label={t("Popular pairs", "ثنائيات شائعة")}>
       <div className="cmp-presets-rail">
         {availablePresets.map(({ first, second }) => {
@@ -319,28 +329,18 @@ function Comparison({
         })}
       </div>
     </div>}
-
-    <div className="comparison-controls">
-      <PickerHalf id="compare-first" tone="a" label={t("Drink A", "المشروب أ")}
-        product={left} other={right} onChange={(id) => onPick("left", id)} />
-      <button type="button" className="cmp-swap" disabled={!left || !right} onClick={onSwap}
-        aria-label={t("Swap drinks", "بدّل المشروبين")}>
-        <span aria-hidden="true"><ArrowLeftRight size={15} /></span>
-      </button>
-      <PickerHalf id="compare-second" tone="b" label={t("Drink B", "المشروب ب")}
-        product={right} other={left} onChange={(id) => onPick("right", id)} />
-    </div>
   </>;
 
-  if (!left || !right) return controls;
+  if (!left || !right) return <>
+    {controls}
+    <p className="empty" role="status">{t("Two different drinks are needed to compare.", "اختر مشروبين مختلفين للمقارنة.")}</p>
+  </>;
 
   const fa = drinkFacts(left);
   const fb = drinkFacts(right);
   const match = similarity(left, right);
   const rows = tasteRows(left, right);
   const biggest = rows.reduce((max, row) => row.gap > max.gap ? row : max, rows[0]);
-  const values = match.scored.length * 2 + fa.items.length + fb.items.length + fa.layers.length + fb.layers.length
-    + (fa.shots != null ? 1 : 0) + (fb.shots != null ? 1 : 0) + (left.price != null ? 1 : 0) + (right.price != null ? 1 : 0);
 
   /* key differences */
   type Badge = { who?: Product; text: string };
@@ -458,7 +458,6 @@ function Comparison({
       <div className="cmp-bento">
         <section className="cmp-card cmp-taste-card" aria-labelledby="cmp-taste">
           <div className="cmp-card-head">
-            <p className="eyebrow">{t("Sensory balance", "توازن النكهات")}</p>
             <h2 id="cmp-taste">{t("Taste profile", "مقارنة المذاق")}</h2>
             <p className="cmp-lesson">{tasteLesson}</p>
           </div>
@@ -487,7 +486,6 @@ function Comparison({
 
         <section className="cmp-card cmp-matrix-card" aria-labelledby="cmp-inside">
           <div className="cmp-card-head">
-            <p className="eyebrow">{t("Specification sheet", "جدول المواصفات")}</p>
             <h2 id="cmp-inside">{t("Cup breakdown", "تفاصيل الكوب")}</h2>
           </div>
 
@@ -549,7 +547,7 @@ function Comparison({
       </div>
 
       <p className="cmp-footnote">
-        {t(`Derived from ${num(values)} menu values · Taste scores are estimates, not lab tests. Cups are illustrations.`, `محسوب من ${num(values)} قيمة في القائمة · درجات المذاق تقديرية وليست اختبارات مخبرية.`)}
+        {t("Similarity combines taste and ingredients. Taste scores and cup illustrations are estimates.", "يجمع التشابه بين المذاق والمكونات. درجات المذاق ورسوم الأكواب تقديرية.")}
       </p>
     </div>
 

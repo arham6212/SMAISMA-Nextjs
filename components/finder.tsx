@@ -224,7 +224,7 @@ function FinderFlow({
       <h1>{match ? t("No match for those choices", "لا يوجد مشروب يطابق اختياراتك") : t("Find your drink", "اعثر على مشروبك")}</h1>
       <p className="finder-empty-note">{t("Try adjusting your taste or temperature to explore more options from our menu.", "جرّب تعديل المذاق أو درجة الحرارة لاستكشاف خيارات أكثر من قائمتنا.")}</p>
       <div className="button-row">
-        <Link className="button" href="/finder">{t("Choose your preferences", "اختر تفضيلاتك")} <Arrow /></Link>
+        <Link className="button" href={match ? "/finder?edit=1" : "/finder"}>{t("Choose your preferences", "اختر تفضيلاتك")} <Arrow /></Link>
         <Link className="button secondary" href="/menu">{t("Browse the menu", "تصفّح القائمة")}</Link>
       </div>
     </section>;
@@ -266,9 +266,10 @@ function FinderFlow({
 
       <h1 id="finder-question" tabIndex={-1} ref={heading}>{localize(question)}</h1>
       <p className="finder-live-tally" aria-live="polite">
-        <i aria-hidden="true" />
         <span>
-          {liveCount === 1
+          {liveCount === 0
+            ? t("No drinks match these choices yet", "لا توجد مشروبات تطابق هذه الخيارات")
+            : liveCount === 1
             ? t("1 matching drink ready", "مشروب واحد يطابق اختياراتك")
             : t(`${num(liveCount)} drinks on the menu fit so far`, `${num(liveCount)} مشروباً في القائمة يناسب اختياراتك`)}
         </span>
@@ -300,7 +301,9 @@ function FinderFlow({
         {step > 0 && <button type="button" className="text-link finder-back" onClick={() => moveStep(step - 1)}>{t("Previous", "السابق")}</button>}
         <button type="submit" className="button" disabled={!canContinue}>
           {lastStep
-            ? liveCount === 1
+            ? liveCount === 0
+              ? t("See results", "اعرض النتائج")
+              : liveCount === 1
               ? t("Reveal your match", "اعرض مشروبك")
               : t(`Reveal ${num(liveCount)} matches`, `اعرض ${num(liveCount)} خيارات`)
             : t("Continue", "متابعة")} <Arrow />
@@ -356,7 +359,6 @@ function FinderResult({
   const shownAlternatives = showAll ? alternatives : alternatives.slice(0, 3);
   const estimatedTemperature = matches.some((match) => match.estimatedTemperature);
 
-  const choice = tastes.find(({ value }) => value === taste);
   const focus = taste ?? (product.source.tags.includes("fruity") ? "fruity" : (product.source.taste.creaminess ?? 0) >= 3 ? "creamy" : "bold");
   const metrics = lessons[focus].flatMap(([key, explanation]) => {
     const score = product.source.taste[key];
@@ -417,7 +419,6 @@ function FinderResult({
     {metrics.length > 0 && <section className="finder-fit-card" aria-labelledby="finder-fit-title">
       <div className="finder-fit-head">
         <div>
-          <span className="eyebrow">{choice ? localize(choice.title) : t("Taste balance", "توازن النكهة")}</span>
           <h2 id="finder-fit-title">{t("Why it fits your cup", "لماذا يناسب ذوقك؟")}</h2>
         </div>
         <span className="finder-fit-scale">{t("Estimated · 0–5", "تقدير المذاق · ٠–٥")}</span>
@@ -434,23 +435,21 @@ function FinderResult({
           <p>{localize(explanation)}</p>
         </li>)}
       </ul>
-      {estimatedTemperature && <p className="finder-temperature-note">
-        {t("Ask our barista to confirm your preferred serving temperature.", "اسأل الباريستا لتأكيد درجة حرارة التقديم التي تفضّلها.")}
-      </p>}
     </section>}
+    {estimatedTemperature && <p className="finder-temperature-note">
+      {t("Ask our barista to confirm your preferred serving temperature.", "اسأل الباريستا لتأكيد درجة حرارة التقديم التي تفضّلها.")}
+    </p>}
 
     {alternatives.length > 0 && <section className="finder-runners" aria-labelledby="finder-runners-title">
       <div className="finder-runners-head">
         <div>
-          <span className="eyebrow">{t("Also tailored to you", "خيارات أخرى تناسبك")}</span>
-          <h2 id="finder-runners-title">{t("Close contenders", "بدائل قريبة لذوقك")}</h2>
+          <h2 id="finder-runners-title">{t("Other drinks you might like", "مشروبات أخرى قد تعجبك")}</h2>
         </div>
         <span className="finder-runners-count">{num(alternatives.length)} {alternatives.length === 1 ? t("option", "خيار") : t("options", "خيارات")}</span>
       </div>
       <ol id="finder-ranked-list" className="finder-ranked-list">
-        {shownAlternatives.map(({ product: item }, index) => <li key={item.id}>
+        {shownAlternatives.map(({ product: item }) => <li key={item.id}>
           <Link href={`/product/${item.id}`}>
-            <span className="finder-rank-num">{num(index + 2, 2)}</span>
             {item.image && <Photo name={item.image} />}
             <span className="finder-rank-copy">
               <strong>{localize(item.name)}</strong>
