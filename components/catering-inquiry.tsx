@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, ChevronLeft, Copy, MessageCircle } from "lucide-react";
+import { Check, ChevronLeft, Copy } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
-import { Arrow, Photo, useLocale } from "./ui";
+import { Arrow, Photo, useLocale, WhatsAppIcon } from "./ui";
 import { CateringMenu } from "./catering";
 import { cateringChoices, cateringExtras, cateringPlans, eventTypes } from "../lib/catering";
 import { inquiryLive, sendInquiry } from "../lib/inquiry";
@@ -140,7 +140,7 @@ function CateringWizard({ initialPlan }: { initialPlan: string }) {
         {rows.map(({ title, entries }, index) => <section className="catering-review-group" key={index}><div className="catering-review-head"><h2>{title}</h2><button type="button" className="text-link" disabled={busy} onClick={() => go(index)}>{t("Edit", "تعديل")}<span className="sr-only"> {title}</span></button></div><dl>{entries.filter(([, , value]) => value?.trim()).map(([key, label, value]) => <div key={key}><dt>{label}</dt><dd dir="auto">{value}</dd></div>)}</dl></section>)}
         <p className="catering-review-note">{t("This is a quote request, not a confirmed booking. Smaisma will confirm the menu, service details, availability and final price.", "هذا طلب عرض سعر وليس حجزاً مؤكداً. ستؤكد سميسمة القائمة وتفاصيل الخدمة والتوفر والسعر النهائي.")}</p>
         {status === "failed" && <p role="alert" className="catering-error">{t("We couldn’t send your enquiry. Try again or share your draft via WhatsApp.", "تعذّر إرسال استفسارك. حاول مجدداً أو شارك المسودة عبر واتساب.")}</p>}
-        {(!inquiryLive || status === "failed") && <div className="catering-share"><p>{t("Your enquiry hasn’t been sent. Open WhatsApp with your draft and send it yourself, or copy it to share later.", "لم يُرسل استفسارك. افتح واتساب مع المسودة وأرسلها بنفسك، أو انسخها لمشاركتها لاحقاً.")}</p><a className="button" href={whatsappLink(draft)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" />{t("Open WhatsApp", "افتح واتساب")}</a><button type="button" className="button secondary" onClick={async () => { try { await navigator.clipboard.writeText(draft); setCopy("done"); } catch { setCopy("failed"); } }}><Copy size={17} aria-hidden="true" />{t("Copy enquiry", "انسخ الاستفسار")}</button>{copy === "done" && <p role="status">{t("Copied.", "تم النسخ.")}</p>}{copy === "failed" && <textarea aria-label={t("Copyable enquiry", "استفسار قابل للنسخ")} rows={6} readOnly value={draft} />}</div>}
+        {(!inquiryLive || status === "failed") && <div className="catering-share"><p>{t("Your enquiry hasn’t been sent. Open WhatsApp with your draft and send it yourself, or copy it to share later.", "لم يُرسل استفسارك. افتح واتساب مع المسودة وأرسلها بنفسك، أو انسخها لمشاركتها لاحقاً.")}</p><a className="button" href={whatsappLink(draft)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon />{t("Open WhatsApp", "افتح واتساب")}</a><button type="button" className="button secondary" onClick={async () => { try { await navigator.clipboard.writeText(draft); setCopy("done"); } catch { setCopy("failed"); } }}><Copy size={17} aria-hidden="true" />{t("Copy enquiry", "انسخ الاستفسار")}</button>{copy === "done" && <p role="status">{t("Copied.", "تم النسخ.")}</p>}{copy === "failed" && <textarea aria-label={t("Copyable enquiry", "استفسار قابل للنسخ")} rows={6} readOnly value={draft} />}</div>}
       </>}
       <input ref={honeypot} className="sr-only" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <div className="catering-wizard-actions">

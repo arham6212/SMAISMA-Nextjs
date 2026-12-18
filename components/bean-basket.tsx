@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle, ShoppingBag, Trash2 } from "lucide-react";
+import { ShoppingBag, Trash2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { findCoffeeOrigin } from "../lib/coffee-beans";
 import { addSelection, grindLabels, roastLabels, MAX_LINE_QUANTITY, parseBeanBasket, selectionKey, selectionPrice, type BeanSelection } from "../lib/bean-basket";
 import { whatsappLink } from "../lib/contact";
-import { Arrow, Price, useLocale } from "./ui";
+import { Arrow, Price, useLocale, WhatsAppIcon } from "./ui";
 import { BeanPacket } from "./bean-packet";
 
 const storageKey = "smaisma-bean-basket-v1";
@@ -95,7 +95,7 @@ export function BeanBasketPage() {
         {fulfilment === "delivery" && <label className="bean-input-label">{t("Delivery area", "منطقة التوصيل")}<input value={area} maxLength={120} required placeholder={t("e.g. Al Wakra", "مثلاً الوكرة")} onChange={e => setArea(e.target.value)} /></label>}
         <label className="bean-input-label">{t("Your name (optional)", "اسمك (اختياري)")}<input value={name} maxLength={80} autoComplete="name" onChange={e => setName(e.target.value)} /></label>
         <label className="bean-input-label">{t("Additional notes (optional)", "ملاحظات إضافية (اختياري)")}<textarea rows={3} value={notes} maxLength={350} onChange={e => setNotes(e.target.value)} /></label>
-        {canContinue ? <a href={whatsappLink(message)} target="_blank" rel="noopener noreferrer" className="button"><MessageCircle size={18} aria-hidden="true" />{t("Continue to WhatsApp", "تابع إلى واتساب")}</a> : <button type="button" className="button" disabled>{t("Add delivery area", "أضف منطقة التوصيل")}</button>}
+        {canContinue ? <a href={whatsappLink(message)} target="_blank" rel="noopener noreferrer" className="button"><WhatsAppIcon />{t("Continue to WhatsApp", "تابع إلى واتساب")}</a> : <button type="button" className="button" disabled>{t("Add delivery area", "أضف منطقة التوصيل")}</button>}
         <p className="bean-note">{t("WhatsApp opens with all your selections. Tap Send there to share your enquiry. No order or payment is confirmed yet.", "يفتح واتساب مع جميع اختياراتك. اضغط إرسال هناك لمشاركة استفسارك. لم يتم تأكيد طلب أو دفع بعد.")}</p>
       </section>
     </div>}

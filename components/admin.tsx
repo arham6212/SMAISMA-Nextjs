@@ -5,7 +5,7 @@ import type { AddedProduct, MenuOverride } from "../lib/catalogue";
 import { defaultHours, type SiteSettings } from "../lib/site-settings";
 import { brand, defaultFeatured, hasSeededCatalogue, isPrintedProduct, productImage, toMenuProduct } from "../lib/catalogue";
 import { contact, normalizePhone } from "../lib/contact";
-import { Photo } from "./ui";
+import { Photo, WhatsAppIcon } from "./ui";
 import { CommerceAdmin } from "./commerce-admin";
 
 export interface AdminItem {
@@ -416,7 +416,7 @@ function RewardsDesk({ token, run, done }: { token: string; run: (task: () => Pr
       {card && whatsapp && <>
         <p>Send the card link to the customer's WhatsApp so they can see their stamps. Only someone with the link can see the card.</p>
         <span className="admin-buttons">
-          <a className="button secondary" href={whatsapp} target="_blank" rel="noreferrer">Send card link on WhatsApp</a>
+          <a className="button secondary" href={whatsapp} target="_blank" rel="noreferrer"><WhatsAppIcon />Send card link on WhatsApp</a>
           <button className="button secondary" type="button" onClick={() => {
             if (confirm("The old link will stop working. Make a new link?")) call("reward_new_token", { p_phone: phone }, () => "New link made. Send it to the customer.");
           }}>Make a new link</button>

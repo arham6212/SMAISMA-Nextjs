@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Copy, MessageCircle } from "lucide-react";
+import { Copy } from "lucide-react";
 import { Suspense, useRef, useState, type FormEvent } from "react";
 import { findCoffeeOrigin, coffeeOrigins } from "../lib/coffee-beans";
 import { inquiryLive, sendInquiry } from "../lib/inquiry";
 import { whatsappLink } from "../lib/contact";
-import { Arrow, useLocale } from "./ui";
+import { Arrow, useLocale, WhatsAppIcon } from "./ui";
 
 export function WholesaleInquiry() {
   const { t } = useLocale();
@@ -82,7 +82,7 @@ function WholesaleForm({ initialOrigin }: { initialOrigin: string }) {
       <input ref={website} name="website" className="sr-only" tabIndex={-1} aria-hidden="true" autoComplete="off" />
       {review && <p className="bean-note">{t("No order or price is confirmed by submitting this enquiry. The café will confirm availability, samples, delivery and terms.", "لا يتم تأكيد طلب أو سعر بإرسال هذا الاستفسار. سيؤكد المقهى التوفر والعينات والتوصيل والشروط.")}</p>}
       {status === "failed" && <p className="catering-error" role="alert">{t("Unable to send. Try again or share the draft via WhatsApp.", "تعذر الإرسال. حاول مرة أخرى أو شارك المسودة عبر واتساب.")}</p>}
-      {review && <div className="wholesale-share"><p>{t("Continue to WhatsApp with your complete enquiry, then tap Send. You can also copy the draft.", "تابع إلى واتساب مع استفسارك الكامل ثم اضغط إرسال. يمكنك أيضاً نسخ المسودة.")}</p><a className="button" href={whatsappLink(draft)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" />{t("Continue to WhatsApp", "تابع إلى واتساب")}</a><button type="button" className="button secondary" onClick={async () => { try { await navigator.clipboard.writeText(draft); setCopied("yes"); } catch { setCopied("failed"); } }}><Copy size={17} aria-hidden="true" />{t("Copy enquiry", "انسخ الاستفسار")}</button>{copied === "yes" && <p role="status">{t("Copied.", "تم النسخ.")}</p>}{copied === "failed" && <textarea readOnly rows={6} value={draft} aria-label={t("Copyable enquiry", "استفسار قابل للنسخ")} />}</div>}
+      {review && <div className="wholesale-share"><p>{t("Continue to WhatsApp with your complete enquiry, then tap Send. You can also copy the draft.", "تابع إلى واتساب مع استفسارك الكامل ثم اضغط إرسال. يمكنك أيضاً نسخ المسودة.")}</p><a className="button" href={whatsappLink(draft)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon />{t("Continue to WhatsApp", "تابع إلى واتساب")}</a><button type="button" className="button secondary" onClick={async () => { try { await navigator.clipboard.writeText(draft); setCopied("yes"); } catch { setCopied("failed"); } }}><Copy size={17} aria-hidden="true" />{t("Copy enquiry", "انسخ الاستفسار")}</button>{copied === "yes" && <p role="status">{t("Copied.", "تم النسخ.")}</p>}{copied === "failed" && <textarea readOnly rows={6} value={draft} aria-label={t("Copyable enquiry", "استفسار قابل للنسخ")} />}</div>}
       <div className="wholesale-enquiry-actions">{review ? <button type="button" className="button secondary" onClick={edit} disabled={busy}>{t("Edit details", "عدّل التفاصيل")}</button> : <Link href="/wholesale" className="button secondary">{t("Back", "رجوع")}</Link>}{(!review || inquiryLive) && <button type="submit" className={review ? "button secondary" : "button"} disabled={busy}>{review ? busy ? t("Sending…", "جارٍ الإرسال…") : t("Send to enquiry inbox", "أرسل إلى صندوق الاستفسارات") : t("Review enquiry", "راجع الاستفسار")} <Arrow /></button>}</div>
     </form>
   </section>;

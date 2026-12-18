@@ -1,9 +1,9 @@
 "use client";
 
-import { Clock, Instagram, MapPin, MessageCircle, Phone, Sparkles } from "lucide-react";
+import { Clock, Instagram, MapPin, Phone, Sparkles } from "lucide-react";
 import { contact, whatsappLink } from "../lib/contact";
 import { defaultHours, siteSettings } from "../lib/site-settings";
-import { useLocale } from "./ui";
+import { useLocale, WhatsAppIcon } from "./ui";
 
 export function VisitCard() {
   const { t } = useLocale();
@@ -13,7 +13,7 @@ export function VisitCard() {
     <p><Clock size={17} aria-hidden="true" /> {t(siteSettings.hours_en || defaultHours.en, siteSettings.hours_ar || defaultHours.ar)}</p>
     <div className="visit-actions">
       <a className="button" href={contact.map} target="_blank" rel="noreferrer"><MapPin size={17} aria-hidden="true" /> {t("Directions", "الاتجاهات")}</a>
-      <a className="button secondary" href={whatsappLink()} target="_blank" rel="noreferrer"><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>
+      <a className="button secondary" href={whatsappLink()} target="_blank" rel="noreferrer"><WhatsAppIcon size={17} /> WhatsApp</a>
       <a className="button secondary" href={`tel:${contact.phone}`}><Phone size={17} aria-hidden="true" /> <bdi dir="ltr">{contact.phoneLabel}</bdi></a>
       <a className="button secondary" href={contact.instagram} target="_blank" rel="noreferrer"><Instagram size={17} aria-hidden="true" /> <bdi dir="ltr">@smaismaqtr</bdi></a>
     </div>
