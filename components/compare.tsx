@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, ChevronDown, RotateCcw } from "lucide-react";
+import { ArrowLeftRight, ChevronDown } from "lucide-react";
 import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { categories, comparable, type Product } from "../lib/catalogue";
@@ -219,6 +219,20 @@ function MatchRing({ value, restart }: { value: number; restart: number }) {
   </div>;
 }
 
+function MatchBar({ value }: { value: number }) {
+  const { pct, t, language } = useFormat();
+  const fill = useRef<HTMLElement>(null);
+  const label = useRef<HTMLElement>(null);
+  useTween([value, language === "ar" ? 1 : 0], ([shown]) => {
+    fill.current?.style.setProperty("transform", `scaleX(${shown})`);
+    if (label.current) label.current.textContent = pct(shown, 0);
+  }, { duration: 900, ease: easeOutCubic });
+  return <div className="cx-matchbar">
+    <p><b ref={label} className="cmp-count" aria-hidden="true" /><span className="sr-only">{pct(value, 0)}</span> {t("taste match", "تطابق في المذاق")}</p>
+    <span className="cx-track" aria-hidden="true"><i ref={fill} /></span>
+  </div>;
+}
+
 function Bar({ value, max = 5, tone }: { value: number; max?: number; tone: "a" | "b" }) {
   const { ready } = useContext(Motion);
   return <span className={`cmp-meter ${tone}`} aria-hidden="true">
@@ -273,15 +287,7 @@ function Comparison({
   const { t, localize, num, pct, money, unit, list, name, language } = useFormat();
   const reasonText = useReasonText();
   const [primed, setPrimed] = useState(false);
-  const [pourKey, setPourKey] = useState(0);
   const [reduced, setReduced] = useState(false);
-
-  const replay = () => {
-    setPourKey((n) => n + 1);
-    if (reduced) return;
-    setPrimed(false);
-    requestAnimationFrame(() => requestAnimationFrame(() => setPrimed(true)));
-  };
 
   useEffect(() => {
     setReduced(matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -295,31 +301,7 @@ function Comparison({
     };
   }, []);
 
-  const availablePresets = presetPairs.flatMap(([aId, bId]) => {
-    const first = comparable.find(({ id }) => id === aId);
-    const second = comparable.find(({ id }) => id === bId);
-    return first && second ? [{ first, second }] : [];
-  });
-
   const controls = <>
-    {availablePresets.length > 0 && <div className="cmp-presets" role="group" aria-label={t("Popular pairs", "ثنائيات شائعة")}>
-      <div className="cmp-presets-rail">
-        {availablePresets.map(({ first, second }) => {
-          const active = (left?.id === first.id && right?.id === second.id) || (left?.id === second.id && right?.id === first.id);
-          return <button
-            key={`${first.id}-${second.id}`}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onSelectPair(first.id, second.id)}
-          >
-            <span>{localize(first.name)}</span>
-            <span className="cmp-vs" aria-hidden="true">×</span>
-            <span>{localize(second.name)}</span>
-          </button>;
-        })}
-      </div>
-    </div>}
-
     <div className="comparison-controls">
       <PickerHalf id="compare-first" tone="a" label={t("Drink A", "المشروب أ")}
         product={left} other={right} onChange={(id) => onPick("left", id)} />
@@ -338,9 +320,6 @@ function Comparison({
   const fb = drinkFacts(right);
   const match = similarity(left, right);
   const rows = tasteRows(left, right);
-  const biggest = rows.reduce((max, row) => row.gap > max.gap ? row : max, rows[0]);
-  const values = match.scored.length * 2 + fa.items.length + fb.items.length + fa.layers.length + fb.layers.length
-    + (fa.shots != null ? 1 : 0) + (fb.shots != null ? 1 : 0) + (left.price != null ? 1 : 0) + (right.price != null ? 1 : 0);
 
   /* key differences */
   type Badge = { who?: Product; text: string };
@@ -366,7 +345,7 @@ function Comparison({
       ? { text: t("Same price", "نفس السعر") }
       : { who: left.price < right.price ? left : right, text: t(`${money(Math.abs(left.price - right.price))} less`, `أقل بـ ${money(Math.abs(left.price - right.price))}`) });
   }
-  const keyBadges = badges.slice(0, 4);
+  const strengths = (product: Product) => badges.filter(({ who }) => who === product).slice(0, 2).map(({ text }) => text);
 
   const wants = (self: Product, other: Product) => list(reasons(self, other).slice(0, 2).map((reason) => reasonText(reason, self)));
   const forA = wants(left, right);
@@ -376,9 +355,6 @@ function Comparison({
     ? t(`Pick ${localize(left.name)} for ${forA}, or ${localize(right.name)} for ${forB}.`, `اختر ${localize(left.name)} إذا أردت ${forA}، أو ${localize(right.name)} إذا أردت ${forB}.`)
     : forA || forB ? t(`Pick ${localize((forA ? left : right).name)} for ${forA || forB}.`, `اختر ${localize((forA ? left : right).name)} إذا أردت ${forA || forB}.`) : "");
 
-  const tasteLesson = biggest && biggest.gap > 0
-    ? t(`Biggest gap is ${localize(biggest.label).toLocaleLowerCase()} (0–5).`, `أكبر فرق في ${localize(biggest.label)} (من ٥).`)
-    : t("Identical taste balance on every scored note (0–5).", "تطابق في كل صفات المذاق (من ٥).");
 
   const tone = (product: Product) => product === left ? "a" : "b";
   const servedIn = (facts: DrinkFacts) => facts.temperature ? localize(temperatureNames[facts.temperature]) : "";
@@ -413,144 +389,94 @@ function Comparison({
       ? [{ label: t("Sweetener", "المُحلّي"), a: sweetenerText(fa), b: sweetenerText(fb) }] : []),
   ];
 
+  const drinkCard = (product: Product, facts: DrinkFacts, side: "a" | "b") => {
+    const other = side === "a" ? right : left;
+    const tags = strengths(product);
+    return <article className={`cx-card ${side}`}>
+      <Link className="cx-photo" href={`/product/${product.id}`}
+        aria-label={t(`View ${localize(product.name)} details`, `عرض تفاصيل ${localize(product.name)}`)}>
+        {product.image ? <Photo name={product.image} alt="" eager /> : <div className="cx-photo-cup" data-theme="dark"><Cup facts={facts} pourMs={860} /></div>}
+        <span className="cx-side"><i aria-hidden="true" />{side === "a" ? t("A", "أ") : t("B", "ب")}</span>
+      </Link>
+      <div className="cx-card-body">
+        <div className="cmp-select-wrap cx-select">
+          <span className="cmp-select-value" aria-hidden="true">{localize(product.name)}</span>
+          <ChevronDown className="cmp-select-chevron" size={16} aria-hidden="true" />
+          <select id={`compare-${side}`} aria-label={side === "a" ? t("Drink A", "المشروب أ") : t("Drink B", "المشروب ب")}
+            value={product.id} onChange={(event) => onPick(side === "a" ? "left" : "right", event.target.value)}>
+            {comparisonGroups.map((category) => <optgroup key={category.id} label={localize(category.name)}>
+              {category.drinks.map((drink) => <option key={drink.id} value={drink.id} disabled={drink === other}>{localize(drink.name)}</option>)}
+            </optgroup>)}
+          </select>
+        </div>
+        <p className="cx-meta">
+          {product.price !== undefined && <Price amount={product.price} />}
+          <span>{servingText(facts)}</span>
+        </p>
+        {tags.length > 0 && <ul className="cx-tags">{tags.map((text) => <li key={text}>{text}</li>)}</ul>}
+      </div>
+    </article>;
+  };
+
+  const glance = [...matrixRows, {
+    label: t("Ingredients", "المكونات"),
+    a: ingredientItems(fa).length ? list(ingredientItems(fa).map((item) => name(item))) : "—",
+    b: ingredientItems(fb).length ? list(ingredientItems(fb).map((item) => name(item))) : "—",
+  }];
+  const tasteShown = rows.filter(({ a: x, b: y }) => (x ?? 0) > 0 || (y ?? 0) > 0);
+
   return <Motion.Provider value={{ ready: primed, reduced }}>
-    {controls}
-
-    <section className="cmp-duel" data-theme="dark" aria-label={t("Side by side", "جنباً إلى جنب")}>
-      <div className="cmp-duel-stage">
-        {[fa, fb].map((facts, index) => {
-          const r = ratioText(facts);
-          const side = index ? "b" : "a";
-          return <div key={index} className={`cmp-duel-drink ${side}`}>
-            <Cup key={facts.product.id} facts={facts} pourMs={860} />
-            <h2>{localize(facts.product.name)}</h2>
-            <p className="cmp-duel-meta">
-              {servedIn(facts)}
-              {facts.volumeMl ? <> · <bdi>{t(`~${num(facts.volumeMl)} mL`, `~${num(facts.volumeMl)} مل`)}</bdi></> : null}
-            </p>
-            {r !== "—" && <span className={`cmp-duel-ratio ${side}`}>{r}</span>}
-          </div>;
-        })}
-        <MatchRing value={match.overall} restart={pourKey} />
+    <div className="cx">
+      <div className="cx-pair">
+        {drinkCard(left, fa, "a")}
+        {drinkCard(right, fb, "b")}
       </div>
 
-      {verdict && <div className="cmp-duel-verdict">
-        <p className="cmp-verdict" key={verdict}>{verdict}</p>
-        <button type="button" className="cmp-replay" onClick={replay} aria-label={t("Replay pour animation", "إعادة عرض الصب")}>
-          <RotateCcw size={13} aria-hidden="true" />
-          <span>{t("Replay", "إعادة")}</span>
+      <div className="cx-match">
+        <button type="button" className="cx-swap" onClick={onSwap} aria-label={t("Swap drinks", "بدّل المشروبين")}>
+          <ArrowLeftRight size={16} aria-hidden="true" />
         </button>
-      </div>}
-    </section>
-
-    <div className="cmp-results">
-      {keyBadges.length > 0 && <ul
-        className="cmp-badges"
-        style={{ "--badge-count": keyBadges.length } as CSSProperties}
-        aria-label={t("Key differences", "أهم الفروق")}
-      >
-        {keyBadges.map(({ who, text }, index) => <li key={index} className={who ? tone(who) : "same"}>
-          <small><i aria-hidden="true" />{who ? localize(who.name) : t("Shared", "مشترك")}</small>
-          <b>{text}</b>
-        </li>)}
-      </ul>}
-
-      <div className="cmp-bento">
-        <section className="cmp-card cmp-taste-card" aria-labelledby="cmp-taste">
-          <div className="cmp-card-head">
-            <p className="eyebrow">{t("Sensory balance", "توازن النكهات")}</p>
-            <h2 id="cmp-taste">{t("Taste profile", "مقارنة المذاق")}</h2>
-            <p className="cmp-lesson">{tasteLesson}</p>
-          </div>
-          <ul className="cmp-legend" aria-hidden="true">
-            <li className="a">{localize(left.name)}</li>
-            <li className="b">{localize(right.name)}</li>
-          </ul>
-          <ul className="cmp-taste" aria-label={t("Taste estimates on a 0 to 5 scale", "تقديرات المذاق من ٠ إلى ٥")}>
-            {rows.map(({ key, label, a: x, b: y }) => <li key={key}>
-              <div className="cmp-taste-rowhead">
-                <span className="cmp-taste-label">{localize(label)}</span>
-                <span className="cmp-taste-scores">
-                  <b className="a" data-high={x != null && y != null && x > y || undefined}>{x == null ? "—" : num(x)}</b>
-                  <span aria-hidden="true">/</span>
-                  <b className="b" data-high={x != null && y != null && y > x || undefined}>{y == null ? "—" : num(y)}</b>
-                </span>
-              </div>
-              <div className="cmp-taste-bars">
-                <Bar value={x ?? 0} max={5} tone="a" />
-                <Bar value={y ?? 0} max={5} tone="b" />
-              </div>
-              <span className="sr-only">{`${localize(left.name)} ${x ?? "—"}, ${localize(right.name)} ${y ?? "—"}`}</span>
-            </li>)}
-          </ul>
-        </section>
-
-        <section className="cmp-card cmp-matrix-card" aria-labelledby="cmp-inside">
-          <div className="cmp-card-head">
-            <p className="eyebrow">{t("Specification sheet", "جدول المواصفات")}</p>
-            <h2 id="cmp-inside">{t("Cup breakdown", "تفاصيل الكوب")}</h2>
-          </div>
-
-          <div className="cmp-matrix-cols cmp-matrix-header">
-            <div className="cmp-col-head a"><i aria-hidden="true" /><b>{localize(left.name)}</b></div>
-            <div className="cmp-col-head b"><i aria-hidden="true" /><b>{localize(right.name)}</b></div>
-          </div>
-
-          {(fa.layers.length > 0 || fb.layers.length > 0) && <div className="cmp-matrix-row">
-            <span className="cmp-matrix-label">{t("Layers", "الطبقات")}</span>
-            <div className="cmp-matrix-cols">
-              {[fa, fb].map((facts, index) => <div key={index} className="cmp-matrix-cell">
-                {facts.layers.length > 0 ? <>
-                  <div className="cmp-layer-strip" aria-hidden="true">
-                    {facts.layers.map((layer, layerIndex) => <span key={`${layer.ingredient}-${layerIndex}`}
-                      style={{ flexGrow: Math.max(layer.relativeVolume, 1), backgroundColor: layer.color }}
-                      title={name(layer.ingredient)} />)}
-                  </div>
-                  <ul className="cmp-layer-key">
-                    {facts.layers.map((layer, layerIndex) => <li key={`${layer.ingredient}-key-${layerIndex}`}>
-                      <i style={{ backgroundColor: layer.color }} aria-hidden="true" />
-                      <span>{name(layer.ingredient)}</span>
-                    </li>)}
-                  </ul>
-                </> : <span className="cmp-muted">—</span>}
-              </div>)}
-            </div>
-          </div>}
-
-          {matrixRows.map(({ label, a: valA, b: valB }) => <div className="cmp-matrix-row" key={label}>
-            <span className="cmp-matrix-label">{label}</span>
-            <div className="cmp-matrix-cols">
-              <div className="cmp-matrix-cell"><span>{valA}</span></div>
-              <div className="cmp-matrix-cell"><span>{valB}</span></div>
-            </div>
-          </div>)}
-
-          <div className="cmp-matrix-row">
-            <span className="cmp-matrix-label">{t("Ingredients", "المكونات")}</span>
-            <div className="cmp-matrix-cols">
-              {[fa, fb].map((facts, index) => {
-                const items = ingredientItems(facts);
-                return <div key={index} className="cmp-matrix-cell">
-                  {items.length > 0 ? <ul className="cmp-matrix-list">
-                    {items.map((item) => <li key={item}>{name(item)}</li>)}
-                  </ul> : <span className="cmp-muted">{t("Coming soon", "قريباً")}</span>}
-                </div>;
-              })}
-            </div>
-          </div>
-
-          <div className="cmp-matrix-footer cmp-matrix-cols">
-            {[left, right].map((product) => <Link key={product.id} className="cmp-view-mini" href={`/product/${product.id}`}>
-              <span>{t(`See ${localize(product.name)}`, `عرض ${localize(product.name)}`)}</span>
-              <Arrow />
-            </Link>)}
-          </div>
-        </section>
+        <MatchBar value={match.overall} />
       </div>
 
-      <p className="cmp-footnote">
-        {t(`Derived from ${num(values)} menu values · Taste scores are estimates, not lab tests. Cups are illustrations.`, `محسوب من ${num(values)} قيمة في القائمة · درجات المذاق تقديرية وليست اختبارات مخبرية.`)}
-      </p>
+      <section className="cx-panel" aria-labelledby="cmp-taste">
+        <header className="cx-panel-head">
+          <h2 id="cmp-taste">{t("Taste", "المذاق")}</h2>
+          <span>{t("0 to 5", "من ٠ إلى ٥")}</span>
+        </header>
+        <ul className="cx-taste" aria-label={t("Taste estimates on a 0 to 5 scale", "تقديرات المذاق من ٠ إلى ٥")}>
+          {tasteShown.map(({ key, label, a: x, b: y }) => <li key={key}>
+            <b className="a" data-high={x != null && y != null && x > y || undefined}>{x == null ? "—" : num(x)}</b>
+            <Bar value={x ?? 0} max={5} tone="a" />
+            <span className="cx-taste-label">{localize(label)}</span>
+            <Bar value={y ?? 0} max={5} tone="b" />
+            <b className="b" data-high={x != null && y != null && y > x || undefined}>{y == null ? "—" : num(y)}</b>
+            <span className="sr-only">{`${localize(left.name)} ${x ?? "—"}, ${localize(right.name)} ${y ?? "—"}`}</span>
+          </li>)}
+        </ul>
+      </section>
+
+      <section className="cx-panel" aria-labelledby="cmp-inside">
+        <header className="cx-panel-head">
+          <h2 id="cmp-inside">{t("At a glance", "نظرة سريعة")}</h2>
+        </header>
+        <dl className="cx-glance">
+          {glance.map(({ label, a: valA, b: valB }) => <div key={label} className={valA === valB ? "same" : undefined}>
+            <dt>{label}</dt>
+            <dd className="a">{valA}</dd>
+            <dd className="b">{valB}</dd>
+          </div>)}
+        </dl>
+      </section>
+
+      <div className="cx-links">
+        {[left, right].map((product) => <Link key={product.id} href={`/product/${product.id}`}>
+          <span>{t(`See ${localize(product.name)}`, `عرض ${localize(product.name)}`)}</span>
+          <Arrow />
+        </Link>)}
+      </div>
+
+      <p className="cmp-footnote">{t("Taste scores are estimates.", "درجات المذاق تقديرية.")}</p>
     </div>
 
     <span className="sr-only" aria-live="polite">
