@@ -3361,3 +3361,19 @@ body:has(.preparation, .preparation-choice) {
 }
 
 
+
+/* ---------- Compare: calmer layout (Dec 2026) ---------- */
+.compare { max-width: 760px; }
+.compare .comparison-controls { margin-block-start: 8px; }
+.cmp-duel-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.cmp-duel-tags li { padding: 4px 10px; border-radius: 999px; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: #f6ede2; background: rgb(201 127 70 / .22); }
+.cmp-duel-tags.b li { background: rgb(246 237 226 / .1); }
+.cmp-duel { padding-block-end: 8px; }
+.cmp-results { gap: 16px; margin-block-start: 16px; }
+.cmp-card-head { margin-block-end: 12px; }
+.cmp-card-head h2 { font-family: var(--body); font-size: var(--fs-20); font-weight: var(--fw-bold); letter-spacing: -.01em; line-height: var(--lh-tight); margin: 0 0 2px; }
+:lang(ar) .cmp-card-head h2 { letter-spacing: 0; }
+.cmp-lesson { font-size: var(--fs-12); }
+.cmp-matrix-text { font-weight: var(--fw-regular); font-size: var(--fs-14); line-height: var(--lh-body); }
+.cmp-footnote { text-align: center; }
+.compare .cmp-bento { grid-template-columns: minmax(0, 1fr) !important; }
