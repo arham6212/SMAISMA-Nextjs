@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import type { AddedProduct, MenuOverride } from "../lib/catalogue";
 import { defaultHours, type SiteSettings } from "../lib/site-settings";
 import { brand, defaultFeatured, hasSeededCatalogue, isPrintedProduct, productImage, toMenuProduct } from "../lib/catalogue";
@@ -254,7 +255,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     .map(({ item }) => overrides?.[item.id]?.name_en ?? item.name_en);
 
   return <AdminShell actions={<>
-    {(tab !== "rewards" && tab !== "inbox") && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
+    {(tab !== "rewards" && tab !== "inbox" && tab !== "reports") && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
     <button className="button secondary" type="button" disabled={busy} onClick={() => signOut()}>Sign out</button>
   </>}>
     <nav className="admin-tabs" aria-label="Admin sections">
@@ -265,7 +266,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     {tab === "coffee" || tab === "catering" || tab === "wholesale" ? <CommerceAdmin key={tab} kind={tab}
       request={(path, init) => api(path, token, init)} upload={(id, file) => uploadPhoto(token, id, file)}
       run={run} done={setMessage} busy={busy} items={items.map(item => ({ id: item.id, name_en: overrides[item.id]?.name_en ?? item.name_en }))} />
-      : tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} />
+      : tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "reports" ? <Reports token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} />
       : tab === "rewards" ? <RewardsDesk token={token} run={run} done={setMessage} /> : <>
     {overrides && <p className="admin-featured"><strong>Homepage carousel:</strong> {featuredOrder.join(" → ") || "empty"}</p>}
     {overrides && <details className="admin-item admin-new">
@@ -328,7 +329,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   </AdminShell>;
 }
 
-const tabLabels = { menu: "Menu", coffee: "Coffee beans", catering: "Catering", wholesale: "Wholesale", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox" };
+const tabLabels = { menu: "Menu", coffee: "Coffee beans", catering: "Catering", wholesale: "Wholesale", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox", reports: "Reports" };
 const siteFields = ["hours_en", "hours_ar", "banner_en", "banner_ar"] as const;
 
 function SiteForm({ token, run, done }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void }) {
@@ -413,16 +414,44 @@ function RewardsDesk({ token, run, done }: { token: string; run: (task: () => Pr
         {card && card.stamps >= target && <button className="button" type="button"
           onClick={() => change(-target, () => "Free coffee redeemed.")}>Redeem free coffee</button>}
       </span>
-      {card && whatsapp && <>
-        <p>Send the card link to the customer's WhatsApp so they can see their stamps. Only someone with the link can see the card.</p>
+      {card && link && whatsapp && <>
+        <p>Ask the customer to scan this code with their phone camera, or send the link to their WhatsApp. It opens their stamp card. Only someone with the code or link can see it.</p>
+        <QRCodeSVG value={link} size={200} marginSize={4} title={`Stamp card QR code for +${card.phone}`} />
         <span className="admin-buttons">
           <a className="button secondary" href={whatsapp} target="_blank" rel="noreferrer"><WhatsAppIcon />Send card link on WhatsApp</a>
           <button className="button secondary" type="button" onClick={() => {
-            if (confirm("The old link will stop working. Make a new link?")) call("reward_new_token", { p_phone: phone }, () => "New link made. Send it to the customer.");
+            if (confirm("The old link and QR code will stop working. Make a new link?")) call("reward_new_token", { p_phone: phone }, () => "New link made. Send it to the customer.");
           }}>Make a new link</button>
         </span>
       </>}
     </div>}
+  </section>;
+}
+
+interface MonthRow { month: string; events: number; wholesale: number; feedback: number; stamps: number; redeemed: number }
+
+const reportColumns = { events: "Catering inquiries", wholesale: "Wholesale inquiries", feedback: "Feedback", stamps: "Stamps given", redeemed: "Free coffees redeemed" } as const;
+
+function Reports({ token, run }: { token: string; run: (task: () => Promise<void>) => Promise<void> }) {
+  const [rows, setRows] = useState<MonthRow[] | null>(null);
+
+  useEffect(() => {
+    void run(async () => setRows(await api("/rest/v1/rpc/monthly_report", token, { method: "POST", body: "{}" })));
+  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!rows) return <p>Loading…</p>;
+  if (!rows.length) return <p>No inquiries or rewards yet.</p>;
+  const columns = Object.entries(reportColumns) as [keyof typeof reportColumns, string][];
+  return <section className="admin-group">
+    <div className="admin-table"><table>
+      <caption>Monthly activity</caption>
+      <thead><tr><th scope="col">Month</th>{columns.map(([name, label]) => <th key={name} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{rows.map((row) => <tr key={row.month}>
+        <th scope="row">{new Date(`${row.month}T00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</th>
+        {columns.map(([name]) => <td key={name}>{row[name]}</td>)}
+      </tr>)}</tbody>
+    </table></div>
+    <p>Counts messages sent through the website and stamps added here. WhatsApp inquiries are not included.</p>
   </section>;
 }
 

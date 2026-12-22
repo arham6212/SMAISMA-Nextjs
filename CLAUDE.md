@@ -129,7 +129,13 @@ Staff edit these in the admin's **Hours & banner** tab. They live in the single 
 
 Staff stamp cards in the admin's **Rewards** tab by the customer's phone (`normalizePhone` in `lib/contact.ts` adds 974 to 8-digit numbers). Cards live in Supabase `reward_cards`, every change in `reward_events` with the staff account. Only admins can read either table; changes go through the `reward_add` and `reward_new_token` functions, which check the caller is an admin.
 
-Customers never look up a phone number. Staff send a link (`/rewards?card=<token>`) to the customer's WhatsApp; the rewards page saves the token on that device, removes it from the address bar, and reads the stamp count live through `reward_card(token)`. **Make a new link** replaces the token if a link leaks. The link uses `contact.site`, so it points to the customer deployment even if staff use a separate admin domain. Without Supabase env the page shows the old "Coming soon" card. Run `supabase/migrations/20261213050000_reward_cards.sql` after the other migrations.
+Customers never look up a phone number. Staff send a link (`/rewards?card=<token>`) to the customer's WhatsApp; the rewards page saves the token on that device, removes it from the address bar, and reads the stamp count live through `reward_card(token)`. **Make a new link** replaces the token if a link leaks. The link uses `contact.site`, so it points to the customer deployment even if staff use a separate admin domain. Without Supabase env the page shows the old "Coming soon" card. Run `supabase/migrations/20261213050000_reward_cards.sql` after the other migrations, then `20261222200000_fix_reward_redeem.sql`: without it, redeeming and removing stamps always fail.
+
+The Rewards tab also shows the card link as a QR code (`qrcode.react`) for the customer to scan at the counter.
+
+## Monthly report
+
+The admin's **Reports** tab calls `monthly_report()` (`20261222201000_monthly_report.sql`): inquiries by kind, stamps given and free coffees redeemed per month in Qatar time. It runs as the caller, so RLS limits it to admins. In `reward_events`, a change of -1 is a corrected stamp and anything lower is a redemption. WhatsApp inquiries are not recorded.
 
 ### Retail, catering and wholesale catalogue
 
