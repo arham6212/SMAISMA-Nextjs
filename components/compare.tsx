@@ -8,7 +8,7 @@ import { categories, comparable, type Product } from "../lib/catalogue";
 import { drinkFacts, isCoffeeDrink, reasons, similarity, tasteRows, type DrinkFacts, type Reason } from "../lib/compare";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
 import type { TasteAttribute, Translation } from "../lib/menu-schema";
-import { Arrow, Photo, Price, useLocale } from "./ui";
+import { Arrow, MenuPhoto, Price, useLocale } from "./ui";
 
 function useFormat() {
   const { t, localize, language } = useLocale();
@@ -82,7 +82,7 @@ function PickerHalf({
   return <div className={`drink-picker ${tone}`}>
     {product?.image ? <Link className="picker-thumb" href={`/product/${product.id}`}
       aria-label={t(`View ${localize(product.name)} details`, `عرض تفاصيل ${localize(product.name)}`)}>
-      <Photo name={product.image} alt="" eager />
+      <MenuPhoto name={product.image} sizes="(min-width: 800px) 360px, 46vw" eager />
     </Link> : <div className="picker-thumb picker-placeholder">{t("Photo unavailable", "الصورة غير متوفرة")}</div>}
     <div className="cmp-select-wrap">
       <label className="sr-only" htmlFor={id}>{label}</label>
@@ -278,7 +278,8 @@ function Comparison({
   const match = similarity(left, right);
   const rows = tasteRows(left, right);
   const relevantRows = rows.filter(({ a, b }) => (a ?? 0) > 0 || (b ?? 0) > 0);
-  const biggest = rows.reduce((max, row) => row.gap > max.gap ? row : max, rows[0]);
+  const { scored } = match;
+  const biggest = scored.reduce((max, row) => row.gap > max.gap ? row : max, scored[0]);
 
   const priceDifference = left.price != null && right.price != null
     ? left.price === right.price ? t("Same price", "نفس السعر")
@@ -286,9 +287,10 @@ function Comparison({
           `${localize((left.price < right.price ? left : right).name)} أقل بـ ${money(Math.abs(left.price - right.price))}`)
     : "";
 
-  const tasteLesson = biggest && biggest.gap > 0
-    ? t(`Biggest gap is ${localize(biggest.label).toLocaleLowerCase()} (0–5).`, `أكبر فرق في ${localize(biggest.label)} (من ٥).`)
-    : t("Identical taste balance on every scored note (0–5).", "تطابق في كل صفات المذاق (من ٥).");
+  const tasteLesson = biggest?.gap > 0 && biggest.a != null && biggest.b != null
+    ? t(`Choose ${localize(biggest.a > biggest.b ? left.name : right.name)} for ${localize(morePhrase[biggest.key])}.`,
+        `اختر ${localize(biggest.a > biggest.b ? left.name : right.name)} إذا كنت تفضّل ${localize(morePhrase[biggest.key])}.`)
+    : scored.length ? t("Both drinks have the same scores on shared notes.", "تتساوى درجات المشروبين في النكهات المشتركة.") : null;
 
   const servedIn = (facts: DrinkFacts) => facts.temperature ? localize(temperatureNames[facts.temperature]) : "";
   const servingText = (facts: DrinkFacts) => [
@@ -325,15 +327,15 @@ function Comparison({
   return <>
     {controls}
     <div className="cmp-summary" aria-live="polite" aria-atomic="true">
-      <span>{t("Estimated similarity", "التشابه التقديري")} <b>{pct(match.overall)}</b></span>
+      <span><b>{pct(match.overall)}</b> {t("Estimated similarity", "التشابه التقديري")}</span>
       {priceDifference && <span>{priceDifference}</span>}
     </div>
 
     <div className="cmp-results">
         <section className="cmp-card cmp-taste-card" aria-labelledby="cmp-taste">
           <div className="cmp-card-head">
-            <h2 id="cmp-taste">{t("Taste profile", "مقارنة المذاق")}</h2>
-            <p className="cmp-lesson">{tasteLesson}</p>
+            <h2 id="cmp-taste">{t("Taste profile", "مقارنة المذاق")} <small>{t("Out of 5", "من ٥")}</small></h2>
+            {tasteLesson && <p className="cmp-lesson">{tasteLesson}</p>}
           </div>
           <ul className="cmp-legend" aria-hidden="true">
             <li className="a">{localize(left.name)}</li>

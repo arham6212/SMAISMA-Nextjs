@@ -23,7 +23,7 @@ graphify query "Where do the menu routes get their product data?"
 
 ## Implementation
 
-- The homepage follows the selected homepage in the approved design handoff, which also appears as the preferred alternative in the full reference pack.
+- The homepage uses the bilingual souq photo essay in `components/home.tsx` and `components/home.module.css`. See [design research](docs/homepage.md).
 - Supabase is the catalogue source after importing the existing menu. Staff maintain products in /admin; full product profiles, original prices, translations, and verification metadata are stored in menu_products. The checked-in smaisma-menu.json is the original seed and offline fallback. lib/menu-schema.ts defines the data contract; lib/catalogue.ts preserves stable product links and artwork mappings.
 - The comparison and finder use editorial taste estimates. The finder asks about drink type, taste, and temperature, then shows printed base prices and labels serving temperatures that need confirmation.
 - Product pages can show a reference preparation with reusable serving vessels. The Spanish Latte and V60 scroll sequences have tailored artwork in `lib/preparation-scenes.ts`. Verify recipes, serving sizes, variants, caffeine, and allergens with the café before treating them as confirmed. Approve allergen copy through the product’s verification fields.
@@ -271,17 +271,11 @@ Support English and Arabic with proper LTR and RTL layouts.
 
 ### Homepage
 
-Preserve the approved design:
-
-- Cinematic Arabic coffee hero.
-- Traditional dallah and serving cup.
-- Editorial headline.
-- Product category navigation.
-- Featured products.
-- Coffee finder.
-- Dessert discovery.
-- Loyalty promotion.
-- Bottom navigation.
+- Open directly on the espresso photograph with menu, bean and wholesale links.
+- Keep origin guidance distinct from confirmed stock. Carry origin choices into wholesale enquiries.
+- Overlay the official SVG on illustrative packaging.
+- Use catalogue-driven picks and link the brewing diptych to preparation routes.
+- Close with catering, hours, directions, contact and rewards.
 
 Do not redesign the approved homepage without explicit approval.
 

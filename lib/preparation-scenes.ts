@@ -12,16 +12,11 @@ type PreparationStage = {
   name: Translation;
   craft?: Translation;
   image: string;
-  actionImage?: string;
-  actionFrames?: string[];
   note?: Translation;
   scrollWeight?: number;
   reveal?: "rise" | "sink";
   ice?: boolean;
   pour?: "milk" | "espresso";
-  kettle?: "bloom" | "spiral";
-  drain?: boolean;
-  lift?: boolean;
   stir?: boolean;
   referenceIngredients?: string[];
   framing?: { x: number; y: number; scale: number };
@@ -35,42 +30,38 @@ export const hotV60 = {
     {
       name: ["Prepare the filter", "جهّز الفلتر"],
       craft: ["Paper rinse", "شطف الفلتر"],
-      image: "preparation/v60/grounds",
+      image: "preparation/v60/studio/hot-0",
       referenceIngredients: ["ground coffee"],
-      note: ["Rinse the paper to remove papery notes, then level fresh SMAISMA grounds.", "اشطف الفلتر لإزالة طعم الورق، ثم سوِّ سطح البن الطازج من سميسمة."],
+      note: ["Rinse the filter, then level the fresh grounds.", "اشطف الفلتر ثم سوِّ سطح البن المطحون."],
     },
     {
       name: ["Bloom", "التزهير"],
       craft: ["Degassing CO₂", "تحرير الغازات"],
-      image: "preparation/v60/bloom",
-      note: ["Wet all grounds evenly—tiny bubbles release trapped CO₂ for sweeter extraction.", "بلّل البن بالتساوي؛ تخرج الفقاعات الصغيرة الغاز المحبوس لاستخلاص أحلى."],
+      image: "preparation/v60/studio/hot-1",
+      note: ["Wet the grounds and watch the bubbles rise.", "بلّل البن وانتظر حتى تظهر الفقاعات."],
       scrollWeight: 1.2,
-      kettle: "bloom",
     },
     {
       name: ["Spiral pour", "السكب الدائري"],
       craft: ["Even extraction", "استخلاص متوازن"],
-      image: "preparation/v60/pour",
+      image: "preparation/v60/studio/hot-2",
       referenceIngredients: ["water"],
-      note: ["Pour in slow concentric circles away from the paper wall to keep flow steady.", "اسكب الماء بدوائر بطيئة بعيداً عن جدار الورق للحفاظ على ثبات التدفق."],
+      note: ["Pour in slow circles, keeping the water off the paper.", "اسكب ببطء في دوائر بعيداً عن ورق الفلتر."],
       scrollWeight: 1.75,
-      kettle: "spiral",
     },
     {
       name: ["Drawdown", "التصفية"],
       craft: ["Gravity filter", "ترشيح هادئ"],
-      image: "preparation/v60/drain",
-      note: ["Let gravity draw the brew cleanly through the bed into the glass server.", "اترك الجاذبية ترشّح القهوة بنقاء عبر طبقة البن إلى الإبريق الزجاجي."],
+      image: "preparation/v60/studio/hot-3",
+      note: ["Let the last drops fall through the coffee bed.", "انتظر حتى تمرّ القطرات الأخيرة عبر البن."],
       scrollWeight: 1.35,
-      drain: true,
     },
     {
       name: ["Serve", "التقديم"],
       craft: ["Aromatic clarity", "نقاء العطرية"],
-      image: "preparation/v60/serve",
-      note: ["Lift the dripper once dripping slows and serve while aromatics peak.", "ارفع القمع عند تباطؤ التقطير وقدّم القهوة في ذروة عطريتها."],
-      scrollWeight: 0.85,
-      lift: true,
+      image: "preparation/v60/studio/hot-4",
+      note: ["Lift the dripper and serve the coffee hot.", "ارفع القمع وقدّم القهوة ساخنة."],
+      scrollWeight: 1.1,
     },
   ],
 } satisfies ProductPreparation;
@@ -84,77 +75,76 @@ export const icedV60: ProductPreparation = {
     {
       ...v60Grounds,
       name: ["Ice in the server", "الثلج في الإبريق"],
-      image: "preparation/v60/iced-grounds",
+      image: "preparation/v60/studio/iced-0",
       referenceIngredients: ["ground coffee", "ice"],
-      note: ["Rinse the filter, discard the rinse water, then put ice in the server below the SMAISMA coffee grounds.", "اشطف الفلتر وتخلّص من ماء الشطف، ثم ضع الثلج في الإبريق أسفل بن سميسمة."],
+      note: ["Rinse the filter separately. Add ice to the server.", "اشطف الفلتر على حدة وضع الثلج في الإبريق."],
     },
-    { ...v60Bloom, image: "preparation/v60/iced-bloom" },
+    { ...v60Bloom, image: "preparation/v60/studio/iced-1" },
     {
       ...v60Pour,
-      image: "preparation/v60/iced-pour",
-      note: ["Pour hot water in slow circles. The coffee cools as it drips onto the ice below.", "اسكب الماء الساخن بدوائر بطيئة. تبرد القهوة حين تتقطّر فوق الثلج في الإبريق."],
+      image: "preparation/v60/studio/iced-2",
+      note: ["Pour in slow circles. The coffee chills as it hits the ice.", "اسكب ببطء في دوائر لتبرد القهوة عند ملامسة الثلج."],
     },
     {
       ...v60Drain,
-      image: "preparation/v60/iced-drain",
-      note: ["Let the last drops drain. As the ice melts, it chills and dilutes the brew.", "دع القطرات الأخيرة تتصفّى. يبرّد الثلج القهوة ويخفّف تركيزها أثناء ذوبانه."],
+      image: "preparation/v60/studio/iced-3",
+      note: ["Let the last drops fall over the ice.", "اترك القطرات الأخيرة تتساقط على الثلج."],
     },
     {
       ...v60Serve,
       name: ["Serve cold", "قدّمها باردة"],
-      image: "preparation/v60/iced-serve",
-      note: ["Lift the dripper, swirl the server gently, and serve the coffee cold.", "ارفع القمع، وحرّك الإبريق برفق، ثم قدّم القهوة باردة."],
+      image: "preparation/v60/studio/iced-4",
+      note: ["Lift the dripper and serve over the remaining ice.", "ارفع القمع وقدّم القهوة مع الثلج المتبقّي."],
     },
   ],
+};
+
+const tumblerEmptyStage: PreparationStage = {
+  name: ["Chilled tumbler", "تجهيز الكوب"],
+  craft: ["Heavy rocks glass", "كوب زجاجي مبرد"],
+  image: "preparation/coffees/tumbler-empty",
+  note: ["Begin with a chilled heavy-base rocks glass to keep ice crisp from first pour.", "نبدأ بكوب زجاجي ثقيل القاعدة ومبرّد للحفاظ على برودة المشروب."],
+};
+
+const tumblerIceStage: PreparationStage = {
+  name: ["Ice", "الثلج"],
+  craft: ["Slow dilution", "ذوبان بطيء"],
+  image: "preparation/coffees/tumbler-ice",
+  note: ["Dense, large cubes chill fast while keeping dilution slow.", "المكعبات الكبيرة تبرّد المشروب بسرعة مع إبطاء الذوبان."],
+  ice: true,
+  scrollWeight: 1.25,
 };
 
 export const spanishLatte = {
   title: ["Barista Guide", "دليل الباريستا"],
   glassWordmark: true,
-  showReferenceFill: true,
   stages: [
     {
-      name: ["Chilled tumbler", "تجهيز الكوب"],
-      craft: ["Heavy rocks glass", "كوب زجاجي مبرد"],
-      image: "preparation/coffees/tumbler-empty",
-      note: ["Begin with a chilled heavy-base rocks glass to keep ice crisp from first pour.", "نبدأ بكوب زجاجي ثقيل القاعدة ومبرّد للحفاظ على برودة المشروب."],
+      ...tumblerEmptyStage,
+      image: "preparation/spanish-latte/crystal",
+      note: ["Start with a cold glass to slow the melt.", "ابدأ بكوب بارد ليذوب الثلج ببطء."],
     },
     {
-      name: ["Ice", "الثلج"],
-      craft: ["Slow dilution", "ذوبان بطيء"],
-      actionFrames: [
-        "preparation/spanish-latte/frame-ice-01",
-        "preparation/spanish-latte/frame-ice-02",
-        "preparation/spanish-latte/frame-ice-03",
-        "preparation/spanish-latte/frame-ice-04",
-        "preparation/spanish-latte/frame-ice-05",
-        "preparation/spanish-latte/frame-ice-06",
-        "preparation/spanish-latte/frame-ice-07",
-        "preparation/spanish-latte/frame-ice-08",
-      ],
-      image: "preparation/spanish-latte/soft-ice",
-      note: ["Dense, large cubes chill fast while keeping dilution slow.", "المكعبات الكبيرة تبرّد المشروب بسرعة مع إبطاء الذوبان."],
-      ice: true,
-      scrollWeight: 1.25,
+      ...tumblerIceStage,
+      image: "preparation/spanish-latte/chilled",
+      note: ["Add large cubes to keep the latte cold.", "أضف مكعبات ثلج كبيرة ليبقى اللاتيه بارداً."],
     },
     {
       name: ["Sweet milk", "الحليب المحلّى"],
       craft: ["Density layering", "تدرّج الكثافة"],
-      actionImage: "preparation/spanish-latte/frame-milk-pour",
-      image: "preparation/spanish-latte/frame-milk-filled",
+      image: "preparation/spanish-latte/dairy",
       referenceIngredients: ["sweetened condensed milk", "milk"],
-      note: ["Rich condensed milk anchors the base beneath cold milk.", "يستقر الحليب المكثف في القاع أسفل الحليب البارد لقوام متوازن."],
-      scrollWeight: 1.15,
+      note: ["Pour in condensed milk, then cold milk.", "اسكب الحليب المكثّف ثم الحليب البارد."],
+      scrollWeight: 2,
       reveal: "rise",
       pour: "milk",
     },
     {
       name: ["Espresso", "الإسبريسو"],
       craft: ["Crema marbling", "تموّج الكريما"],
-      actionImage: "preparation/spanish-latte/frame-espresso-pour",
-      image: "preparation/spanish-latte/frame-espresso-layered",
+      image: "preparation/spanish-latte/crema",
       referenceIngredients: ["espresso"],
-      note: ["Pouring slowly over ice preserves crema and layers the roast.", "السكب البطيء فوق الثلج يحافظ على الكريما ويُظهر طبقات الإسبريسو."],
+      note: ["Pour slowly over the ice to keep the layers distinct.", "اسكب الإسبريسو ببطء فوق الثلج لتبقى الطبقات واضحة."],
       scrollWeight: 1.25,
       reveal: "sink",
       pour: "espresso",
@@ -162,9 +152,8 @@ export const spanishLatte = {
     {
       name: ["Stir and serve", "حرّك وقدّم"],
       craft: ["Gentle fold", "مزج متناغم"],
-      actionImage: "preparation/spanish-latte/frame-stirring",
-      image: "preparation/spanish-latte/frame-finished-latte",
-      note: ["One gentle stir folds sweetness and roast into caramel ribbons.", "تحريك هادئ واحد يمزج الحلاوة مع الإسبريسو في تموّجات كراميل متناغمة."],
+      image: "preparation/spanish-latte/caramel",
+      note: ["Stir gently until the milk and espresso blend.", "حرّك برفق حتى يمتزج الحليب مع الإسبريسو."],
       scrollWeight: 1.35,
       stir: true,
     },
@@ -177,9 +166,6 @@ const mugEmptyStage: PreparationStage = {
   image: "preparation/coffees/mug-empty",
   note: ["Start with a pre-warmed clear café mug so aromas and temperature stay steady.", "نبدأ بكوب زجاجي دافئ للحفاظ على ثبات الحرارة والعطرية من أول قطرة."],
 };
-
-const tumblerEmptyStage: PreparationStage = spanishLatte.stages[0];
-const tumblerIceStage: PreparationStage = spanishLatte.stages[1];
 
 const gibraltarEmptyStage: PreparationStage = {
   name: ["Warmed Gibraltar glass", "كوب جبل طارق دافئ"],

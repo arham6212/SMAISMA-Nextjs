@@ -1,20 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Play, Search, X } from "lucide-react";
+import { ArrowLeftRight, LayoutGrid, List, Play, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
-import { CompareDrinkLink, Photo, Price, ProductCard, useLocale } from "./ui";
+import { CompareDrinkLink, MenuPhoto, Price, ProductCard, useLocale } from "./ui";
 import { SpecialsBanner } from "./visit";
 import { ingredientName } from "../lib/menu-copy";
 import type { ReferenceQuantities } from "../lib/menu-schema";
 import { RecipePreview } from "./recipe-preview";
 import { MojitosShowcase } from "./mojitos";
-import { ProductStorySections, StoryChips, StoryHeroNotes } from "./product-story";
+import { ProductStorySections, StoryChips } from "./product-story";
 
 export function Catalogue({ category }: { category?: string }) {
   const { localize, t, language } = useLocale();
   const [query, setQuery] = useState("");
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    try { setCompact(sessionStorage.getItem("menu-layout") === "list"); } catch { /* Storage is optional. */ }
+  }, []);
   const navRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const filter = query.trim().toLocaleLowerCase();
@@ -45,7 +49,8 @@ export function Catalogue({ category }: { category?: string }) {
     searchRef.current?.focus();
   };
 
-  return <section className="container inner-page catalogue">
+  const showcase = selectedCategory?.id === "mojitos" && !filter;
+  return <section className="container inner-page catalogue" data-compact={compact && !showcase}>
     <div className="catalogue-heading">
       <h1 className="catalogue-title">{selectedCategory ? localize(selectedCategory.name) : t("Our Menu", "قائمتنا")}</h1>
       <Link href="/compare" className="text-link catalogue-compare"><ArrowLeftRight size={18} aria-hidden="true" />{t("Compare drinks", "قارن المشروبات")}</Link>
@@ -54,11 +59,19 @@ export function Catalogue({ category }: { category?: string }) {
     <div className="catalogue-filters">
       <div className="search catalogue-search" role="search"><Search size={18} aria-hidden="true" />
         <input ref={searchRef} type="search" value={query} placeholder={selectedCategory ? t("Search this category", "ابحث في هذا القسم") : t("Search menu", "ابحث في القائمة")}
-          aria-label={t("Search the menu", "ابحث في القائمة")} onChange={(event) => setQuery(event.target.value)} />
+          aria-label={selectedCategory ? t("Search this category", "ابحث في هذا القسم") : t("Search the menu", "ابحث في القائمة")} onChange={(event) => setQuery(event.target.value)} />
         {query && <button type="button" className="search-clear" aria-label={t("Clear search", "مسح البحث")} onClick={clearSearch}>
           <X size={16} aria-hidden="true" />
         </button>}
       </div>
+      {!showcase && <button className="icon-button menu-layout" type="button"
+        aria-label={compact ? t("Show photo grid", "عرض الصور في شبكة") : t("Show compact list", "عرض قائمة مختصرة")}
+        onClick={() => {
+          setCompact(!compact);
+          try { sessionStorage.setItem("menu-layout", compact ? "grid" : "list"); } catch { /* Keep the in-memory choice. */ }
+        }}>
+        {compact ? <LayoutGrid size={20} aria-hidden="true" /> : <List size={22} aria-hidden="true" />}
+      </button>}
     </div>
     <nav ref={navRef} className="category-nav" aria-label={t("Menu categories", "أقسام القائمة")}>
       <Link href="/menu" aria-current={!category ? "page" : undefined}>{t("All", "الكل")}</Link>
@@ -68,12 +81,12 @@ export function Catalogue({ category }: { category?: string }) {
       {results.length === 1 ? t("1 item found", "تم العثور على صنف واحد") : t(`${results.length} items found`, `تم العثور على ${results.length} أصناف`)}
     </p>}
     {results.length ? selectedCategory
-      ? selectedCategory.id === "mojitos" && !filter
+      ? showcase
         ? <MojitosShowcase products={results} />
-        : <div className="product-grid">{results.map((product) => <ProductCard product={product} key={product.id} />)}</div>
+        : <div className="product-grid">{results.map((product) => <ProductCard compact={compact} product={product} key={product.id} />)}</div>
       : groups.map(({ id, name, products: items }) => <section className="catalogue-group" key={id} aria-labelledby={`menu-${id}`}>
-        <h2 id={`menu-${id}`}>{localize(name)}</h2>
-        <div className="product-grid">{items.map((product) => <ProductCard product={product} key={product.id} heading="h3" />)}</div>
+        <h2 id={`menu-${id}`}>{localize(name)} <small>{items.length.toLocaleString(language === "ar" ? "ar-QA" : "en")}</small></h2>
+        <div className="product-grid">{items.map((product) => <ProductCard compact={compact} product={product} key={product.id} heading="h3" />)}</div>
       </section>) :
       <div className="catalogue-empty">
         <p role="status" className="empty">{filter ? t("No products match your search.", "لا توجد منتجات تطابق بحثك.") : t("No products in this category.", "لا توجد منتجات في هذا القسم.")}</p>
@@ -122,29 +135,16 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
   });
   const pool = [...related, ...pairings, ...products.filter((item) => item.id !== product.id && item.source.kind === product.source.kind)];
   const suggestions = pool.filter((item, index, all) =>
-    item.id !== product.id && all.findIndex((candidate) => candidate.id === item.id) === index
+    item.source.available !== false && item.id !== product.id && all.findIndex((candidate) => candidate.id === item.id) === index
   ).slice(0, 4);
   const { source } = product;
   const hasPreparation = source.preparation.length > 0 || source.variants.some(({ ingredientLayers, preparation }) => ingredientLayers.length || preparation.length);
   const hasQuantities = Boolean(source.referenceQuantities && source.referenceQuantities.ingredients.length > 1);
-  const specsCard = (hasQuantities || hasPreparation) ? <div className="pd-card pd-card-specs">
-    <p className="eyebrow">{t("Recipe & nutrition", "المقادير والتحضير")}</p>
-    <div className="pd-accordions">
-      {hasQuantities && source.referenceQuantities && <IngredientQuantities reference={source.referenceQuantities} />}
-      {hasPreparation && <RecipePreview product={source} />}
-    </div>
-  </div> : null;
-
   return <div className="container inner-page product-page">
     <section className="product-hero" aria-labelledby="product-title">
       {product.image && <figure className="product-media">
         <div className="product-photo-frame">
-          <Photo
-            name={product.image}
-            alt={localize(product.name)}
-            eager
-            className={product.image.startsWith("preparation/v60") ? "product-photo-v60" : undefined}
-          />
+          <MenuPhoto name={product.image} sizes="(min-width: 1240px) 540px, (min-width: 700px) 46vw, 100vw" eager />
         </div>
       </figure>}
       <div className="product-intro">
@@ -171,27 +171,23 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
           </div>
         </fieldset>}
         {(prepareHref || comparable.includes(product)) && <div className="product-actions">
-          {prepareHref && <Link className="button" href={prepareHref}><Play size={17} aria-hidden="true" />{t("See preparation", "شاهد التحضير")}</Link>}
-          {comparable.includes(product) && <CompareDrinkLink product={product} />}
+          {prepareHref && <Link className="button" href={prepareHref}><Play size={17} aria-hidden="true" />{t("Preparation", "التحضير")}</Link>}
+          {comparable.includes(product) && <CompareDrinkLink product={product} compact />}
         </div>}
-        <StoryHeroNotes product={product} />
       </div>
     </section>
 
-    <ProductStorySections
-      product={product}
-      prepareHref={prepareHref}
-      prepareTitle={product.icedPreparation ? t("V60 Brew Guide", "دليل تحضير في ٦٠") : product.preparation?.title ? localize(product.preparation.title) : t("Inside the Cup", "داخل الكوب")}
-      prepareSubtitle={product.icedPreparation ? t("Choose hot or iced", "اختر ساخنة أو مثلجة") : t("Interactive step-by-step guide", "دليل تفاعلي خطوة بخطوة")}
-      specsCard={specsCard}
-    />
+    <ProductStorySections product={product}>
+      {hasQuantities && source.referenceQuantities && <IngredientQuantities reference={source.referenceQuantities} />}
+      {hasPreparation && <RecipePreview product={source} />}
+    </ProductStorySections>
 
-    <section className="related">
+    {suggestions.length > 0 && <section className="related">
       <div className="related-head">
         <h2>{t("You might also like", "قد يعجبك أيضاً")}</h2>
         <Link className="text-link" href="/menu">{t("Full menu", "القائمة الكاملة")}</Link>
       </div>
       <div className="product-grid">{suggestions.map((item) => <ProductCard key={item.id} product={item} heading="h3" />)}</div>
-    </section>
+    </section>}
   </div>;
 }

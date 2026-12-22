@@ -36,19 +36,6 @@ const cafe = JSON.stringify({
 }).replace(/</g, "\\u003c");
 export const viewport: Viewport = { themeColor: "#211810", viewportFit: "cover" };
 
-const showLaunchSplash = `
-  if (window.location.pathname === "/" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    let show = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-    if (!show) {
-      try {
-        show = sessionStorage.getItem("smaisma-splash-seen") !== "1";
-        sessionStorage.setItem("smaisma-splash-seen", "1");
-      } catch {}
-    }
-    if (show) document.documentElement.setAttribute("data-launch-splash", "");
-  }
-`;
-
 // The server renders English. For a saved Arabic choice, flip direction now and hide the English copy until React applies Arabic.
 const applySavedLanguage = `
   try {
@@ -63,20 +50,8 @@ const applySavedLanguage = `
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" dir="ltr" suppressHydrationWarning>
-    <head><InlineScript html={applySavedLanguage} /><InlineScript html={showLaunchSplash} />
+    <head><InlineScript html={applySavedLanguage} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: cafe }} /></head>
-    <body>
-      <div className="launch-splash" aria-hidden="true" data-theme="dark">
-        <div className="launch-brand">
-          <span className="launch-ring" aria-hidden="true" />
-          <div className="launch-logo-wrap">
-            <img className="launch-logo" src="/brand/smaisma-logo.svg" alt="" width={182} height={74} />
-          </div>
-          <span className="launch-rule" aria-hidden="true" />
-          <p className="launch-tagline"><span lang="en">Al Wakra Souq · Est. 2011</span><span lang="ar">سوق الوكرة · قهوة مختصة</span></p>
-        </div>
-      </div>
-      {children}
-    </body>
+    <body>{children}</body>
   </html>;
 }

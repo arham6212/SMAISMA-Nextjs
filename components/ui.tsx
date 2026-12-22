@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeftRight, ArrowRight, Coffee, Gift, Home, LayoutGrid, MoreHorizontal, type LucideIcon } from "lucide-react";
 import { createContext, useContext } from "react";
@@ -75,13 +76,25 @@ export function CompareDrinkLink({ product, compact = false }: { product: Produc
   </Link>;
 }
 
-export function ProductCard({ product, heading: Heading = "h2" }: { product: Product; heading?: "h2" | "h3" }) {
+// Only substitute the original catalogue artwork. Staff photographs take precedence.
+const menuShots: Record<string, string> = {
+  "spanish-latte": "home/latte",
+  "preparation/v60/serve": "home/filter",
+  "espresso-detail": "home/espresso",
+};
+
+export function MenuPhoto({ name, sizes, eager = false }: { name: string; sizes: string; eager?: boolean }) {
+  if (name.startsWith("https://")) return <Photo name={name} eager={eager} />;
+  return <Image src={`/images/${menuShots[name] ?? name}.webp`} width={720} height={720} sizes={sizes}
+    loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} alt="" />;
+}
+
+export function ProductCard({ product, compact = false, heading: Heading = "h2" }: { product: Product; compact?: boolean; heading?: "h2" | "h3" }) {
   const { localize, t } = useLocale();
   return <article className="product-card">
     <Link href={`/product/${product.id}`}>
-      {product.image && <Photo name={product.image} />}
+      {product.image && <span className="menu-image"><MenuPhoto name={product.image} sizes={compact ? "84px" : "(min-width: 1240px) 282px, (min-width: 1024px) 24vw, (min-width: 700px) 32vw, 46vw"} /></span>}
       <Heading>{localize(product.name)}</Heading>
-      {product.coffee && <p className="product-sourcing">{t("Sourced by SMAISMA", "من اختيار سميسمة")}</p>}
       {product.source.available === false && <p>{t("Unavailable", "غير متوفر")}</p>}
       {product.price !== undefined && <div className="product-card-footer"><Price amount={product.price} /></div>}
     </Link>

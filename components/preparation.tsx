@@ -10,13 +10,11 @@ import { ingredientName } from "../lib/menu-copy";
 import { formatPreparationAmount, measuredLiquidLayers } from "../lib/preparation-quantities";
 import { Arrow, Photo, useLocale, Wordmark } from "./ui";
 
-const FLUID_MORPH_PRODUCTS = new Set(["spanish-latte"]);
-
 function resolveBrewMood(step: ProductPreparation["stages"][number], productId: string): BrewMood {
   if (step.pour === "espresso") return "espresso";
   if (step.pour === "milk") return "milk";
   if (step.stir) return "fold";
-  if (productId.includes("v60") || step.kettle || step.drain) return "v60";
+  if (productId.includes("v60")) return "v60";
   return "chill";
 }
 
@@ -28,7 +26,7 @@ export function PreparationTemperature({ product, hot, iced, flavor }: { product
     { id: "iced", label: t("Iced", "مثلجة"), image: iced.stages[iced.stages.length - 1].image },
   ];
   return <section className="preparation-choice container">
-    <h1>{t("How do you take your V60?", "كيف تفضّل قهوة في ٦٠؟")}</h1>
+    <h1>{t("Hot or iced V60?", "في ٦٠ ساخنة أم مثلّجة؟")}</h1>
     {flavor && <p className="preparation-selected-flavor">{localize(flavor.name)}</p>}
     <div className="preparation-options">
       {choices.map(({ id, label, image }) => <Link key={id} href={`/prepare/${product.id}/${id}${flavorQuery}`} className="preparation-option">
@@ -61,22 +59,8 @@ export default function Preparation({ product, preparation, flavor }: { product:
       return layers.reduce((sum, layer) => sum + (added.has(layer.ingredient) ? layer.relativeVolume : 0), 0) / total;
     });
   }, [layers, stages]);
-  const liftIndex = stages.findIndex(({ lift }) => lift);
-  const isFluidMorph = FLUID_MORPH_PRODUCTS.has(product.id);
-  const frameSequence = useMemo(() => {
-    const seq: { stageIndex: number; image: string; isAction: boolean; framing?: ProductPreparation["stages"][number]["framing"] }[] = [];
-    stages.forEach((step, stageIndex) => {
-      if (isFluidMorph) {
-        const actions = step.actionFrames ?? (step.actionImage ? [step.actionImage] : []);
-        for (const actionImg of actions) {
-          seq.push({ stageIndex, image: actionImg, isAction: true, framing: step.framing });
-        }
-      }
-      seq.push({ stageIndex, image: step.image, isAction: false, framing: step.framing });
-    });
-    return seq;
-  }, [stages, isFluidMorph]);
-
+  const isV60 = product.id === "v60";
+  const usesFilm = isV60 || product.id === "spanish-latte";
   const stops = useMemo(() => {
     const times = [0];
     for (const { scrollWeight = 1 } of stages.slice(1)) {
@@ -101,6 +85,7 @@ export default function Preparation({ product, preparation, flavor }: { product:
   const togglePlay = useRef<(() => void) | undefined>(undefined);
   const lastStage = useRef(0);
   const [stage, setStage] = useState(0);
+  const [filmReady, setFilmReady] = useState(false);
   const [playing, setPlaying] = useState(false);
 
   const activeStage = stages[stage];
@@ -132,6 +117,7 @@ export default function Preparation({ product, preparation, flavor }: { product:
   }, [product.id, stages]);
 
   useEffect(() => {
+    if (usesFilm) return;
     impulseRef.current += 1;
     const currentFill = fillStops?.[stage] ?? (stages.length > 1 ? stage / (stages.length - 1) : 0.4);
     ambientSimRef.current?.update({
@@ -149,7 +135,7 @@ export default function Preparation({ product, preparation, flavor }: { product:
       mood: activeMood,
       impulse: impulseRef.current,
     });
-  }, [stage, activeMood, activeStage.pour, fillStops, stages.length]);
+  }, [stage, activeMood, activeStage.pour, fillStops, stages.length, usesFilm]);
 
   useEffect(() => {
     if (!track.current) return;
@@ -169,17 +155,20 @@ export default function Preparation({ product, preparation, flavor }: { product:
       setMotionInteraction.current = undefined;
       setPlaying(false);
       delete element.dataset.scroll;
-      delete element.dataset.morph;
-      delete element.dataset.scrolled;
       element.style.removeProperty("--motion-progress");
+      element.style.removeProperty("--server-logo");
 
+      setFilmReady(false);
       if (!preference.matches) return;
 
       try {
         // Keep stepping available while the selected product's photos and motion code load.
-        const [{ startPreparationMotion, startFluidMorphMotion }] = await Promise.all([
+        const [{ startPreparationMotion, startPhotoSequenceMotion }, render] = await Promise.all([
           import("../lib/preparation-motion"),
-          Promise.all(Array.from(element.querySelectorAll<HTMLImageElement>(".preparation-frame img, .preparation-kettle-image"), (image) => image.decode())),
+          isV60
+            ? import("../lib/v60").then(({ prepareV60 }) => prepareV60(element, temperature === "iced"))
+            : usesFilm ? import("../lib/spanish-latte").then(({ prepareLatte }) => prepareLatte(element)) : undefined,
+          Promise.all(Array.from(element.querySelectorAll<HTMLImageElement>(".preparation-frame img"), (image) => image.decode())),
         ]);
         if (version !== generation) return;
 
@@ -200,18 +189,13 @@ export default function Preparation({ product, preparation, flavor }: { product:
           });
         };
 
-        if (isFluidMorph) {
+        if (render) {
           element.dataset.scroll = "";
-          element.dataset.morph = "";
-          const motion = startFluidMorphMotion(element, frames, stages, onStage, fillStops, onFrame, setPlaying);
+          const motion = startPhotoSequenceMotion(element, render, stops, onStage, setPlaying);
           destroy = motion.destroy;
           seek.current = motion.seek;
           togglePlay.current = motion.play;
-          setMotionInteraction.current = motion.setInteraction;
-          motion.setInteraction({
-            mood: resolveBrewMood(stages[selectedStage], product.id),
-            impulse: impulseRef.current,
-          });
+          setFilmReady(true);
           if (selectedStage !== 0) motion.seek(selectedStage, "instant");
         } else {
           element.dataset.scroll = "";
@@ -229,7 +213,6 @@ export default function Preparation({ product, preparation, flavor }: { product:
       } catch {
         if (version === generation) {
           delete element.dataset.scroll;
-          delete element.dataset.morph;
         }
       }
     }
@@ -245,11 +228,10 @@ export default function Preparation({ product, preparation, flavor }: { product:
       setMotionInteraction.current = undefined;
       setPlaying(false);
       delete element.dataset.scroll;
-      delete element.dataset.morph;
-      delete element.dataset.scrolled;
       element.style.removeProperty("--motion-progress");
+      element.style.removeProperty("--server-logo");
     };
-  }, [stops, fillStops, stages, product.id, isFluidMorph]);
+  }, [stops, fillStops, stages, product.id, usesFilm, isV60, temperature]);
 
   function move(index: number) {
     if (seek.current) seek.current(index, "smooth");
@@ -282,15 +264,24 @@ export default function Preparation({ product, preparation, flavor }: { product:
     return ingredient && ingredient.amount !== null ? [{ ...ingredient, amount: ingredient.amount }] : [];
   });
 
+  const stepIndex = (
+    <p className="preparation-step-index" dir={usesFilm ? "ltr" : undefined}>
+      <span>{formatStepIndex(stage + 1)}</span>
+      <span aria-hidden="true"> / {formatStepIndex(stages.length)}</span>
+    </p>
+  );
+
   return <section
     className="preparation"
     ref={track}
     data-product={product.id}
     data-mood={activeMood}
+    data-film={usesFilm ? "" : undefined}
+    data-served={isV60 && stage === stages.length - 1 ? "" : undefined}
     style={{ "--preparation-units": stops[stops.length - 1] } as CSSProperties}
   >
-    <canvas ref={ambientCanvasRef} className="preparation-ambient-gl" aria-hidden="true" />
-    <div className="preparation-view container" onPointerMove={handleStagePointer}>
+    {!usesFilm && <canvas ref={ambientCanvasRef} className="preparation-ambient-gl" aria-hidden="true" />}
+    <div className="preparation-view container" onPointerMove={usesFilm ? undefined : handleStagePointer}>
       <div className="preparation-stage-col">
         <div className="preparation-media">
           <div
@@ -298,43 +289,34 @@ export default function Preparation({ product, preparation, flavor }: { product:
             aria-hidden="true"
             data-product={product.id}
           >
-            {frameSequence.map(({ stageIndex, image, framing, isAction }, index) => <div key={index}
-              className={!isAction && stageIndex === stage ? "preparation-frame current" : "preparation-frame"}
-              data-stage-index={stageIndex}
-              data-stage-action={isAction ? "true" : undefined}
-              data-reveal={index > 0 ? stages[stageIndex]?.reveal : undefined}
-              data-pour={index > 0 ? stages[stageIndex]?.pour : undefined}
-              data-stir={index > 0 && stages[stageIndex]?.stir ? "" : undefined}
-              data-kettle={index > 0 ? stages[stageIndex]?.kettle : undefined}
-              data-drain={index > 0 && stages[stageIndex]?.drain ? "" : undefined}
-              data-lift={index > 0 && stages[stageIndex]?.lift ? "" : undefined}
-              style={framing ? { "--frame-x": framing.x + "%", "--frame-y": framing.y + "%", "--frame-scale": framing.scale } as CSSProperties : undefined}>
-              <div className="preparation-window">
-                <div className="preparation-shot">
-                  <img src={`/images/${image}.webp${image.includes("/frame-") ? "?v=2" : ""}`} alt="" decoding="async" fetchPriority={index === 0 ? "high" : "auto"}
-                    onError={({ currentTarget }) => {
-                      const poster = `/images/${stages[0].image}.webp`;
-                      if (currentTarget.getAttribute("src") !== poster) currentTarget.src = poster;
-                    }} />
+            {stages.map(({ image, framing }, index) => {
+              // Keep the poster mounted. Load subsequent stills only when stepping.
+              if (usesFilm && index > 0 && (filmReady || index !== stage)) return null;
+              return <div key={index}
+                className={index === stage || (usesFilm && index === 0) ? "preparation-frame current" : "preparation-frame"}
+                data-reveal={!usesFilm && index > 0 ? stages[index]?.reveal : undefined}
+                data-pour={index > 0 ? stages[index]?.pour : undefined}
+                data-stir={index > 0 && stages[index]?.stir ? "" : undefined}
+                style={framing ? { "--frame-x": framing.x + "%", "--frame-y": framing.y + "%", "--frame-scale": framing.scale } as CSSProperties : undefined}>
+                <div className="preparation-window">
+                  <div className="preparation-shot">
+                    <img src={`/images/${image}.webp${image.includes("/frame-") ? "?v=2" : ""}`} alt="" decoding="async" fetchPriority={index === 0 ? "high" : "auto"}
+                      onError={({ currentTarget }) => {
+                        const poster = `/images/${stages[0].image}.webp`;
+                        if (currentTarget.getAttribute("src") !== poster) currentTarget.src = poster;
+                      }} />
+                  </div>
                 </div>
-              </div>
-            </div>)}
-            {isFluidMorph
-              ? <canvas className="preparation-morph-gl" aria-hidden="true" />
-              : <>
+              </div>;
+            })}
+            {usesFilm && <canvas className="preparation-film" width={512} height={640} />}
+            {!usesFilm && <>
                   {stages.some(({ pour }) => pour) && <>
                     <div className="preparation-pour" />
                     <div className="preparation-ripple" />
                   </>}
                   {stages.some(({ stir }) => stir) && <div className="preparation-bar-spoon" />}
                 </>}
-            {stages.some(({ kettle }) => kettle) && <div className="preparation-kettle">
-              <img className="preparation-kettle-image" src="/images/preparation/v60/kettle.webp" alt="" decoding="async" />
-              <span className="preparation-kettle-water" />
-            </div>}
-            {stages.some(({ drain }) => drain) && <div className="preparation-brew-drop" />}
-            {liftIndex > 0 && <div className="preparation-lift"
-              style={{ backgroundImage: `url(/images/${stages[liftIndex - 1].image}.webp)` }} />}
             {preparation.glassWordmark && <Wordmark decorative />}
           </div>
         </div>
@@ -342,21 +324,18 @@ export default function Preparation({ product, preparation, flavor }: { product:
 
       <div className="preparation-editorial-col">
         <header className="preparation-heading">
-          <h1>{localize(product.name)}{flavor && <span> · {localize(flavor.name)}</span>}</h1>
+          <h1>{localize(isV60 && preparation.title ? preparation.title : product.name)}{flavor && <span> · {localize(flavor.name)}</span>}</h1>
+          {usesFilm && stepIndex}
         </header>
 
         <div className="preparation-caption">
           <div className="preparation-caption-frame" aria-live="polite" aria-atomic="true">
             <div className="preparation-caption-copy">
-              {!isFluidMorph && (
-                <p className="preparation-step-index">
-                  <span>{formatStepIndex(stage + 1)}</span>
-                  <span aria-hidden="true"> / {formatStepIndex(stages.length)}</span>
-                </p>
-              )}
+              {!usesFilm && stepIndex}
               <h2>{localize(activeStage.name)}</h2>
               <p className="preparation-note">{activeStage.note ? localize(activeStage.note) : ""}</p>
-              <p className="preparation-amount-line" aria-hidden={!amounts?.length && !activeStage.craft}>
+              {(!usesFilm || !!amounts?.length) && <p className="preparation-amount-line" aria-hidden={!amounts?.length && !activeStage.craft}>
+                {usesFilm && reference && <span>{t("Per", "لكل")} {formatPreparationAmount(reference.per, reference.basisUnit, language)} · </span>}
                 {amounts?.length ? amounts.map(({ name, amount, unit }, idx) => (
                   <span key={name}>
                     {idx > 0 && " · "}
@@ -365,58 +344,57 @@ export default function Preparation({ product, preparation, flavor }: { product:
                     <strong>{formatPreparationAmount(amount, unit, language)}</strong>
                   </span>
                 )) : (activeStage.craft ? localize(activeStage.craft) : "\u00A0")}
-              </p>
+              </p>}
             </div>
           </div>
         </div>
       </div>
 
-      {isFluidMorph ? (
-        <div className="preparation-timeline minimal">
-          <div className="preparation-scroll-hint" aria-hidden="true">
-            <span>{t("Scroll to prepare", "اسحب للتحضير")}</span>
-            <ChevronDown size={14} />
+      {usesFilm ? (
+        <div className="preparation-timeline minimal" role="group" aria-label={t("Preparation controls", "أدوات التحضير")}>
+          <div
+            className="preparation-minimal-track"
+            role="progressbar"
+            aria-label={t("Preparation progress", "تقدّم التحضير")}
+            aria-valuemin={1}
+            aria-valuemax={stages.length}
+            aria-valuenow={stage + 1}
+            aria-valuetext={localize(activeStage.name)}
+            style={{ "--stage-step-progress": `${100 * stops[stage] / stops[stops.length - 1]}%` } as CSSProperties}
+          >
+            <span className="preparation-timeline-fill" />
           </div>
           <div className="preparation-minimal-bar">
-            <button
-              type="button"
-              className="preparation-reduced-step"
-              onClick={() => stage > 0 && move(stage - 1)}
-              aria-disabled={stage === 0}
-              aria-label={t("Previous stage", "المرحلة السابقة")}
-            >
-              <ChevronLeft className="directional" size={16} aria-hidden="true" />
-            </button>
-            <div
-              className="preparation-minimal-track"
-              role="progressbar"
-              aria-label={t("Preparation progress", "تقدّم التحضير")}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round((stage / Math.max(1, stages.length - 1)) * 100)}
-              aria-valuetext={localize(activeStage.name)}
-              style={{
-                "--stage-step-progress": `${(stage / Math.max(1, stages.length - 1)) * 100}%`,
-              } as CSSProperties}
-            >
-              <span className="preparation-timeline-fill" />
-            </div>
-            <button
-              type="button"
-              className="preparation-reduced-step"
-              onClick={() => stage < stages.length - 1 && move(stage + 1)}
-              aria-disabled={stage === stages.length - 1}
-              aria-label={t("Next stage", "المرحلة التالية")}
-            >
-              <ChevronRight className="directional" size={16} aria-hidden="true" />
-            </button>
-            <button
+            {filmReady && <button
               type="button"
               className="preparation-play"
               onClick={() => togglePlay.current?.()}
-              aria-label={playing ? t("Pause preparation", "إيقاف العرض") : t("Play continuous preparation", "تشغيل العرض المستمر")}
+              aria-label={playing ? t("Pause preparation", "إيقاف العرض") : t("Play preparation", "تشغيل العرض")}
             >
-              {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+            </button>}
+            {filmReady && stage === 0 && !playing && (
+              <span className="preparation-scroll-hint">
+                {t("Scroll to prepare", "اسحب للتحضير")} <ChevronDown size={15} aria-hidden="true" />
+              </span>
+            )}
+            <button
+              type="button"
+              className="preparation-reduced-step preparation-previous"
+              onClick={() => move(stage - 1)}
+              disabled={stage === 0}
+              aria-label={t("Previous stage", "المرحلة السابقة")}
+            >
+              <ChevronLeft className="directional" size={23} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="preparation-reduced-step"
+              onClick={() => move(stage + 1)}
+              disabled={stage === stages.length - 1}
+              aria-label={t("Next stage", "المرحلة التالية")}
+            >
+              <ChevronRight className="directional" size={23} aria-hidden="true" />
             </button>
           </div>
         </div>

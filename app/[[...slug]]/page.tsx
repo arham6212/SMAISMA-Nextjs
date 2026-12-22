@@ -20,6 +20,10 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const slug = (await params).slug ?? [];
+  if (!slug.length) return {
+    description: "Visit SMAISMA at Al Wakra Souq, Qatar. Browse the café menu, discover coffee beans and enquire about wholesale supply or catering.",
+    openGraph: { siteName: "SMAISMA", type: "website", images: ["/images/home/espresso.webp"] },
+  };
   const title = pageTitle(slug)?.[0];
   const [section, id] = slug;
   const product = (section === "product" || section === "prepare") ? findProduct(id) : undefined;

@@ -1,0 +1,106 @@
+.pour {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.pour .home-header,
+.pour .home-header .language {
+  background: transparent;
+  color: inherit;
+}
+
+.pour .home-header .language { min-height: 44px; border-color: var(--line); }
+
+.pour-layout {
+  display: grid;
+  align-items: center;
+  gap: 32px;
+  padding-block: 28px 16px;
+}
+
+.pour-copy { min-width: 0; }
+
+.pour-copy h1 {
+  max-inline-size: 12ch;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(3rem, 5.7vw, 5.5rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+
+.pour-copy h1 em {
+  display: block;
+  color: var(--accent);
+  font-weight: inherit;
+}
+
+.pour-copy h1:lang(ar) {
+  max-inline-size: none;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.pour-copy h1:lang(ar) em { font-style: normal; }
+
+.pour-description {
+  max-inline-size: 32ch;
+  margin-block: 20px 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.pour-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-block-start: 24px;
+}
+
+.pour-links .button { min-height: 48px; padding-inline: 24px; }
+.pour-links .text-link { min-height: 48px; }
+
+.pour-place {
+  margin-block: 28px 0;
+  color: var(--muted);
+  font-size: .8125rem;
+  line-height: 1.6;
+}
+
+.pour-photo {
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--muted-surface);
+}
+
+.pour-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 58%;
+}
+
+@media (max-width: 380px) {
+  .pour + .home-content .visit-actions { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (min-width: 800px) {
+  .pour-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: clamp(40px, 6vw, 88px);
+    padding-block: 32px 40px;
+  }
+
+  .pour-photo { aspect-ratio: 1; }
+  .pour-photo img { object-position: center; }
+  .pour-links { margin-block-start: 32px; }
+  .pour-place { margin-block-start: 40px; }
+}
