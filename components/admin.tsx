@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import type { AddedProduct, MenuOverride } from "../lib/catalogue";
 import { defaultHours, type SiteSettings } from "../lib/site-settings";
@@ -8,6 +8,7 @@ import { brand, defaultFeatured, hasSeededCatalogue, isPrintedProduct, productIm
 import { contact, normalizePhone } from "../lib/contact";
 import { Photo, WhatsAppIcon } from "./ui";
 import { CommerceAdmin } from "./commerce-admin";
+import { OrdersDesk, TablesDesk } from "./orders-admin";
 
 export interface AdminItem {
   id: string;
@@ -28,6 +29,7 @@ export interface AdminItem {
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 const tokenKey = "smaisma-admin-token";
+const refreshKey = "smaisma-admin-refresh";
 const textFields = ["name_en", "name_ar", "description_en", "description_ar"] as const;
 
 async function api(path: string, token: string, init: RequestInit = {}) {
@@ -84,15 +86,45 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
 
   const signOut = (reason = "") => {
     sessionStorage.removeItem(tokenKey);
+    sessionStorage.removeItem(refreshKey);
     setToken(null);
     setOverrides(null);
     setMessage(reason);
   };
 
+  // Tokens last an hour, but the Orders tab stays open all shift. Renewals share one request: a refresh token works once.
+  const renewal = useRef<Promise<boolean> | null>(null);
+  const renew = () => renewal.current ??= (async () => {
+    const refresh_token = sessionStorage.getItem(refreshKey);
+    if (!refresh_token) return false;
+    const response = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST", headers: { apikey: key, "content-type": "application/json" }, body: JSON.stringify({ refresh_token }),
+    });
+    if (!response.ok) return false;
+    const body = await response.json();
+    // Signed out while the request was on its way.
+    if (!sessionStorage.getItem(refreshKey)) return false;
+    sessionStorage.setItem(tokenKey, body.access_token);
+    sessionStorage.setItem(refreshKey, body.refresh_token);
+    setToken(body.access_token);
+    return true;
+  })().catch(() => false).finally(() => { renewal.current = null; });
+
+  useEffect(() => {
+    if (!token) return;
+    const timer = setInterval(() => void renew(), 45 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const request = useCallback((path: string, init?: RequestInit) => api(path, token ?? "", init), [token]);
+
   const run = async (task: () => Promise<void>) => {
     setBusy(true);
     try { await task(); } catch (error) {
-      if (error instanceof Error && error.message === "expired") signOut("Your session expired. Please sign in again.");
+      if (error instanceof Error && error.message === "expired") {
+        if (await renew()) setMessage("Your session was renewed. If you were saving something, please try again.");
+        else signOut("Your session expired. Please sign in again.");
+      }
       else setMessage(error instanceof Error ? error.message : String(error));
     } finally { setBusy(false); }
   };
@@ -126,6 +158,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
         const body = await response.json();
         if (!response.ok) throw new Error(body.msg ?? body.error_description ?? "Sign in failed");
         sessionStorage.setItem(tokenKey, body.access_token);
+        sessionStorage.setItem(refreshKey, body.refresh_token);
         setMessage("");
         setToken(body.access_token);
       });
@@ -255,7 +288,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     .map(({ item }) => overrides?.[item.id]?.name_en ?? item.name_en);
 
   return <AdminShell actions={<>
-    {(tab !== "rewards" && tab !== "inbox" && tab !== "reports") && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
+    {!["orders", "tables", "rewards", "inbox", "reports"].includes(tab) && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
     <button className="button secondary" type="button" disabled={busy} onClick={() => signOut()}>Sign out</button>
   </>}>
     <nav className="admin-tabs" aria-label="Admin sections">
@@ -266,7 +299,8 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     {tab === "coffee" || tab === "catering" || tab === "wholesale" ? <CommerceAdmin key={tab} kind={tab}
       request={(path, init) => api(path, token, init)} upload={(id, file) => uploadPhoto(token, id, file)}
       run={run} done={setMessage} busy={busy} items={items.map(item => ({ id: item.id, name_en: overrides[item.id]?.name_en ?? item.name_en }))} />
-      : tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "reports" ? <Reports token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} />
+      : tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "orders" ? <OrdersDesk request={request} run={run} done={setMessage} busy={busy} />
+      : tab === "tables" ? <TablesDesk request={request} run={run} done={setMessage} busy={busy} /> : tab === "reports" ? <Reports token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} />
       : tab === "rewards" ? <RewardsDesk token={token} run={run} done={setMessage} /> : <>
     {overrides && <p className="admin-featured"><strong>Homepage carousel:</strong> {featuredOrder.join(" → ") || "empty"}</p>}
     {overrides && <details className="admin-item admin-new">
@@ -329,7 +363,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   </AdminShell>;
 }
 
-const tabLabels = { menu: "Menu", coffee: "Coffee beans", catering: "Catering", wholesale: "Wholesale", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox", reports: "Reports" };
+const tabLabels = { orders: "Orders", tables: "Tables", menu: "Menu", coffee: "Coffee beans", catering: "Catering", wholesale: "Wholesale", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox", reports: "Reports" };
 const siteFields = ["hours_en", "hours_ar", "banner_en", "banner_ar"] as const;
 
 function SiteForm({ token, run, done }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void }) {
@@ -428,9 +462,9 @@ function RewardsDesk({ token, run, done }: { token: string; run: (task: () => Pr
   </section>;
 }
 
-interface MonthRow { month: string; events: number; wholesale: number; feedback: number; stamps: number; redeemed: number }
+interface MonthRow { month: string; events: number; wholesale: number; feedback: number; stamps: number; redeemed: number; orders: number; order_total: number }
 
-const reportColumns = { events: "Catering inquiries", wholesale: "Wholesale inquiries", feedback: "Feedback", stamps: "Stamps given", redeemed: "Free coffees redeemed" } as const;
+const reportColumns = { events: "Catering inquiries", wholesale: "Wholesale inquiries", feedback: "Feedback", stamps: "Stamps given", redeemed: "Free coffees redeemed", orders: "Table orders", order_total: "Table order total (QAR)" } as const;
 
 function Reports({ token, run }: { token: string; run: (task: () => Promise<void>) => Promise<void> }) {
   const [rows, setRows] = useState<MonthRow[] | null>(null);
@@ -440,7 +474,7 @@ function Reports({ token, run }: { token: string; run: (task: () => Promise<void
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!rows) return <p>Loading…</p>;
-  if (!rows.length) return <p>No inquiries or rewards yet.</p>;
+  if (!rows.length) return <p>No inquiries, rewards or orders yet.</p>;
   const columns = Object.entries(reportColumns) as [keyof typeof reportColumns, string][];
   return <section className="admin-group">
     <div className="admin-table"><table>
@@ -451,7 +485,7 @@ function Reports({ token, run }: { token: string; run: (task: () => Promise<void
         {columns.map(([name]) => <td key={name}>{row[name]}</td>)}
       </tr>)}</tbody>
     </table></div>
-    <p>Counts messages sent through the website and stamps added here. WhatsApp inquiries are not included.</p>
+    <p>Counts messages sent through the website and stamps added here. WhatsApp inquiries and cancelled orders are not included.</p>
   </section>;
 }
 

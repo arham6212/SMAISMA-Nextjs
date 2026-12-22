@@ -18,6 +18,7 @@ import { EventInquiry } from "./catering-inquiry";
 import { CoffeeBeansPage, CoffeeOriginPage, WholesalePage } from "./coffee-beans";
 import { WholesaleInquiry } from "./wholesale-inquiry";
 import { BeanBasketPage } from "./bean-basket";
+import { TableOrder } from "./table-order";
 import { findCoffeeOrigin } from "../lib/coffee-beans";
 
 const Preparation = dynamic(() => import("./preparation"));
@@ -136,6 +137,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
             : <Preparation product={product} preparation={preparation} flavor={flavor} />
         )}
         {section === "rewards" && <Rewards />}
+        {section === "table" && <TableOrder />}
         {section === "not-found" && <NotFound />}
         {section === "events" && id === "inquiry" && <EventInquiry />}
         {section === "wholesale" && id === "inquiry" && <WholesaleInquiry />}
@@ -144,7 +146,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
         {section === "feedback" && <Inquiry kind={section} />}
         {["more", "story", "branches", "events"].includes(section) && !id && <BrandPage section={section} />}
       </main>
-      {!immersive && <BottomNavigation section={section} />}
+      {!immersive && section !== "table" && <BottomNavigation section={section} />}
     </div>
   </Locale.Provider>;
 }
