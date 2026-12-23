@@ -9,7 +9,7 @@ export const pages: Record<string, Translation> = {
   ...Object.fromEntries(coffeeOrigins.map(origin => [`beans/${origin.id}`, origin.name])),
   "events/inquiry": ["Event Inquiry", "استفسار عن فعالية"], wholesale: ["Wholesale Coffee", "القهوة بالجملة"],
   "wholesale/inquiry": ["Wholesale Inquiry", "استفسار عن الجملة"], story: ["Our Story", "قصتنا"],
-  branches: ["Our Branches", "فروعنا"], feedback: ["Feedback", "الملاحظات"],
+  branches: ["Our Branches", "فروعنا"], table: ["Order to Your Table", "اطلب إلى طاولتك"], feedback: ["Feedback", "الملاحظات"],
 };
 
 const notFoundTitle: Translation = ["Page not found", "الصفحة غير موجودة"];

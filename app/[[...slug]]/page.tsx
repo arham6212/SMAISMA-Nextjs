@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
     category ? `${category.name[0]} at SMAISMA, Al Wakra Souq. See the full menu with prices.` : undefined;
   const image = origin?.lot?.image ?? (origin ? "beans/packet" : undefined) ?? product?.image ?? category?.image ?? (["beans", "wholesale"].includes(section) ? "wholesale" : undefined);
   const ogImage = image && (image.startsWith("https://") ? image : `/images/${image}.webp`);
-  return { ...(title && { title }), ...(description && { description }),
+  return { ...(section === "table" && { robots: { index: false } }), ...(title && { title }), ...(description && { description }),
     ...(ogImage && { openGraph: { siteName: "SMAISMA", type: "website", images: [ogImage] } }) };
 }
 

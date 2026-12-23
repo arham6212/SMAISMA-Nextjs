@@ -41,7 +41,7 @@ There are no tests. Verify in the browser at a 375px mobile viewport first; the 
 | `lib/preparation-scenes.ts` | Stage data for the GSAP scenes: `spanishLatte`, `hotV60`, `icedV60`. |
 | `lib/preparation-motion.ts` | The GSAP timeline + ScrollTrigger engine. |
 
-Routes: `/`, `/menu[/category]`, `/product/:id[?flavor=]`, `/prepare/:id[/hot|iced]`, `/compare`, `/finder[/result]`, `/rewards`, `/more`, `/story`, `/branches`, `/events[/inquiry]`, `/wholesale[/inquiry]`, `/feedback`.
+Routes: `/`, `/menu[/category]`, `/product/:id[?flavor=]`, `/prepare/:id[/hot|iced]`, `/compare`, `/finder[/result]`, `/rewards`, `/more`, `/story`, `/branches`, `/events[/inquiry]`, `/wholesale[/inquiry]`, `/feedback`, `/table?t=<table token>`.
 
 All copy is bilingual as a `[english, arabic]` tuple. Any new string needs both.
 
@@ -105,7 +105,7 @@ One codebase, two Vercel projects from the same repo:
 
 Data flow: the imported Supabase menu_products is the authoritative catalogue after the seed migration, including full original product profiles in details, bilingual descriptions, prices and artwork references. smaisma-menu.json remains an offline fallback and historical seed. Admin edits (price, in stock, shown on menu, homepage carousel position, EN/AR name and description) go to Supabase menu_overrides, which stores the differences from the database base. `scripts/pull-menu-overrides.mjs` runs before `dev`, `build` and `typecheck` and writes `lib/menu-overrides.json` (gitignored; `{}` when Supabase env is missing). `lib/catalogue.ts` merges it, so every customer page stays static. **Publish changes** in the admin calls the deploy hook, and the customer site rebuilds in about two minutes. If Supabase fails during a configured build, the build fails rather than shipping printed prices over saved edits.
 
-Setup: run `supabase/migrations/20261213000000_menu_overrides.sql`, create staff users in Supabase Auth, then `insert into public.admins (user_id) values ('<auth user id>');`. Env vars are in `.env.example`. The admin signs in with email and password through the Supabase REST APIs (no supabase-js); the session lasts one hour, then asks to sign in again.
+Setup: run `supabase/migrations/20261213000000_menu_overrides.sql`, create staff users in Supabase Auth, then `insert into public.admins (user_id) values ('<auth user id>');`. Env vars are in `.env.example`. The admin signs in with email and password through the Supabase REST APIs (no supabase-js); the access token lasts one hour and `renew` in `components/admin.tsx` refreshes it while the tab stays open.
 
 ## Inbox (event, wholesale and feedback messages)
 
@@ -133,9 +133,15 @@ Customers never look up a phone number. Staff send a link (`/rewards?card=<token
 
 The Rewards tab also shows the card link as a QR code (`qrcode.react`) for the customer to scan at the counter.
 
+## Table ordering
+
+Staff add tables in the admin's **Tables** tab and print a QR code for each (`/table?t=<token>`). **New code** replaces a token if it is misused. Customers pick items, choose hot/iced, flavour, topping or size (`choiceGroups` in `lib/orders.ts`), send the order without an account and pay at the counter. `components/table-order.tsx` keeps their order ids in `localStorage` and polls the status every 15 seconds. The **Orders** tab (`components/orders-admin.tsx`) polls every 10 seconds, plays a sound for new orders and moves them new → preparing → served, or cancelled.
+
+`20261222210000_table_orders.sql` holds the tables and functions. `place_order` takes names, prices and stock from `menu_products` plus `menu_overrides`, never from the phone, so edits apply to ordering at once, before **Publish changes**. Ice cream sizes are priced from `details.options`, which the admin cannot edit. Limits: 10 new orders waiting and 30 per hour for each table. Priced extras (sauce, fruit) are not offered until the café confirms them. The page is noindex and left out of the sitemap.
+
 ## Monthly report
 
-The admin's **Reports** tab calls `monthly_report()` (`20261222201000_monthly_report.sql`): inquiries by kind, stamps given and free coffees redeemed per month in Qatar time. It runs as the caller, so RLS limits it to admins. In `reward_events`, a change of -1 is a corrected stamp and anything lower is a redemption. WhatsApp inquiries are not recorded.
+The admin's **Reports** tab calls `monthly_report()` (`20261222201000_monthly_report.sql`): inquiries by kind, stamps given, free coffees redeemed and table orders (without cancelled ones) per month in Qatar time. It runs as the caller, so RLS limits it to admins. In `reward_events`, a change of -1 is a corrected stamp and anything lower is a redemption. WhatsApp inquiries are not recorded.
 
 ### Retail, catering and wholesale catalogue
 
