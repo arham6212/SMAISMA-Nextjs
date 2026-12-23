@@ -135,13 +135,17 @@ The Rewards tab also shows the card link as a QR code (`qrcode.react`) for the c
 
 ## Table ordering
 
-Staff add tables in the admin's **Tables** tab and print a QR code for each (`/table?t=<token>`). **New code** replaces a token if it is misused. Customers pick items, choose hot/iced, flavour, topping or size (`choiceGroups` in `lib/orders.ts`), send the order without an account and pay at the counter. `components/table-order.tsx` keeps their order ids in `localStorage` and polls the status every 15 seconds. The **Orders** tab (`components/orders-admin.tsx`) polls every 10 seconds, plays a sound for new orders and moves them new → preparing → served, or cancelled.
+Staff add tables in the admin's **Tables** tab and print a QR code for each (`/table?t=<token>`). **New code** replaces a token if it is misused. Customers pick items, choose hot/iced, flavour, topping or size (`choiceGroups` in `lib/orders.ts`), send the order without an account and pay at the counter. `components/table-order.tsx` keeps their order ids in `localStorage` and polls the status every 15 seconds. The **Orders** tab (`components/orders-admin.tsx`) polls every 10 seconds from every admin tab (`useOpenOrders`), plays a sound for new orders and moves them new → preparing → served, or cancelled.
 
 `20261222210000_table_orders.sql` holds the tables and functions. `place_order` takes names, prices and stock from `menu_products` plus `menu_overrides`, never from the phone, so edits apply to ordering at once, before **Publish changes**. Ice cream sizes are priced from `details.options`, which the admin cannot edit. Limits: 10 new orders waiting and 30 per hour for each table. Priced extras (sauce, fruit) are not offered until the café confirms them. The page is noindex and left out of the sitemap.
 
-## Monthly report
+## Reports and activity log
 
-The admin's **Reports** tab calls `monthly_report()` (`20261222201000_monthly_report.sql`): inquiries by kind, stamps given, free coffees redeemed and table orders (without cancelled ones) per month in Qatar time. It runs as the caller, so RLS limits it to admins. In `reward_events`, a change of -1 is a corrected stamp and anything lower is a redemption. WhatsApp inquiries are not recorded.
+Both tabs are in `components/activity-admin.tsx`, with the `DateRange` picker that order History and the Inbox also use. Dates are Qatar calendar days, both ends included.
+
+`20261223200000_activity_log_and_report.sql` must be applied before deploying this version. `activity_report(from, to)` returns orders, inquiries (received and handled), stamps, daily totals, top items and orders by hour; it runs as the caller, so RLS limits it to admins. `activity_log` is filled by triggers, so the staff app's changes are recorded too. Admins can only read it. It never stores QR tokens, full phone numbers or message text. A new staff-edited table needs its own `log_activity` trigger and a `subject` case. `/api/publish` calls `log_publish()`.
+
+The all-months table calls `monthly_report()` (`20261222201000_monthly_report.sql`): inquiries by kind, stamps given, free coffees redeemed and table orders (without cancelled ones) per month in Qatar time. It runs as the caller, so RLS limits it to admins. In `reward_events`, a change of -1 is a corrected stamp and anything lower is a redemption. WhatsApp inquiries are not recorded.
 
 ### Retail, catering and wholesale catalogue
 

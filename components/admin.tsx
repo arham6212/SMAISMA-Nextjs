@@ -8,7 +8,8 @@ import { brand, defaultFeatured, hasSeededCatalogue, isPrintedProduct, productIm
 import { contact, normalizePhone } from "../lib/contact";
 import { Photo, WhatsAppIcon } from "./ui";
 import { CommerceAdmin } from "./commerce-admin";
-import { OrdersDesk, TablesDesk } from "./orders-admin";
+import { ActivityLog, DateRange, rangeFilter, Reports, type Range } from "./activity-admin";
+import { OrdersDesk, TablesDesk, useOpenOrders } from "./orders-admin";
 
 export interface AdminItem {
   id: string;
@@ -85,6 +86,8 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   useEffect(() => setToken(sessionStorage.getItem(tokenKey)), []);
 
   const signOut = (reason = "") => {
+    // End the session on the server too, so a copied token stops renewing. Failing is fine: this device forgets it anyway.
+    if (token) void fetch(`${url}/auth/v1/logout?scope=local`, { method: "POST", headers: { apikey: key, authorization: `Bearer ${token}` } }).catch(() => {});
     sessionStorage.removeItem(tokenKey);
     sessionStorage.removeItem(refreshKey);
     setToken(null);
@@ -142,6 +145,9 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     });
     // run and signOut only change state, so reloading when the token changes is enough.
   }, [token]);
+
+  // Watched from every tab, so a new order still rings while staff edit the menu.
+  const openOrders = useOpenOrders(request, run, Boolean(token && overrides));
 
   if (!url || !key) return <AdminShell><p>Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to use the admin.</p></AdminShell>;
 
@@ -273,6 +279,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   const publish = () => void run(async () => {
     const response = await fetch("/api/publish", { method: "POST", headers: { authorization: `Bearer ${token}` } });
     const body = await response.json().catch(() => ({}));
+    if (response.status === 401) throw new Error("expired");
     if (response.status === 403) return signOut("This account is not an admin.");
     if (!response.ok) throw new Error(body.error ?? "Publish failed");
     setMessage("Publishing started. The customer site updates in about two minutes.");
@@ -288,12 +295,12 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     .map(({ item }) => overrides?.[item.id]?.name_en ?? item.name_en);
 
   return <AdminShell actions={<>
-    {!["orders", "tables", "rewards", "inbox", "reports"].includes(tab) && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
+    {!["orders", "tables", "rewards", "inbox", "reports", "activity"].includes(tab) && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
     <button className="button secondary" type="button" disabled={busy} onClick={() => signOut()}>Sign out</button>
   </>}>
     <nav className="admin-tabs" aria-label="Admin sections">
       {(Object.keys(tabLabels) as (keyof typeof tabLabels)[]).map((name) => <button key={name} type="button" aria-pressed={tab === name} disabled={busy}
-        onClick={() => { setTab(name); setMessage(""); }}>{tabLabels[name]}</button>)}
+        onClick={() => { setTab(name); setMessage(""); }}>{tabLabels[name]}{name === "orders" && !!openOrders.waiting && ` (${openOrders.waiting} new)`}</button>)}
     </nav>
     <div className="admin-workspace">
     <h2 className="workspace-title">{tabLabels[tab]}</h2>
@@ -301,9 +308,9 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     {tab === "coffee" || tab === "catering" || tab === "wholesale" ? <CommerceAdmin key={tab} kind={tab}
       request={(path, init) => api(path, token, init)} upload={(id, file) => uploadPhoto(token, id, file)}
       run={run} done={setMessage} busy={busy} items={items.map(item => ({ id: item.id, name_en: overrides[item.id]?.name_en ?? item.name_en }))} />
-      : tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "orders" ? <OrdersDesk request={request} run={run} done={setMessage} busy={busy} />
-      : tab === "tables" ? <TablesDesk request={request} run={run} done={setMessage} busy={busy} /> : tab === "reports" ? <Reports token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} />
-      : tab === "rewards" ? <RewardsDesk token={token} run={run} done={setMessage} /> : <>
+      : tab === "inbox" ? <Inbox request={request} run={run} busy={busy} /> : tab === "orders" ? <OrdersDesk open={openOrders} request={request} run={run} done={setMessage} busy={busy} />
+      : tab === "tables" ? <TablesDesk request={request} run={run} done={setMessage} busy={busy} /> : tab === "reports" ? <Reports request={request} run={run} /> : tab === "activity" ? <ActivityLog request={request} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} busy={busy} />
+      : tab === "rewards" ? <RewardsDesk token={token} run={run} done={setMessage} busy={busy} /> : <>
     {overrides && <p className="admin-featured"><strong>Featured on the homepage ·</strong> {featuredOrder.join(" → ") || "empty"}</p>}
     {overrides && <details className="admin-item admin-new">
       <summary>Add a product</summary>
@@ -366,10 +373,10 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   </AdminShell>;
 }
 
-const tabLabels = { orders: "Orders", tables: "Tables", menu: "Menu", coffee: "Coffee beans", catering: "Catering", wholesale: "Wholesale", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox", reports: "Reports" };
+const tabLabels = { orders: "Orders", tables: "Tables", menu: "Menu", coffee: "Coffee beans", catering: "Catering", wholesale: "Wholesale", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox", reports: "Reports", activity: "Activity log" };
 const siteFields = ["hours_en", "hours_ar", "banner_en", "banner_ar"] as const;
 
-function SiteForm({ token, run, done }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void }) {
+function SiteForm({ token, run, done, busy }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void; busy: boolean }) {
   const [settings, setSettings] = useState<SiteSettings | null>(null);
 
   useEffect(() => {
@@ -400,13 +407,13 @@ function SiteForm({ token, run, done }: { token: string; run: (task: () => Promi
     <label>Specials banner<textarea name="banner_en" rows={2} defaultValue={settings.banner_en ?? ""} placeholder="Leave empty to hide the banner" /></label>
     <label>Arabic specials banner<textarea name="banner_ar" rows={2} dir="rtl" defaultValue={settings.banner_ar ?? ""} /></label>
     <p>The banner shows on the home page and menu. Clear both fields and publish to remove it.</p>
-    <span className="admin-buttons"><button className="button">Save</button></span>
+    <span className="admin-buttons"><button className="button" disabled={busy}>Save</button></span>
   </form>;
 }
 
 interface RewardCard { phone: string; token: string; stamps: number }
 
-function RewardsDesk({ token, run, done }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void }) {
+function RewardsDesk({ token, run, done, busy }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void; busy: boolean }) {
   const [phone, setPhone] = useState("");
   // undefined: not looked up yet; null: no card for this number.
   const [card, setCard] = useState<RewardCard | null>();
@@ -439,16 +446,16 @@ function RewardsDesk({ token, run, done }: { token: string; run: (task: () => Pr
     <form className="admin-row" onSubmit={find}>
       <label>Customer phone<input type="tel" inputMode="tel" autoComplete="off" value={phone} placeholder="5555 1234"
         onChange={(event) => { setPhone(event.target.value); setCard(undefined); }} /></label>
-      <span className="admin-buttons"><button className="button">Find</button></span>
+      <span className="admin-buttons"><button className="button" disabled={busy}>Find</button></span>
     </form>
     {card !== undefined && <div className="admin-item">
       <p><strong>+{phone}</strong>: {card ? `${card.stamps} of ${target} stamps` : "new customer"}
         {card && card.stamps >= target && <> <span className="admin-edited">Free coffee ready</span></>}</p>
       <span className="admin-buttons">
-        <button className="button" type="button" onClick={() => change(1, (row) => `Stamp added: ${row.stamps} of ${target}.`)}>Add stamp</button>
-        {card && card.stamps > 0 && <button className="button secondary" type="button"
+        <button className="button" type="button" disabled={busy} onClick={() => change(1, (row) => `Stamp added: ${row.stamps} of ${target}.`)}>Add stamp</button>
+        {card && card.stamps > 0 && <button className="button secondary" type="button" disabled={busy}
           onClick={() => change(-1, (row) => `Stamp removed: ${row.stamps} of ${target}.`)}>Remove stamp</button>}
-        {card && card.stamps >= target && <button className="button" type="button"
+        {card && card.stamps >= target && <button className="button" type="button" disabled={busy}
           onClick={() => change(-target, () => "Free coffee redeemed.")}>Redeem free coffee</button>}
       </span>
       {card && link && whatsapp && <>
@@ -456,39 +463,12 @@ function RewardsDesk({ token, run, done }: { token: string; run: (task: () => Pr
         <QRCodeSVG value={link} size={200} marginSize={4} title={`Stamp card QR code for +${card.phone}`} />
         <span className="admin-buttons">
           <a className="button secondary" href={whatsapp} target="_blank" rel="noreferrer"><WhatsAppIcon />Send card link on WhatsApp</a>
-          <button className="button secondary" type="button" onClick={() => {
+          <button className="button secondary" type="button" disabled={busy} onClick={() => {
             if (confirm("The old link and QR code will stop working. Make a new link?")) call("reward_new_token", { p_phone: phone }, () => "New link made. Send it to the customer.");
           }}>Make a new link</button>
         </span>
       </>}
     </div>}
-  </section>;
-}
-
-interface MonthRow { month: string; events: number; wholesale: number; feedback: number; stamps: number; redeemed: number; orders: number; order_total: number }
-
-const reportColumns = { events: "Catering inquiries", wholesale: "Wholesale inquiries", feedback: "Feedback", stamps: "Stamps given", redeemed: "Free coffees redeemed", orders: "Table orders", order_total: "Table order total (QAR)" } as const;
-
-function Reports({ token, run }: { token: string; run: (task: () => Promise<void>) => Promise<void> }) {
-  const [rows, setRows] = useState<MonthRow[] | null>(null);
-
-  useEffect(() => {
-    void run(async () => setRows(await api("/rest/v1/rpc/monthly_report", token, { method: "POST", body: "{}" })));
-  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (!rows) return <p>Loading…</p>;
-  if (!rows.length) return <p>No inquiries, rewards or orders yet.</p>;
-  const columns = Object.entries(reportColumns) as [keyof typeof reportColumns, string][];
-  return <section className="admin-group">
-    <div className="admin-table"><table>
-      <caption>Monthly activity</caption>
-      <thead><tr><th scope="col">Month</th>{columns.map(([name, label]) => <th key={name} scope="col">{label}</th>)}</tr></thead>
-      <tbody>{rows.map((row) => <tr key={row.month}>
-        <th scope="row">{new Date(`${row.month}T00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</th>
-        {columns.map(([name]) => <td key={name}>{row[name]}</td>)}
-      </tr>)}</tbody>
-    </table></div>
-    <p>Counts messages sent through the website and stamps added here. WhatsApp inquiries and cancelled orders are not included.</p>
   </section>;
 }
 
@@ -503,27 +483,34 @@ interface Message {
 
 const kindLabels = { events: "Event inquiry", wholesale: "Wholesale inquiry", feedback: "Feedback" };
 
-function Inbox({ token, run }: { token: string; run: (task: () => Promise<void>) => Promise<void> }) {
+function Inbox({ request, run, busy }: { request: (path: string, init?: RequestInit) => Promise<any>; run: (task: () => Promise<void>) => Promise<void>; busy: boolean }) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [showHandled, setShowHandled] = useState(false);
   const [kind, setKind] = useState<Message["kind"] | "all">("all");
+  const [range, setRange] = useState<Range | null>(null);
 
   useEffect(() => {
-    void run(async () => setMessages(await api(`/rest/v1/messages?select=*&order=created_at.desc&handled=is.${showHandled}`, token)));
+    let active = true;
+    void run(async () => {
+      const rows = await request(`/rest/v1/messages?select=*&order=created_at.desc&handled=is.${showHandled}${rangeFilter(range)}`);
+      if (active) setMessages(rows);
+    });
+    return () => { active = false; };
     // run only changes state, so reloading when the filter changes is enough.
-  }, [token, showHandled]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [request, showHandled, range]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = (message: Message) => void run(async () => {
-    await api(`/rest/v1/messages?id=eq.${message.id}`, token, { method: "PATCH", body: JSON.stringify({ handled: !message.handled }) });
+    await request(`/rest/v1/messages?id=eq.${message.id}`, { method: "PATCH", body: JSON.stringify({ handled: !message.handled }) });
     setMessages((current) => current?.filter(({ id }) => id !== message.id) ?? null);
   });
 
   const filtered = messages?.filter(message => kind === "all" || message.kind === kind);
   return <section className="admin-group">
+    <DateRange value={range} onChange={setRange} anyTime="Any time" />
     <div className="admin-row"><label>Inquiry type<select value={kind} onChange={event => setKind(event.target.value as Message["kind"] | "all")}><option value="all">All inquiries</option><option value="events">Catering</option><option value="wholesale">Wholesale</option><option value="feedback">Feedback</option></select></label>
     <label className="admin-check"><input type="checkbox" checked={showHandled} onChange={(event) => setShowHandled(event.target.checked)} />Show handled messages</label></div>
     <p className="admin-featured">Website enquiries sent to the inbox appear here. WhatsApp conversations remain in WhatsApp.</p>
-    {!filtered ? <p>Loading…</p> : !filtered.length ? <p>{showHandled ? "No handled messages." : "No new messages."}</p> :
+    {!filtered ? <p>Loading…</p> : !filtered.length ? <p>{showHandled ? "No handled messages" : "No new messages"}{range ? " in this range." : "."}</p> :
       filtered.map((message) => <article key={message.id} className="admin-item admin-message">
         <header className="admin-row">
           <strong>{kindLabels[message.kind]}</strong>
@@ -537,7 +524,7 @@ function Inbox({ token, run }: { token: string; run: (task: () => Promise<void>)
           </div>)}
         </dl>
         <span className="admin-buttons">
-          <button className={message.handled ? "button secondary" : "button"} type="button" onClick={() => toggle(message)}>
+          <button className={message.handled ? "button secondary" : "button"} type="button" disabled={busy} onClick={() => toggle(message)}>
             {message.handled ? "Mark as new" : "Mark handled"}
           </button>
         </span>
