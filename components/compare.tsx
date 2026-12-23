@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, ChevronDown, RotateCcw } from "lucide-react";
+import "./compare.css";
+import { ArrowLeftRight, ChevronDown, Coffee, RotateCcw } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { categories, comparable, type Product } from "../lib/catalogue";
+import { comparable, type Product } from "../lib/catalogue";
 import { drinkFacts, isCoffeeDrink, reasons, similarity, tasteRows, type DrinkFacts, type Reason } from "../lib/compare";
-import { ingredientName, temperatureNames } from "../lib/menu-copy";
+import { ingredientName } from "../lib/menu-copy";
+import { CompareDialog, CounterCard, DrinkPrice, DrinkSearch, menuPrice, servings } from "./compare-dialogs";
 import { useSavedMenu } from "./saved-menu";
 import type { TasteAttribute, Translation } from "../lib/menu-schema";
-import { Arrow, MenuPhoto, Price, useLocale } from "./ui";
+import { Arrow, MenuPhoto, useLocale } from "./ui";
 
 function useFormat() {
   const { t, localize, language } = useLocale();
@@ -48,69 +50,6 @@ function defaultPartnerFor(first: Product, fallback?: Product): Product | undefi
   }
   if (fallback && fallback !== first) return fallback;
   return comparable.find((drink) => drink !== first);
-}
-
-/* ---------- unified drink selector bar ---------- */
-
-const comparisonGroups = categories.map((category) => ({
-  ...category,
-  drinks: comparable.filter((product) => product.category === category.id),
-})).filter(({ drinks }) => drinks.length > 0);
-
-function PickerHalf({
-  label,
-  tone,
-  product,
-  other,
-  onChange,
-  id,
-  note,
-}: {
-  label: string;
-  tone: "a" | "b";
-  product?: Product;
-  other?: Product;
-  onChange: (id: string) => void;
-  id: string;
-  note?: string;
-}) {
-  const { t, localize, num } = useFormat();
-  const saved = useSavedMenu();
-  const favourites = comparable.filter(drink => saved.ids.includes(drink.id));
-  const facts = product && drinkFacts(product);
-  const serving = facts && [
-    facts.temperature ? localize(temperatureNames[facts.temperature]) : "",
-    facts.volumeMl ? t(`~${num(facts.volumeMl)} mL`, `~${num(facts.volumeMl)} مل`) : "",
-  ].filter(Boolean).join(" · ");
-  return <div className={`drink-picker ${tone}`}>
-    {product?.image ? <Link className="picker-thumb" href={`/product/${product.id}`}
-      aria-label={t(`View ${localize(product.name)} details`, `عرض تفاصيل ${localize(product.name)}`)}>
-      <MenuPhoto name={product.image} sizes="(min-width: 800px) 360px, 46vw" eager />
-    </Link> : <div className="picker-thumb picker-placeholder">{t("Photo unavailable", "الصورة غير متوفرة")}</div>}
-    <div className="cmp-select-wrap">
-      <label className="sr-only" htmlFor={id}>{label}</label>
-      <span className="cmp-select-value" aria-hidden="true">
-        {product ? localize(product.name) : t("Choose a drink", "اختر مشروباً")}
-      </span>
-      <ChevronDown className="cmp-select-chevron" size={18} aria-hidden="true" />
-      <select id={id} value={product?.id ?? ""} onChange={(event) => onChange(event.target.value)}>
-        <option value="" disabled>{t("Choose a drink", "اختر مشروباً")}</option>
-        {favourites.length > 0 && <optgroup label={t("Saved drinks", "المشروبات المحفوظة")}>
-          {favourites.map(drink => <option key={drink.id} value={drink.id} disabled={drink === other}>{localize(drink.name)}</option>)}
-        </optgroup>}
-        {comparisonGroups.map((category) => <optgroup key={category.id} label={localize(category.name)}>
-          {category.drinks.map((drink) => <option key={drink.id} value={drink.id} disabled={drink === other}>
-            {localize(drink.name)}
-          </option>)}
-        </optgroup>)}
-      </select>
-    </div>
-    <div className="picker-meta">
-      {product?.price !== undefined && <Price amount={product.price} />}
-      {serving && <span className="picker-serving">{serving}</span>}
-    </div>
-    {note && <p className="picker-note">{note.charAt(0).toLocaleUpperCase() + note.slice(1)}.</p>}
-  </div>;
 }
 
 /* ---------- animated vessels ---------- */
@@ -211,7 +150,7 @@ function Comparison({
 }) {
   const { t, localize, num, pct, money, unit, list, name, language } = useFormat();
   const reasonText = useReasonText();
-  const [priority, setPriority] = useState<TasteAttribute>();
+  const [priority, setPriority] = useState<string>();
   const [primed, setPrimed] = useState(true);
   const replayFrame = useRef(0);
   const replay = () => {
@@ -228,7 +167,7 @@ function Comparison({
   useEffect(() => () => cancelAnimationFrame(replayFrame.current), []);
 
   const wants = (self?: Product, other?: Product) => self && other
-    ? list(reasons(self, other).slice(0, 2).map((reason) => reasonText(reason, self))) : "";
+    ? list(reasons(self, other).filter(reason => reason.kind !== "cheaper").slice(0, 2).map((reason) => reasonText(reason, self))) : "";
   const forA = wants(left, right);
   const forB = wants(right, left);
 
@@ -238,46 +177,74 @@ function Comparison({
     return first && second ? [{ first, second }] : [];
   });
 
-  const controls = <>
-    <div className="page-title compare-title">
-      <span className="eyebrow">{t("Side by side", "جنباً إلى جنب")}</span>
+  const saved = useSavedMenu();
+  const [picker, setPicker] = useState<"left" | "right">();
+  const [choice, setChoice] = useState<Product>();
+  const [differences, setDifferences] = useState(false);
+  function changeDrink(side: "left" | "right", product: Product) {
+    if (product !== (side === "left" ? left : right)) setPriority(undefined);
+    onPick(side, product.id);
+    setPicker(undefined);
+  }
+  const controls = <div className="compare-selection">
+    <div className="compare-title">
       <h1>{t("Compare drinks", "قارن المشروبات")}</h1>
-      <button type="button" className="cmp-swap" disabled={!left || !right} onClick={onSwap} aria-label={t("Swap drinks", "بدّل المشروبين")}>
-        <ArrowLeftRight size={18} aria-hidden="true" />{t("Swap", "بدّل")}
+      <button type="button" className="cmp-swap" disabled={!left || !right} onClick={onSwap}>
+        <ArrowLeftRight size={17} aria-hidden="true" />{t("Swap", "تبديل")}
       </button>
     </div>
-    <div className="comparison-controls">
-      <PickerHalf id="compare-first" tone="a" label={t("Drink A", "المشروب أ")}
-        product={left} other={right} note={forA} onChange={(id) => onPick("left", id)} />
-      <PickerHalf id="compare-second" tone="b" label={t("Drink B", "المشروب ب")}
-        product={right} other={left} note={forB} onChange={(id) => onPick("right", id)} />
+    <div className="drink-pair">
+      {([left, right] as const).map((drink, index) => {
+        const side = index === 0 ? "left" : "right";
+        const label = drink ? localize(drink.name) : t("Choose a drink", "اختر مشروباً");
+        return <section key={side} className="pair-side">
+          <button type="button" className="pair-photo" aria-haspopup="dialog" onClick={() => setPicker(side)}
+            aria-label={drink ? t(`Change ${label}`, `تغيير ${label}`) : label}>
+            {drink?.image ? <MenuPhoto key={drink.id} name={drink.image} sizes="(min-width: 960px) 300px, 46vw" eager />
+              : <Coffee aria-hidden="true" size={36} />}
+            <span>{t("Change", "تغيير")} <ChevronDown size={15} aria-hidden="true" /></span>
+          </button>
+          <h2>{drink ? <Link href={`/product/${drink.id}`}>{label}</Link> : label}</h2>
+          {drink && <>
+            <div className="pair-meta"><DrinkPrice product={drink} />
+              <small>{servings(drink).map(localize).join(" · ")}</small>
+            </div>
+            <p>{index === 0 ? forA : forB}</p>
+            <button className="pair-choose" type="button" aria-haspopup="dialog" onClick={() => setChoice(drink)}
+              aria-label={t(`Choose ${label}`, `اختر ${label}`)}>
+              {t("Choose", "اختيار")} <Arrow />
+            </button>
+          </>}
+        </section>;
+      })}
     </div>
     {availablePresets.length > 0 && <details className="cmp-presets">
-      <summary>{t("Popular pairs", "ثنائيات شائعة")}<ChevronDown size={16} aria-hidden="true" /></summary>
-      <div className="cmp-presets-rail">
-        {availablePresets.map(({ first, second }) => {
-          const active = (left?.id === first.id && right?.id === second.id) || (left?.id === second.id && right?.id === first.id);
-          return <button
-            key={`${first.id}-${second.id}`}
-            type="button"
-            aria-pressed={active}
-            onClick={(event) => {
-              onSelectPair(first.id, second.id);
-              const details = event.currentTarget.closest("details");
-              if (details) { details.open = false; details.querySelector("summary")?.focus(); }
-            }}
-          >
-            <span>{localize(first.name)}</span>
-            <span className="cmp-vs" aria-hidden="true">×</span>
-            <span>{localize(second.name)}</span>
-          </button>;
-        })}
-      </div>
+      <summary>{t("Try another pair", "جرّب مقارنة أخرى")}<ChevronDown size={18} aria-hidden="true" /></summary>
+      {availablePresets.map(({ first, second }) => <button key={first.id + second.id} type="button"
+        aria-pressed={(first === left && second === right) || (first === right && second === left)}
+        onClick={event => {
+          setPriority(undefined);
+          onSelectPair(first.id, second.id);
+          const details = event.currentTarget.closest("details");
+          if (details) { details.open = false; details.querySelector("summary")?.focus(); }
+        }}>
+        {localize(first.name)} <span aria-hidden="true"> / </span> {localize(second.name)}
+      </button>)}
     </details>}
+  </div>;
+
+  const dialogs = <>
+    {picker && <CompareDialog title={t("Choose a drink", "اختر مشروباً")} dismiss={() => setPicker(undefined)}>
+      <DrinkSearch current={picker === "left" ? left : right} other={picker === "left" ? right : left}
+        saved={saved} pick={drink => changeDrink(picker, drink)} />
+    </CompareDialog>}
+    {choice && <CompareDialog title={t("At the counter", "عند الكاونتر")} dismiss={() => setChoice(undefined)}>
+      <CounterCard product={choice} saved={saved} />
+    </CompareDialog>}
   </>;
 
   if (!left || !right) return <>
-    {controls}
+    {controls}{dialogs}
     <p className="empty" role="status">{t("Two different drinks are needed to compare.", "اختر مشروبين مختلفين للمقارنة.")}</p>
   </>;
 
@@ -286,35 +253,42 @@ function Comparison({
   const match = similarity(left, right);
   const rows = tasteRows(left, right);
   const relevantRows = rows.filter(({ a, b }) => (a ?? 0) > 0 || (b ?? 0) > 0);
+  const distinctRows = rows.filter(row => row.gap > 0);
+  const visibleRows = differences && distinctRows.length ? distinctRows : relevantRows.length ? relevantRows : rows;
   const { scored } = match;
   const biggest = scored.reduce((max, row) => row.gap > max.gap ? row : max, scored[0]);
 
   const preferences = ([
+    { key: "sweetness", label: t("Sweeter", "أكثر حلاوة"), lower: false },
     { key: "sweetness", label: t("Less sweet", "أقل حلاوة"), lower: true },
     { key: "intensity", label: t("Bolder", "أقوى نكهة"), lower: false },
     { key: "creaminess", label: t("Creamier", "أكثر كريمية"), lower: false },
+    { key: "bitterness", label: t("Less bitter", "أقل مرارة"), lower: true },
     { key: "fruitiness", label: t("Fruitier", "أكثر فاكهية"), lower: false },
-  ] as const).filter(pref => scored.some(row => row.key === pref.key));
-  const preference = preferences.find(item => item.key === priority);
-  const score = scored.find(row => row.key === preference?.key);
-  const winner = preference && score && score.a != null && score.b != null && score.gap > 0
-    ? ((score.a < score.b) === preference.lower ? left : right)
+    { key: "tartness", label: t("Tangier", "أكثر حموضة"), lower: false },
+  ] as const).filter(pref => distinctRows.some(row => row.key === pref.key));
+  const preference = preferences.find(item => `${item.key}-${item.lower}` === priority);
+  const score = preference ? scored.find(row => row.key === preference.key) : biggest;
+  const winner = score && score.a != null && score.b != null && score.gap > 0
+    ? ((score.a < score.b) === (preference?.lower ?? false) ? left : right)
     : null;
-  const priceDifference = left.price != null && right.price != null
-    ? left.price === right.price ? t("Same price", "نفس السعر")
-      : t(`${localize((left.price < right.price ? left : right).name)} costs ${money(Math.abs(left.price - right.price))} less`,
-          `${localize((left.price < right.price ? left : right).name)} أقل بـ ${money(Math.abs(left.price - right.price))}`)
-    : "";
+  const aPrice = menuPrice(left);
+  const bPrice = menuPrice(right);
+  const priceDifference = (() => {
+    if (aPrice.price == null || bPrice.price == null) return "";
+    const variable = aPrice.variable || bPrice.variable;
+    if (aPrice.price === bPrice.price) return variable
+      ? t("Same starting price", "نفس السعر المبدئي") : t("Same price", "نفس السعر");
+    const cheaper = localize((aPrice.price < bPrice.price ? left : right).name);
+    const gap = money(Math.abs(aPrice.price - bPrice.price));
+    return variable ? t(`${cheaper} starts ${gap} lower`, `السعر المبدئي لـ${cheaper} أقل بـ ${gap}`)
+      : t(`${cheaper} costs ${gap} less`, `${cheaper} أقل بـ ${gap}`);
+  })();
 
-  const tasteLesson = biggest?.gap > 0 && biggest.a != null && biggest.b != null
-    ? t(`Choose ${localize(biggest.a > biggest.b ? left.name : right.name)} for ${localize(morePhrase[biggest.key])}.`,
-        `اختر ${localize(biggest.a > biggest.b ? left.name : right.name)} إذا كنت تفضّل ${localize(morePhrase[biggest.key])}.`)
-    : scored.length ? t("Both drinks have the same scores on shared notes.", "تتساوى درجات المشروبين في النكهات المشتركة.") : null;
-
-  const servedIn = (facts: DrinkFacts) => facts.temperature ? localize(temperatureNames[facts.temperature]) : "";
+  const servedIn = (facts: DrinkFacts) => servings(facts.product).map(localize).join(" / ");
   const servingText = (facts: DrinkFacts) => [
     servedIn(facts),
-    facts.volumeMl ? t(`~${num(facts.volumeMl)} mL`, `~${num(facts.volumeMl)} مل`) : "",
+    facts.volumeMl && servings(facts.product).length === 1 ? t(`~${num(facts.volumeMl)} mL`, `~${num(facts.volumeMl)} مل`) : "",
   ].filter(Boolean).join(" · ") || "—";
   const ratioText = (facts: DrinkFacts) => {
     if (facts.espressoShare != null) return t(`${pct(facts.espressoShare)} espresso`, `${pct(facts.espressoShare)} إسبريسو`);
@@ -331,7 +305,7 @@ function Comparison({
   const sweetenerText = (facts: DrinkFacts) => facts.sweeteners.length
     ? facts.sweeteners.map((s) => `${name(s.name)} (${num(s.serving, 0)} ${unit(s.unit)})`).join(", ")
     : t("None listed", "لا يوجد");
-  const ingredientItems = (facts: DrinkFacts) => [...facts.items.map((item) => item.name), ...facts.unmeasured];
+  const ingredientItems = (facts: DrinkFacts) => [...new Set([...facts.product.source.ingredients, ...facts.items.map(item => item.name), ...facts.unmeasured])];
 
   const matrixRows: { label: string; a: ReactNode; b: ReactNode }[] = [
     { label: t("Serving", "التقديم"), a: servingText(fa), b: servingText(fb) },
@@ -345,40 +319,52 @@ function Comparison({
 
   return <>
     {controls}
-    {preferences.length > 0 && <section className="compare-choice" aria-labelledby="choice-title">
-      <h2 id="choice-title">{t("What matters to you?", "ما الذي تفضّله؟")}</h2>
-      <div className="menu-refine">
-        {preferences.map(({ key, label }) => <button type="button" key={key} aria-pressed={priority === key}
-          onClick={() => setPriority(priority === key ? undefined : key)}>{label}</button>)}
-      </div>
-      <div role="status">
-        {preference && score ? winner
-          ? <Link href={`/product/${winner.id}`}>{localize(winner.name)} · {localize((preference.lower ? lessPhrase : morePhrase)[score.key])} <Arrow /></Link>
-          : t("Both drinks score the same here.", "كلا المشروبين لهما التقييم نفسه هنا.")
-          : tasteLesson}
-      </div>
-    </section>}
-    <div className="cmp-summary" aria-live="polite" aria-atomic="true">
-      <span><b>{pct(match.overall)}</b> {t("Estimated similarity", "التشابه التقديري")}</span>
-      {priceDifference && <span>{priceDifference}</span>}
-    </div>
-
+    {dialogs}
     <div className="cmp-results">
+      <section className="compare-choice" data-theme="dark" aria-labelledby="choice-title">
+        <h2 id="choice-title">{preferences.length ? t("What’s your taste?", "ما الذي تفضّله؟") : t("At a glance", "نظرة سريعة")}</h2>
+        {preferences.length > 0 && <div className="taste-priorities">
+          {preferences.map(({ key, label, lower }) => {
+            const id = `${key}-${lower}`;
+            return <button type="button" key={id} aria-pressed={priority === id}
+              onClick={() => setPriority(priority === id ? undefined : id)}>{label}</button>;
+          })}
+        </div>}
+        <div role="status" className="choice-result">
+          {winner && score ? <>
+            <strong>{localize(winner.name)}</strong>
+            <p>{preference ? t(`Choose this for ${localize((preference.lower ? lessPhrase : morePhrase)[score.key])}.`,
+              `اختره إذا كنت تفضّل ${localize((preference.lower ? lessPhrase : morePhrase)[score.key])}.`) :
+              t(`The biggest difference is ${localize(score.label).toLowerCase()}.`,
+                `أبرز فرق هو ${localize(score.label)}.`)}</p>
+            <p className="score-explanation">
+              {localize(score.label)} · {num((winner === left ? score.a : score.b) ?? 0, 1)}/5
+              {t(" vs ", " مقابل ")}{num((winner === left ? score.b : score.a) ?? 0, 1)}/5
+              {t(" for ", " لـ")}{localize((winner === left ? right : left).name)}
+            </p>
+            <button type="button" className="text-link" aria-haspopup="dialog" onClick={() => setChoice(winner)}>
+              {t("Show the barista", "اعرضه للباريستا")} <Arrow />
+            </button>
+          </> : <p>{scored.length ? t("The shared taste scores are equal.", "درجات المذاق المشتركة متساوية.") : t("Taste scores aren’t available for both drinks.", "درجات المذاق غير متوفرة لكلا المشروبين.")}</p>}
+        </div>
+        {priceDifference && <p className="price-difference">{priceDifference}</p>}
+      </section>
         <section className="cmp-card cmp-taste-card" aria-labelledby="cmp-taste">
           <div className="cmp-card-head">
             <h2 id="cmp-taste">{t("Taste profile", "مقارنة المذاق")} <small>{t("Out of 5", "من ٥")}</small></h2>
-            {!preferences.length && tasteLesson && <p className="cmp-lesson">{tasteLesson}</p>}
+            {distinctRows.length > 0 && <label className="different-only"><input type="checkbox" checked={differences}
+              onChange={event => setDifferences(event.target.checked)} />{t("Differences only", "الفروق فقط")}</label>}
           </div>
           <ul className="cmp-legend" aria-hidden="true">
             <li className="a">{localize(left.name)}</li>
             <li className="b">{localize(right.name)}</li>
           </ul>
           <ul className="cmp-taste" aria-label={t("Taste estimates on a 0 to 5 scale", "تقديرات المذاق من ٠ إلى ٥")}>
-            {(relevantRows.length ? relevantRows : rows).map(({ key, label, a: x, b: y }) => <li key={key}>
+            {visibleRows.map(({ key, label, a: x, b: y }) => <li key={key} data-highlight={score?.key === key && score.gap > 0 || undefined}>
               <div className="cmp-taste-rowhead">
-                <b className="cmp-score a" data-high={x != null && y != null && x > y || undefined}>{x == null ? "—" : num(x)}</b>
+                <b className="cmp-score a" data-high={x != null && y != null && x > y || undefined}>{x == null ? "—" : num(x, 1)}</b>
                 <span className="cmp-taste-label">{localize(label)}</span>
-                <b className="cmp-score b" data-high={x != null && y != null && y > x || undefined}>{y == null ? "—" : num(y)}</b>
+                <b className="cmp-score b" data-high={x != null && y != null && y > x || undefined}>{y == null ? "—" : num(y, 1)}</b>
               </div>
               <div className="cmp-taste-bars">
                 <Bar value={x ?? 0} max={5} tone="a" />
@@ -389,6 +375,9 @@ function Comparison({
           </ul>
         </section>
 
+        {(scored.length > 0 || match.union.length > 0) && <p className="similarity-note">
+          {t("Estimated similarity", "التشابه التقديري")} <b>{pct(match.overall)}</b>
+        </p>}
         <details className="cmp-details" onToggle={(event) => { if (event.currentTarget.open) replay(); }}>
           <summary><h2>{t("Inside the cup", "داخل الكوب")}</h2><ChevronDown size={20} aria-hidden="true" /></summary>
           <div className="cmp-duel" data-theme="dark" aria-label={t("Illustrative cup layers", "طبقات الكوب التوضيحية")}>
@@ -501,7 +490,7 @@ export function Compare() {
   const first = comparable.find(({ id }) => id === "spanish-latte") ?? comparable[0];
   const second = comparable.find(({ id }) => id === "flat-white" && id !== first?.id) ?? comparable.find((drink) => drink !== first);
   return <section className="container inner-page compare">
-    <Suspense fallback={<div className="page-title compare-title"><h1>{t("Compare drinks", "قارن المشروبات")}</h1></div>}>
+    <Suspense fallback={<div className="compare-title"><h1>{t("Compare drinks", "قارن المشروبات")}</h1></div>}>
       <CompareSelection initialLeft={first} initialRight={second} />
     </Suspense>
   </section>;

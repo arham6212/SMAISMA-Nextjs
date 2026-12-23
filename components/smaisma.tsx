@@ -12,7 +12,7 @@ import { HomePage } from "./home";
 import { CoffeeLabPage } from "./coffee-lab";
 import { Catalogue, ProductPage } from "./menu";
 import { Compare } from "./compare";
-import { Finder } from "./finder";
+import { Finder, FinderBack } from "./finder";
 import { BrandPage, Inquiry, NotFound, Rewards } from "./services";
 import { EventInquiry } from "./catering-inquiry";
 import { CoffeeBeansPage, CoffeeOriginPage, WholesalePage } from "./coffee-beans";
@@ -43,7 +43,7 @@ function Header({ section, immersive, back }: { section: string; immersive: bool
 
   return <header className={`app-header${home ? " home-header" : ""}${immersive ? " immersive-header" : ""}`}>
     <div className="header-inner">
-      {back && <Link href={back} className="icon-button header-back" aria-label={t("Back", "رجوع")}><ChevronLeft className="directional" /></Link>}
+      {section === "finder" ? <FinderBack /> : back && <Link href={back} className="icon-button header-back" aria-label={t("Back", "رجوع")}><ChevronLeft className="directional" /></Link>}
       <Wordmark />
       {!immersive && section !== "table" && <nav className="desktop-links" aria-label={t("Main navigation", "التنقل الرئيسي")}>
         {primaryRoutes.map(link)}
@@ -124,7 +124,6 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
   const immersive = section === "prepare" || section === "finder";
   let back: string | undefined;
   if (section === "prepare") back = (variant ? `/prepare/${id}` : `/product/${id}`) + flavorQuery;
-  if (section === "finder") back = id === "result" ? "/finder?edit=1" : "/";
   if (section === "coffee-lab") back = "/";
   if (section === "product") back = menuReturn;
   if (section === "compare") back = "/menu";

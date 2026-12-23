@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeftRight, Check, Coffee, CupSoda, Leaf, Milk, RotateCcw, SlidersHorizontal, Snowflake, Sparkles, Thermometer, type LucideIcon } from "lucide-react";
-import { Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { comparable, findProduct, type Product, type Translation } from "../lib/catalogue";
+import { usePathname, useSearchParams } from "next/navigation";
+import { ArrowLeftRight, Check, ChevronLeft, Pencil, Coffee, CupSoda, Milk, RotateCcw, SlidersHorizontal, Snowflake, Sparkles, Thermometer, type LucideIcon } from "lucide-react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { comparable, type Translation } from "../lib/catalogue";
 import { drinkFacts } from "../lib/compare";
 import { mojitoFlavors, recommendDrinks, tasteAttributes, type DrinkFamily, type OtherDrinkStyle, type Serving, type TeaStyle } from "../lib/drink-discovery";
 import { useSavedMenu, SaveItem } from "./saved-menu";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
-import type { TasteAttribute } from "../lib/menu-schema";
-import { Arrow, MenuPhoto, Price, useLocale } from "./ui";
+import { CompareDialog, CounterCard, DrinkPrice, servings } from "./compare-dialogs";
+import "./finder.css";
+import { Arrow, MenuPhoto, useLocale } from "./ui";
 
 const tastes = [
   { value: "creamy", title: ["Smooth & creamy", "ناعم وكريمي"], note: ["A soft, full texture and gentle coffee flavor.", "قوام ناعم وممتلئ ونكهة قهوة خفيفة."], image: "spanish-latte" },
@@ -24,13 +25,14 @@ interface ChoiceOption<T extends string> {
   value: T;
   title: Translation;
   note?: Translation;
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  image?: string;
 }
 
 const drinkFamilies: ChoiceOption<DrinkFamily>[] = [
-  { value: "coffee", title: ["Coffee", "قهوة"], note: ["Espresso, milk classics & pour-over", "إسبريسو ومشروبات الحليب والتقطير"], icon: Coffee },
-  { value: "other", title: ["Other drinks", "مشروبات أخرى"], note: ["Mojitos, teas, matcha & shakes", "موهيتو وشاي وماتشا وميلك شيك"], icon: CupSoda },
-  { value: "any", title: ["Surprise me", "فاجئني"], note: ["Search the entire drink menu", "ابحث في جميع المشروبات"], icon: Sparkles },
+  { value: "coffee", title: ["Coffee", "قهوة"], note: ["Espresso, milk classics & pour-over", "إسبريسو ومشروبات الحليب والتقطير"], image: "home/espresso" },
+  { value: "other", title: ["Other drinks", "مشروبات أخرى"], note: ["Mojitos, teas, matcha & shakes", "موهيتو وشاي وماتشا وميلك شيك"], image: "menu/strawberry-mojito" },
+  { value: "any", title: ["Open to anything", "كل الخيارات"], note: ["Search the entire drink menu", "ابحث في جميع المشروبات"], icon: Sparkles },
 ];
 
 const temperatures: ChoiceOption<Serving>[] = [
@@ -40,15 +42,15 @@ const temperatures: ChoiceOption<Serving>[] = [
 ];
 
 const otherStyles: ChoiceOption<OtherDrinkStyle>[] = [
-  { value: "mojito", title: ["Sparkling mojito", "موهيتو فوار"], note: ["Crisp botanicals & bright fruit", "منعش بنكهات الفواكه والحمضيات"], icon: CupSoda },
-  { value: "tea", title: ["Tea or matcha", "شاي أو ماتشا"], note: ["Loose-leaf brews, iced tea or matcha", "شاي كلاسيكي أو مثلج أو ماتشا"], icon: Leaf },
-  { value: "creamy", title: ["Milkshake or cocoa", "ميلك شيك أو شوكولاتة ساخنة"], note: ["Rich, velvety dessert-style cups", "قوام غني وكثيف لعشاق الحلاوة"], icon: Milk },
+  { value: "mojito", title: ["Sparkling mojito", "موهيتو فوار"], note: ["Crisp botanicals & bright fruit", "منعش بنكهات الفواكه والحمضيات"], image: "menu/mojitos" },
+  { value: "tea", title: ["Tea or matcha", "شاي أو ماتشا"], note: ["Loose-leaf brews, iced tea or matcha", "شاي كلاسيكي أو مثلج أو ماتشا"], image: "matcha-latte" },
+  { value: "creamy", title: ["Milkshake or cocoa", "ميلك شيك أو شوكولاتة ساخنة"], note: ["Rich, velvety dessert-style cups", "قوام غني وكثيف لعشاق الحلاوة"], image: "menu/chocolate-milkshake" },
 ];
 
 const teaChoices: ChoiceOption<TeaStyle>[] = [
-  { value: "hot-tea", title: ["Classic hot tea", "شاي ساخن كلاسيكي"], icon: Coffee },
-  { value: "fruit-iced-tea", title: ["Fruit iced tea", "شاي مثلج بنكهة الفاكهة"], icon: Snowflake },
-  { value: "matcha", title: ["Creamy matcha", "ماتشا كريمية"], icon: Leaf },
+  { value: "hot-tea", title: ["Classic hot tea", "شاي ساخن كلاسيكي"], image: "menu/teapot" },
+  { value: "fruit-iced-tea", title: ["Fruit iced tea", "شاي مثلج بنكهة الفاكهة"], image: "menu/peach-iced-tea" },
+  { value: "matcha", title: ["Creamy matcha", "ماتشا كريمية"], image: "matcha-latte" },
   { value: "any", title: ["Any tea style", "أي نوع من الشاي"], icon: SlidersHorizontal },
 ];
 
@@ -61,9 +63,10 @@ const creamyChoices: ChoiceOption<Serving>[] = [
 const fruitChoices: ChoiceOption<string>[] = [
   ...mojitoFlavors.map((value) => {
     const [english, arabic] = ingredientName(value);
-    return { value, title: [english.charAt(0).toUpperCase() + english.slice(1), arabic] as Translation, icon: CupSoda };
+    const image = comparable.find(item => item.category === "mojitos" && item.source.properties.fruitFlavour === value)?.image;
+    return { value, title: [english.charAt(0).toUpperCase() + english.slice(1), arabic] as Translation, image, icon: CupSoda };
   }),
-  { value: "", title: ["Any fruit", "أي فاكهة"], icon: SlidersHorizontal },
+  { value: "any", title: ["Any fruit", "أي فاكهة"], icon: SlidersHorizontal },
 ];
 
 const questions: Translation[] = [
@@ -72,409 +75,265 @@ const questions: Translation[] = [
   ["Hot or cold?", "ساخن أم بارد؟"],
 ];
 
-const lessons: Record<TasteChoice, [TasteAttribute, Translation][]> = {
-  creamy: [
-    ["creaminess", ["How soft and full it feels on the palate.", "مدى نعومة القوام وامتلائه في الفم."]],
-    ["sweetness", ["How sweet it tastes with each sip.", "مدى الحلاوة التي تشعر بها في كل رشفة."]],
-  ],
-  bold: [
-    ["intensity", ["How strongly the flavor comes through.", "مدى وضوح النكهة وقوتها."]],
-    ["sweetness", ["How sweet it tastes with each sip.", "مدى الحلاوة التي تشعر بها في كل رشفة."]],
-  ],
-  fruity: [
-    ["fruitiness", ["How clearly fruit comes through in the flavor.", "مدى وضوح الطابع الفاكهي في النكهة."]],
-    ["tartness", ["The tang you might recognize from citrus.", "حموضة تشبه اللمسة التي تتذوّقها في الحمضيات."]],
-  ],
-};
+type Option = ChoiceOption<string>;
+const storageKey = "smaisma-finder-answers";
 
-export function Finder({ showResult }: { showResult: boolean }) {
-  if (showResult) return <FinderFlow showResult />;
-  return <Suspense fallback={<FinderFlow />}>
-    <FinderEntry />
+function answers(params: URLSearchParams) {
+  const mood = tastes.find(item => item.value === params.get("mood"));
+  const group = params.get("family") ?? (mood && (mood.value === "fruity" ? "any" : "coffee"));
+  const family = drinkFamilies.find(item => item.value === group);
+  const tasteOptions = tastes.filter(option => family?.value !== "coffee" || option.value !== "fruity");
+  const other = family?.value === "other";
+  const styleId = params.get("style") ?? mood?.value;
+  const taste = !other ? tasteOptions.find(item => item.value === styleId) : undefined;
+  const style = other ? otherStyles.find(item => item.value === styleId) : undefined;
+  const second = style ?? taste;
+  const last = style?.value === "tea" ? teaChoices : style?.value === "creamy" ? creamyChoices :
+    style?.value === "mojito" && mojitoFlavors.length ? fruitChoices : temperatures;
+  const finish = last.find(item => item.value === params.get("finish"));
+  const selected = [family, second, finish];
+  const step = !family || params.get("step") === "1" ? 0 : !second || params.get("step") === "2" ? 1 : 2;
+  const options: Option[] = step === 0 ? drinkFamilies : step === 1 ? other ? otherStyles : tasteOptions : last;
+  const preference = style?.value === "mojito" ? "fruity" : style?.value === "creamy" ? "creamy" : taste?.value;
+
+  function resolve(value?: string) {
+    const tea = teaChoices.find(item => item.value === value)?.value ?? "any";
+    const serving: Serving = style?.value === "mojito" ? "cold" :
+      style?.value === "tea" ? tea === "hot-tea" ? "hot" : tea === "fruit-iced-tea" ? "cold" : "any" :
+      value === "hot" || value === "cold" ? value : "any";
+    const fruit = style?.value === "mojito" && value !== "any" ? value : undefined;
+    const matches = recommendDrinks(preference, serving, family?.value, style ? { style: style.value, fruit, tea } : undefined);
+    return { matches, serving };
+  }
+
+  function href(index: number, choice?: Option) {
+    const query = new URLSearchParams();
+    const changed = choice && selected[index]?.value !== choice.value;
+    selected.forEach((item, i) => {
+      const answer = i === index && choice ? choice : changed && i > index ? undefined : item;
+      if (answer) query.set(["family", "style", "finish"][i], answer.value);
+    });
+    if (choice && index === 2) return `/finder/result?${query}`;
+    query.set("step", String(index + (choice ? 2 : 1)));
+    return `/finder?${query}`;
+  }
+  return { selected, options, family, style, preference, step, resolve, href };
+}
+
+// Keep the previous session-based result and edit links usable.
+function previousChoices() {
+  try {
+    const read = (key: string) => sessionStorage.getItem("smaisma-finder-" + key);
+    const saved = sessionStorage.getItem(storageKey);
+    if (saved) return saved;
+    const family = read("family");
+    if (!family) return "";
+    const style = read(family === "other" ? "other-style" : "taste") ?? "";
+    const key = family !== "other" ? "temperature" : style === "tea" ? "tea-style" : style === "mojito" ? "fruit" : "creamy-serving";
+    return new URLSearchParams({ family, style, finish: read(key) || "any" }).toString();
+  } catch { return ""; }
+}
+
+function BackLink({ href }: { href: string }) {
+  const { t } = useLocale();
+  return <Link className="icon-button header-back" href={href} aria-label={t("Back", "رجوع")}>
+    <ChevronLeft className="directional" />
+  </Link>;
+}
+
+function FinderBackLink() {
+  const result = usePathname().endsWith("/result");
+  const params = useSearchParams();
+  const { step, href, family } = answers(new URLSearchParams(params.toString()));
+  if (result) return <BackLink href={family ? href(2) : "/finder?edit=1&step=3"} />;
+  return <BackLink href={step ? href(step - 1) : "/"} />;
+}
+
+export function FinderBack() {
+  return <Suspense fallback={<span className="icon-button header-back" aria-hidden="true" />}>
+    <FinderBackLink />
   </Suspense>;
 }
 
-function FinderEntry() {
-  const params = useSearchParams();
-  const edit = params.get("edit") === "1";
-  const moodParam = params.get("mood");
-  const initialMood = tastes.find(({ value }) => value === moodParam)?.value;
-  return <FinderFlow key={edit ? "edit" : initialMood ?? "fresh"} restoreChoices={edit} initialMood={initialMood} />;
+export function Finder({ showResult }: { showResult: boolean }) {
+  return <Suspense fallback={<div className="container finder-loading" aria-busy="true" />}>
+    <FinderContent showResult={showResult} />
+  </Suspense>;
 }
 
-function FinderFlow({
-  showResult = false,
-  restoreChoices = false,
-  initialMood,
-}: {
-  showResult?: boolean;
-  restoreChoices?: boolean;
-  initialMood?: TasteChoice;
-}) {
-  const router = useRouter();
+function FinderContent({ showResult }: { showResult: boolean }) {
   const { t, localize, language } = useLocale();
-  const locale = language === "ar" ? "ar-QA" : "en";
-  const num = (value: number, minDigits = 0) =>
-    new Intl.NumberFormat(locale, { minimumIntegerDigits: minDigits || undefined }).format(value);
-
-  const [step, setStep] = useState(initialMood ? 2 : 0);
+  const params = useSearchParams();
+  const restore = !params.has("family") && (showResult || params.has("edit"));
+  const [stored, setStored] = useState<string>();
+  useEffect(() => { if (restore) setStored(previousChoices()); }, [restore]);
+  const query = new URLSearchParams(restore ? stored ?? "" : params.toString());
+  if (params.has("edit")) query.set("step", params.get("step") ?? "1");
+  const { selected, options, family, style, step, resolve, href, preference } = answers(query);
   const heading = useRef<HTMLHeadingElement>(null);
-  const movingStep = useRef(false);
-  const [chosenTaste, setTaste] = useState<TasteChoice | undefined>(initialMood);
-  const [temperature, setTemperature] = useState<Serving>("any");
-  const [family, setFamily] = useState<DrinkFamily | undefined>(
-    initialMood === "fruity" ? "any" : initialMood ? "coffee" : undefined,
-  );
-  const [otherStyle, setOtherStyle] = useState<OtherDrinkStyle>();
-  const [teaStyle, setTeaStyle] = useState<TeaStyle>("any");
-  const [creamyServing, setCreamyServing] = useState<Serving>("any");
-  const [fruit, setFruit] = useState("");
-  const [match, setMatch] = useState<string>();
-  const [estimatedTemperature, setEstimatedTemperature] = useState(false);
-
+  const complete = selected.every(Boolean);
+  const serialized = query.toString();
   useEffect(() => {
-    if (!showResult && !restoreChoices) return;
-    const savedTaste = sessionStorage.getItem("smaisma-finder-taste");
-    const savedTemperature = sessionStorage.getItem("smaisma-finder-temperature");
-    setTaste(tastes.find(({ value }) => value === savedTaste)?.value);
-    setTemperature(temperatures.find(({ value }) => value === savedTemperature)?.value ?? "any");
-    const savedFamily = sessionStorage.getItem("smaisma-finder-family");
-    setFamily(drinkFamilies.find(({ value }) => value === savedFamily)?.value);
-    const savedStyle = sessionStorage.getItem("smaisma-finder-other-style");
-    setOtherStyle(otherStyles.find(({ value }) => value === savedStyle)?.value);
-    const savedTea = sessionStorage.getItem("smaisma-finder-tea-style");
-    setTeaStyle(teaChoices.find(({ value }) => value === savedTea)?.value ?? "any");
-    const savedCreamyServing = sessionStorage.getItem("smaisma-finder-creamy-serving");
-    setCreamyServing(creamyChoices.find(({ value }) => value === savedCreamyServing)?.value ?? "any");
-    const savedFruit = sessionStorage.getItem("smaisma-finder-fruit");
-    setFruit(mojitoFlavors.find((value) => value === savedFruit) ?? "");
-    if (showResult) {
-      setMatch(sessionStorage.getItem("smaisma-finder") ?? "");
-      setEstimatedTemperature(sessionStorage.getItem("smaisma-finder-temperature-estimate") === "1");
+    if (showResult && complete) {
+      try { sessionStorage.setItem(storageKey, serialized); } catch { /* The URL retains all choices. */ }
     }
-  }, [showResult, restoreChoices]);
-
+  }, [showResult, complete, serialized]);
   useEffect(() => {
-    if (movingStep.current) {
+    if (!showResult && (step > 0 || params.has("step"))) {
       heading.current?.focus({ preventScroll: true });
-      movingStep.current = false;
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
-  }, [step]);
+  }, [step, showResult, params]);
 
-  function moveStep(next: number) {
-    movingStep.current = true;
-    setStep(next);
-  }
-
-  const lastStep = step === questions.length - 1;
-  const other = family === "other";
-  // No coffee on the menu is fruity (V60 tops out at 1/5), so coffee only offers creamy or bold.
-  const tasteOptions = family === "coffee" ? tastes.filter(({ value }) => value !== "fruity") : tastes;
-  const taste = tasteOptions.find(({ value }) => value === chosenTaste)?.value;
-  const fruitStep = other && otherStyle === "mojito" && mojitoFlavors.length > 0;
-  const teaStep = other && otherStyle === "tea";
-  const creamyStep = other && otherStyle === "creamy";
-  const preference = other ? otherStyle === "mojito" ? "fruity" : otherStyle === "creamy" ? "creamy" : undefined : taste;
-  let serving = temperature;
-  if (fruitStep) serving = "cold";
-  if (teaStep) serving = teaStyle === "hot-tea" ? "hot" : teaStyle === "fruit-iced-tea" ? "cold" : "any";
-  if (creamyStep) serving = creamyServing;
-  const otherSelection = other && otherStyle ? { style: otherStyle, fruit, tea: teaStyle } : undefined;
-  const canContinue = step === 0 ? Boolean(family) : other ? Boolean(otherStyle) : Boolean(taste);
-
-  const liveMatches = family ? recommendDrinks(preference, serving, family, otherSelection) : [];
-  const liveCount = family ? liveMatches.length : comparable.length;
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canContinue) return;
-    if (!lastStep) {
-      moveStep(step + 1);
-      return;
-    }
-    if (!family) return;
-    const [recommendation] = liveMatches;
-    sessionStorage.setItem("smaisma-finder-taste", taste ?? "");
-    sessionStorage.setItem("smaisma-finder-temperature", temperature);
-    sessionStorage.setItem("smaisma-finder-family", family);
-    sessionStorage.setItem("smaisma-finder-other-style", otherStyle ?? "");
-    sessionStorage.setItem("smaisma-finder-tea-style", teaStyle);
-    sessionStorage.setItem("smaisma-finder-creamy-serving", creamyServing);
-    sessionStorage.setItem("smaisma-finder-fruit", fruit);
-    sessionStorage.setItem("smaisma-finder", recommendation?.product.id ?? "no-match");
-    sessionStorage.setItem("smaisma-finder-temperature-estimate", recommendation?.estimatedTemperature ? "1" : "0");
-    router.push("/finder/result");
-  }
+  if (restore && stored === undefined) return <div className="container finder-loading" aria-busy="true" />;
+  const recap = <nav className="finder-recap" aria-label={t("Edit your answers", "عدّل اختياراتك")}>
+    {selected.map((answer, index) => answer && (showResult || index < step) &&
+      <Link key={index} href={href(index)}><Pencil size={13} aria-hidden="true" />{localize(answer.title)}</Link>)}
+  </nav>;
 
   if (showResult) {
-    if (match === undefined) return <section className="container finder" aria-busy="true" />;
-    const savedProduct = findProduct(match);
-    const matches = match && (otherSelection || !other && taste) ? recommendDrinks(preference, serving, family, otherSelection) :
-      savedProduct ? [{ product: savedProduct, estimatedTemperature }] : [];
-    const filterTags = [
-      family && localize(drinkFamilies.find((f) => f.value === family)?.title ?? ["", ""]),
-      other && otherStyle ? localize(otherStyles.find((o) => o.value === otherStyle)?.title ?? ["", ""]) : undefined,
-      taste ? localize(tastes.find((item) => item.value === taste)?.title ?? ["", ""]) : undefined,
-      serving !== "any" ? localize(temperatures.find((item) => item.value === serving)?.title ?? ["", ""]) : undefined,
-    ].filter((tag): tag is string => Boolean(tag));
-
-    if (matches.length) return <FinderResult matches={matches} taste={preference} serving={serving} filterTags={filterTags} />;
-
-    return <section className="container finder finder-empty">
-      <p className="eyebrow">{t("Coffee Finder", "مكتشف القهوة")}</p>
-      <h1>{match ? t("No match for those choices", "لا يوجد مشروب يطابق اختياراتك") : t("Find your drink", "اعثر على مشروبك")}</h1>
-      <p className="finder-empty-note">{t("Try adjusting your taste or temperature to explore more options from our menu.", "جرّب تعديل المذاق أو درجة الحرارة لاستكشاف خيارات أكثر من قائمتنا.")}</p>
-      <div className="button-row">
-        <Link className="button" href={match ? "/finder?edit=1" : "/finder"}>{t("Choose your preferences", "اختر تفضيلاتك")} <Arrow /></Link>
-        <Link className="button secondary" href="/menu">{t("Browse the menu", "تصفّح القائمة")}</Link>
-      </div>
+    const { matches, serving } = resolve(selected[2]?.value);
+    if (!complete || !matches.length) return <section className="container finder-empty">
+      <h1>{complete ? t("No match right now", "لا توجد نتيجة حالياً") : t("Find your drink", "اكتشف مشروبك")}</h1>
+      <p>{t("Try a different choice or explore the full menu.", "جرّب خياراً آخر أو تصفّح القائمة كاملة.")}</p>
+      {recap}
+      <div className="button-row"><Link href="/finder" className="button">{t("Start again", "ابدأ من جديد")} <Arrow /></Link>
+        <Link href="/menu" className="text-link">{t("View menu", "تصفّح القائمة")}</Link></div>
     </section>;
+    return <FinderResult key={serialized} matches={matches} serving={serving} preference={preference} recap={recap} />;
   }
 
-  let question = questions[step];
-  if (other && step === 1) question = ["Which kind of drink?", "أي نوع من المشروبات تفضّل؟"];
-  if (lastStep && fruitStep) question = ["Which fruit sounds good?", "أي نكهة فاكهة تفضّل؟"];
-  if (lastStep && teaStep) question = ["Which tea style sounds good?", "أي نوع من الشاي تفضّل؟"];
-  if (lastStep && creamyStep) question = ["What sounds better right now?", "ماذا تفضّل الآن؟"];
-
-  const familyLabel = family && drinkFamilies.find((f) => f.value === family)?.title;
-  const secondLabel = other
-    ? otherStyle && otherStyles.find((o) => o.value === otherStyle)?.title
-    : taste && tastes.find((item) => item.value === taste)?.title;
-
-  return <section className="container finder finder-quiz">
-    <div className="finder-intro">
-      <div className="finder-rail">
-        <div className="finder-rail-meta">
-          <span className="eyebrow">{t("Coffee Finder", "مكتشف القهوة")}</span>
-          <span className="finder-step-count" aria-live="polite">
-            {num(step + 1, 2)} <i>/</i> {num(questions.length, 2)}
-          </span>
-        </div>
-        <div className="finder-segments" aria-hidden="true">
-          {questions.map((_, idx) => <span key={idx} className={idx <= step ? "active" : undefined} />)}
-        </div>
+  let title = questions[step];
+  if (step === 1 && family?.value === "other") title = ["What sounds good?", "ماذا تفضّل؟"];
+  if (step === 2 && style?.value === "tea") title = ["Which tea style?", "أي نوع من الشاي؟"];
+  if (step === 2 && style?.value === "mojito" && mojitoFlavors.length) title = ["Pick a fruit", "اختر فاكهة"];
+  if (step === 2 && style?.value === "creamy") title = ["Shake or cocoa?", "ميلك شيك أم شوكولاتة؟"];
+  const art = step === 0 ? "home/latte" : step === 1 ? family?.value === "other" ? "menu/mojitos" : "home/filter"
+    : selected[1]?.image ?? "home/espresso";
+  const num = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format;
+  return <section className="finder-quiz" aria-labelledby="finder-question">
+    <div className="finder-scene" data-theme="dark">
+      <MenuPhoto key={art} name={art} eager sizes="(min-width: 900px) 46vw, 100vw" />
+      <div>
+        <span className="eyebrow">{t("Find my drink", "اكتشف مشروبي")}</span>
+        <h1 id="finder-question" ref={heading} tabIndex={-1}>{localize(title)}</h1>
       </div>
-
-      {step > 0 && (familyLabel || secondLabel) && <div className="finder-crumbs">
-        {familyLabel && <button type="button" className="finder-crumb" onClick={() => moveStep(0)}>
-          <span>{localize(familyLabel)}</span>
-        </button>}
-        {step > 1 && secondLabel && <button type="button" className="finder-crumb" onClick={() => moveStep(1)}>
-          <span>{localize(secondLabel)}</span>
-        </button>}
-      </div>}
-
-      <h1 id="finder-question" tabIndex={-1} ref={heading}>{localize(question)}</h1>
-      <p className="finder-live-tally" aria-live="polite">
-        <span>
-          {liveCount === 0
-            ? t("No drinks match these choices yet", "لا توجد مشروبات تطابق هذه الخيارات")
-            : liveCount === 1
-            ? t("1 matching drink", "مشروب واحد يطابق اختياراتك")
-            : t(`${num(liveCount)} matching drinks`, `${num(liveCount)} مشروباً في القائمة يناسب اختياراتك`)}
-        </span>
-      </p>
     </div>
-
-    <form className="finder-form" onSubmit={submit}>
-      {step === 0 && <FinderChoices name="drink-family" options={drinkFamilies} selected={family} onSelect={setFamily} />}
-      {step === 1 && other && <FinderChoices name="other-drink-style" options={otherStyles} selected={otherStyle} onSelect={setOtherStyle} />}
-      {step === 1 && !other && <fieldset className="finder-taste-grid" aria-labelledby="finder-question">
-        {tasteOptions.map(({ value, title, note, image }) => <label key={value} className="finder-taste">
-          <input type="radio" name="taste" value={value} required checked={taste === value} onChange={() => setTaste(value)} />
-          <span className="finder-taste-card finder-taste-photo-card">
-            <MenuPhoto name={image} eager sizes="84px" />
-            <span className="finder-taste-copy">
-              <strong>{localize(title)}</strong>
-              <small>{localize(note)}</small>
-            </span>
-            <span className="finder-check" aria-hidden="true"><Check size={14} /></span>
-          </span>
-        </label>)}
-      </fieldset>}
-      {lastStep && fruitStep && <FinderChoices name="mojito-fruit" options={fruitChoices} selected={fruit} onSelect={setFruit} />}
-      {lastStep && teaStep && <FinderChoices name="tea-style" options={teaChoices} selected={teaStyle} onSelect={setTeaStyle} />}
-      {lastStep && creamyStep && <FinderChoices name="creamy-serving" options={creamyChoices} selected={creamyServing} onSelect={setCreamyServing} />}
-      {lastStep && !fruitStep && !teaStep && !creamyStep &&
-        <FinderChoices name="temperature" options={temperatures} selected={temperature} onSelect={setTemperature} />}
-      <div className="finder-actions">
-        {step > 0 && <button type="button" className="text-link finder-back" onClick={() => moveStep(step - 1)}>{t("Previous", "السابق")}</button>}
-        <button type="submit" className="button" disabled={!canContinue}>
-          {lastStep
-            ? liveCount === 0
-              ? t("See results", "اعرض النتائج")
-              : liveCount === 1
-              ? t("Reveal your match", "اعرض مشروبك")
-              : t(`Reveal ${num(liveCount)} matches`, `اعرض ${num(liveCount)} خيارات`)
-            : t("Continue", "متابعة")} <Arrow />
-        </button>
+    <div className="finder-answers">
+      <div className="finder-progress">
+        <span>{t(`Step ${num(step + 1)} of 3`, `الخطوة ${num(step + 1)} من ٣`)}</span>
+        <div aria-hidden="true">{questions.map((_, index) => <i key={index} data-active={index <= step} />)}</div>
       </div>
-    </form>
+      {step > 0 && recap}
+      <div className="finder-options" key={step}>
+        {options.map(option => {
+          const Icon = option.icon ?? Coffee;
+          const current = selected[step]?.value === option.value;
+          const count = step === 2 ? resolve(option.value).matches.length : undefined;
+          const copy = <><span className="finder-thumbnail">{option.image
+            ? <MenuPhoto name={option.image} sizes="86px" /> : <Icon aria-hidden="true" size={28} />}</span>
+            <span><strong>{localize(option.title)}</strong>
+              {option.note && <small>{localize(option.note)}</small>}
+              {count != null && <small>{count === 0 ? t("Unavailable", "غير متوفر") : count === 1 ?
+                t("1 match", "خيار واحد") : t(`${num(count)} matches`, `${num(count)} خيارات`)}</small>}
+            </span>
+            {current ? <Check aria-label={t("Selected", "مختار")} /> : count !== 0 && <Arrow />}</>;
+          return count === 0 ? <div key={option.value} aria-disabled="true">{copy}</div> :
+            <Link key={option.value} prefetch={false} href={href(step, option)} aria-current={current ? "true" : undefined}>{copy}</Link>;
+        })}
+      </div>
+      <div className="finder-footer">
+        {step > 0 && <Link href="/finder"><RotateCcw size={15} />{t("Start over", "ابدأ من جديد")}</Link>}
+        <Link href="/menu">{t("Browse the menu", "تصفّح القائمة")} <Arrow /></Link>
+      </div>
+    </div>
   </section>;
 }
 
-function FinderChoices<T extends string>({ name, options, selected, onSelect }: {
-  name: string;
-  options: ChoiceOption<T>[];
-  selected?: T;
-  onSelect: (value: T) => void;
-}) {
-  const { localize } = useLocale();
-  return <fieldset className="finder-taste-grid" aria-labelledby="finder-question">
-    {options.map(({ value, title, note, icon: Icon }) => <label key={value} className="finder-taste">
-      <input type="radio" name={name} value={value} checked={selected === value} onChange={() => onSelect(value)} />
-      <span className={`finder-taste-card${note ? " finder-taste-photo-card" : ""}`}>
-        <span className="finder-temperature-icon"><Icon aria-hidden="true" size={20} /></span>
-        <span className="finder-taste-copy">
-          <strong>{localize(title)}</strong>
-          {note && <small>{localize(note)}</small>}
-        </span>
-        <span className="finder-check" aria-hidden="true"><Check size={14} /></span>
-      </span>
-    </label>)}
-  </fieldset>;
-}
-
-function FinderResult({
-  matches,
-  taste,
-  serving,
-  filterTags,
-}: {
-  matches: { product: Product; estimatedTemperature: boolean }[];
-  taste?: TasteChoice;
+function FinderResult({ matches, serving, preference, recap }: {
+  matches: ReturnType<typeof recommendDrinks>;
   serving: Serving;
-  filterTags: string[];
+  preference?: TasteChoice;
+  recap: ReactNode;
 }) {
-  const { t, localize, language } = useLocale();
-  const locale = language === "ar" ? "ar-QA" : "en";
-  const num = (value: number, minDigits = 0) =>
-    new Intl.NumberFormat(locale, { minimumIntegerDigits: minDigits || undefined }).format(value);
-  const pct = (value: number) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(value);
-
-  const [showAll, setShowAll] = useState(false);
-  const [{ product }] = matches;
+  const { t, language, localize } = useLocale();
   const saved = useSavedMenu();
-  const second = matches[1]?.product;
-  const alternatives = matches.slice(1);
-  const shownAlternatives = showAll ? alternatives : alternatives.slice(0, 3);
-  const estimatedTemperature = matches.some((match) => match.estimatedTemperature);
-
-  const focus = taste ?? (product.source.tags.includes("fruity") ? "fruity" : (product.source.taste.creaminess ?? 0) >= 3 ? "creamy" : "bold");
-  const metrics = lessons[focus].flatMap(([key, explanation]) => {
-    const score = product.source.taste[key];
-    const label = tasteAttributes.find(([attribute]) => attribute === key)?.[1];
-    return score != null && label ? [{ key, label, score, explanation }] : [];
-  });
-
+  const [counter, setCounter] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [{ product, estimatedTemperature }, ...others] = matches;
+  const num = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format;
   const facts = drinkFacts(product);
-  const matchedVariant = serving === "any"
-    ? product.source.variants[0]
-    : product.source.variants.find((variant) =>
-      serving === "cold" ? ["iced", "chilled"].includes(variant.temperature) : variant.temperature === "hot",
-    );
-  const specs: string[] = [];
-  if (matchedVariant?.temperature) specs.push(localize(temperatureNames[matchedVariant.temperature]));
-  const volume = matchedVariant?.volumeMl ?? facts.volumeMl;
-  if (volume) specs.push(t(`~${num(volume)} mL`, `~${num(volume)} مل`));
-  if (facts.espressoShare != null) specs.push(t(`${pct(facts.espressoShare)} espresso`, `${pct(facts.espressoShare)} إسبريسو`));
-  else if (facts.shots != null) {
-    specs.push(language === "ar"
-      ? (facts.shots === 1 ? "جرعة إسبريسو" : `${num(facts.shots)} جرعات`)
-      : `${num(facts.shots)} ${facts.shots === 1 ? "shot" : "shots"}`);
-  }
-
-  return <section className="container finder finder-result">
-    <div className="finder-spotlight" data-theme="dark">
-      <div className="finder-spotlight-visual">
-        {product.image
-          ? <MenuPhoto name={product.image} eager sizes="(min-width: 700px) 460px, 100vw" />
-          : <div className="finder-spotlight-fallback" aria-hidden="true"><Coffee size={42} /></div>}
-        <span className="finder-spotlight-badge">{t("Best match", "الأقرب لذوقك")}</span>
+  const preferred = serving === "cold" ? "iced" : serving === "hot" ? "hot" : undefined;
+  const variant = product.source.variants.find(v => v.temperature === preferred || (serving === "cold" && v.temperature === "chilled"));
+  const temperature = serving === "any" ? servings(product).map(localize).join(" / ") :
+    localize(temperatureNames[variant?.temperature ?? preferred ?? "served"]);
+  const volume = variant?.volumeMl ?? (product.source.variants.length === 1 ? facts.volumeMl : undefined);
+  const specs = [temperature, volume && t(`~${num(volume)} mL`, `~${num(volume)} مل`),
+    facts.espressoShare != null && t(`${num(Math.round(facts.espressoShare * 100))}% espresso`, `إسبريسو ${num(Math.round(facts.espressoShare * 100))}٪`)].filter(Boolean);
+  const traits = preference === "creamy" ? ["creaminess","sweetness"] : preference === "bold" ? ["intensity","sweetness"]
+    : preference === "fruity" ? ["fruitiness","tartness"] : ["intensity","sweetness","creaminess"];
+  const metrics = tasteAttributes.filter(([key]) => traits.includes(key) && product.source.taste[key] != null);
+  const why = preference === "bold" ? t("Flavour intensity and sweetness", "قوة النكهة والحلاوة")
+    : preference === "fruity" ? t("Fruit and acidity", "الطابع الفاكهي والحموضة")
+    : preference === "creamy" ? t("Texture and sweetness", "القوام والحلاوة") : t("Taste profile", "المذاق");
+  return <section className="container finder-result">
+    <div className="finder-match">
+      <div className="finder-portrait">
+        {product.image ? <MenuPhoto name={product.image} eager sizes="(min-width: 900px) 510px, 100vw" /> : <Coffee size={60} />}
       </div>
-
-      <div className="finder-spotlight-copy">
-        {filterTags.length > 0 && <ul className="finder-tag-list" aria-label={t("Your choices", "اختياراتك")}>
-          {filterTags.map((tag) => <li key={tag}>{tag}</li>)}
-        </ul>}
+      <div className="finder-recommendation">
+        <span className="eyebrow">{t("Your match", "اختيارنا لك")}</span>
         <h1>{localize(product.name)}</h1>
-        <p className="finder-spotlight-profile">{localize(product.profile)}</p>
-
-        {(product.price !== undefined || specs.length > 0) && <div className="finder-spec-strip">
-          {product.price !== undefined && <span className="finder-spec-price"><Price amount={product.price} /></span>}
-          {specs.map((item) => <span key={item} className="finder-spec-item">{item}</span>)}
-        </div>}
-
-        <div className="finder-spotlight-actions">
-          <Link className="button finder-spotlight-cta" href={`/product/${product.id}`}>
-            {t("Explore drink", "اعرض المشروب")} <Arrow />
-          </Link>
+        <div className="finder-specs"><DrinkPrice product={product} />{specs.map(item => <span key={String(item)}>{item}</span>)}</div>
+        <p>{localize(product.profile)}</p>
+        {estimatedTemperature && <p className="finder-confirm">{t("Please confirm the serving temperature with your barista.", "تأكد من درجة حرارة التقديم مع الباريستا.")}</p>}
+        <div className="finder-actions">
+          <button type="button" className="button" aria-haspopup="dialog" onClick={() => setCounter(true)}>
+            {t("Show the barista", "اعرضه للباريستا")} <Arrow />
+          </button>
           <SaveItem product={product} saved={saved} detailed />
-          <Link className="finder-compare-pill" href={second ? `/compare?left=${product.id}&right=${second.id}` : `/compare?left=${product.id}`}>
-            <ArrowLeftRight size={14} aria-hidden="true" />
-            <span>{second ? t("Compare top 2", "قارن الأفضل") : t("Compare", "قارن")}</span>
-          </Link>
+          <Link className="text-link" href={`/product/${product.id}`}>{t("Drink details", "تفاصيل المشروب")} <Arrow /></Link>
         </div>
+        {metrics.length > 0 && <div className="finder-metrics">
+          <h2>{why}</h2>
+          <small>{t("Estimated scores out of five", "درجات تقديرية من خمس نقاط")}</small>
+          {metrics.map(([key,label]) => {
+            const score = product.source.taste[key]!;
+            return <div key={key}><span>{localize(label)}</span>
+              <span className="finder-meter" aria-hidden="true"><i style={{ width: `${score * 20}%` }} /></span>
+              <span>{num(score)} / {num(5)}</span>
+            </div>;
+          })}
+        </div>}
       </div>
     </div>
-
-    {metrics.length > 0 && <section className="finder-fit-card" aria-labelledby="finder-fit-title">
-      <div className="finder-fit-head">
-        <div>
-          <h2 id="finder-fit-title">{t("Why it fits your cup", "لماذا يناسب ذوقك؟")}</h2>
-        </div>
-        <span className="finder-fit-scale">{t("Estimated · 0–5", "تقدير المذاق · ٠–٥")}</span>
-      </div>
-      <ul className="finder-fit-metrics">
-        {metrics.map(({ key, label, score, explanation }) => <li key={key}>
-          <div className="finder-fit-row">
-            <strong>{localize(label)}</strong>
-            <span>{num(score)} / {num(5)}</span>
-          </div>
-          <div className="finder-bar" aria-hidden="true">
-            <span style={{ "--score": `${(score / 5) * 100}%` } as CSSProperties} />
-          </div>
-          <p>{localize(explanation)}</p>
-        </li>)}
-      </ul>
-    </section>}
-    {estimatedTemperature && <p className="finder-temperature-note">
-      {t("Ask our barista to confirm your preferred serving temperature.", "اسأل الباريستا لتأكيد درجة حرارة التقديم التي تفضّلها.")}
-    </p>}
-
-    {alternatives.length > 0 && <section className="finder-runners" aria-labelledby="finder-runners-title">
-      <div className="finder-runners-head">
-        <div>
-          <h2 id="finder-runners-title">{t("Other drinks you might like", "مشروبات أخرى قد تعجبك")}</h2>
-        </div>
-        <span className="finder-runners-count">{num(alternatives.length)} {alternatives.length === 1 ? t("option", "خيار") : t("options", "خيارات")}</span>
-      </div>
-      <ol id="finder-ranked-list" className="finder-ranked-list">
-        {shownAlternatives.map(({ product: item }) => <li key={item.id}>
-          <Link href={`/product/${item.id}`}>
-            {item.image && <MenuPhoto name={item.image} sizes="88px" />}
-            <span className="finder-rank-copy">
-              <strong>{localize(item.name)}</strong>
-              <small>{localize(item.profile)}</small>
-            </span>
-            {item.price !== undefined && <Price amount={item.price} />}
-            <Arrow />
-          </Link>
-        </li>)}
-      </ol>
-      {alternatives.length > 3 && <button type="button" className="finder-more-btn" aria-expanded={showAll}
-        aria-controls="finder-ranked-list" onClick={() => setShowAll(!showAll)}>
-        {showAll ? t("Show fewer", "عرض أقل") : t(`Show ${num(alternatives.length - 3)} more`, `عرض ${num(alternatives.length - 3)} أخرى`)}
+    <div className="finder-adjust">
+      <h2>{t("Your choices", "اختياراتك")}</h2>
+      {recap}
+      <Link href="/finder" className="text-link"><RotateCcw size={16} />{t("Start over", "ابدأ من جديد")}</Link>
+    </div>
+    {others.length > 0 && <section className="finder-others">
+      <h2>{t("Also worth trying", "خيارات أخرى تناسبك")}</h2>
+      {others.slice(0, expanded ? others.length : 3).map(({ product: drink }) => <article key={drink.id}>
+        <Link href={`/product/${drink.id}`}>
+          {drink.image ? <MenuPhoto name={drink.image} sizes="92px" /> : <Coffee />}
+          <span><strong>{localize(drink.name)}</strong><DrinkPrice product={drink} /></span>
+        </Link>
+        <Link className="text-link" href={`/compare?left=${encodeURIComponent(product.id)}&right=${encodeURIComponent(drink.id)}`}
+          aria-label={t(`Compare ${product.name[0]} and ${drink.name[0]}`, `قارن ${product.name[1]} و${drink.name[1]}`)}>
+          <ArrowLeftRight size={17} />{t("Compare", "قارن")}
+        </Link>
+      </article>)}
+      {others.length > 3 && <button className="text-link" type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? t("Show fewer", "عرض أقل") : t(`Show ${num(others.length - 3)} more`, `عرض ${num(others.length - 3)} أخرى`)}
       </button>}
     </section>}
-
-    <div className="finder-result-actions">
-      <Link className="finder-util-link" href="/finder?edit=1">{t("Adjust my choices", "عدّل اختياراتي")}</Link>
-      <Link className="finder-util-link" href="/finder">
-        <RotateCcw size={14} aria-hidden="true" />
-        <span>{t("Start over", "ابدأ من جديد")}</span>
-      </Link>
+    <div className="finder-footer">
+      <Link href="/menu">{t("Full menu", "القائمة الكاملة")} <Arrow /></Link>
+      {!others.length && <Link href={`/compare?left=${encodeURIComponent(product.id)}`}>{t("Compare drinks", "قارن المشروبات")} <ArrowLeftRight size={16} /></Link>}
     </div>
+    {counter && <CompareDialog title={t("At the counter", "عند الكاونتر")} dismiss={() => setCounter(false)}>
+      <CounterCard product={product} saved={saved} initialTemperature={preferred} />
+    </CompareDialog>}
   </section>;
 }

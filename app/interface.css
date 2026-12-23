@@ -108,7 +108,7 @@ html:has(.directory[open]) { overflow: hidden; }
 }
 
 /* Menu, drink details and comparison */
-.catalogue-heading > .eyebrow, .compare-title > .eyebrow { flex-basis: 100%; }
+.catalogue-heading > .eyebrow { flex-basis: 100%; }
 .menu-tools { display: flex; gap: 18px; align-items: center; }
 .menu-tools .text-link { font-size: .82rem; }
 .product-page .product-profile { font-size: 1.03rem; line-height: 1.65; }
@@ -122,10 +122,6 @@ html:has(.directory[open]) { overflow: hidden; }
 .product-page .story-hero-notes li { flex: 1 1 110px; }
 .product-page .story-hero-notes b { font-size: .95rem; }
 .product-page .story-hero-notes small { line-height: 1.55; }
-.compare .comparison-controls { column-gap: clamp(14px,3vw,38px); }
-.compare .cmp-select-value { font-size: clamp(1.42rem,4vw,2.35rem); }
-.compare .cmp-select-wrap { min-height: 58px; }
-.compare .cmp-summary { padding: 18px; background: var(--muted-surface); border: 0; }
 .compare .cmp-taste li { padding-block: 16px; }
 .compare .cmp-duel { border-radius: 0; }
 .mojitos-experience :is(.mojito-stage,.mojito-card,.mojito-tile,.mojito-tile img) { border-radius: 4px; box-shadow: none; }
@@ -142,30 +138,10 @@ html:has(.directory[open]) { overflow: hidden; }
   .menu-tools { gap: 12px; }
   .menu-tools .text-link { font-size: .78rem; gap: 4px; }
   .catalogue-filters { margin-block-start: 0; }
-  .compare .compare-title h1 { font-size: clamp(1.9rem,8.5vw,2.5rem); }
   .product-intro .product-title-row h1 { font-size: clamp(2rem,9vw,3rem); }
 }
 
 /* Finder and coffee education */
-.finder .finder-taste-grid { gap: 0; border-top: 1px solid var(--line); }
-.finder .finder-taste-card {
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  min-height: 86px;
-  padding: 12px 8px;
-}
-.finder .finder-taste-card strong { font-size: clamp(1.45rem,3vw,1.85rem); }
-.finder .finder-taste-card img { height: auto; border-radius: 4px; }
-.finder .finder-temperature-icon { border: none; background: transparent; }
-.finder .finder-taste input:checked + .finder-taste-card { background: var(--muted-surface); box-shadow: inset 3px 0 var(--accent); }
-.finder:dir(rtl) .finder-taste input:checked + .finder-taste-card { box-shadow: inset -3px 0 var(--accent); }
-.finder .finder-taste input:focus-visible + .finder-taste-card { outline: 2px solid var(--accent); outline-offset: -2px; }
-.finder :is(.finder-spotlight,.finder-fit-card,.finder-compare-pill,.finder-ranked-list img,.finder-crumb) { border-radius: 4px; box-shadow: none; }
-.finder .finder-spotlight { background: var(--bar); border: 0; }
-.finder .finder-spotlight-visual::after { display: none; }
-.finder .finder-fit-card { background: transparent; border: 0; padding-inline: 0; }
 .lab-cover { width: 100%; height: clamp(156px,44vw,300px); object-fit: cover; object-position: center 34%; margin-bottom: 14px; }
 .lab-header .lab-jump-nav { margin-block: 12px; }
 .lab-section:target .lab-section-head h2 { color: var(--accent); }
@@ -177,7 +153,6 @@ html:has(.directory[open]) { overflow: hidden; }
   .lab-header > .eyebrow { align-self: end; }
   .lab-header h1 { align-self: center; }
   .lab-header :is(.lab-jump-nav,.lab-baseline) { grid-column: 1 / -1; }
-  .finder-quiz .finder-intro { align-self: start; position: sticky; top: 40px; }
 }
 .preparation-choice .preparation-options { margin-top: 30px; }
 .preparation-choice h1 { margin-block-start: 12px; }
@@ -431,11 +406,6 @@ html:has(.directory[open]) { overflow: hidden; }
   .table-item > .button { justify-self: start; min-width: 122px; }
 }
 
-.compare-choice { display: grid; gap: 16px; padding-block: clamp(22px,4vw,48px); }
-.compare-choice h2 { font-size: var(--section-title); }
-.compare-choice [role=status] { font-size: 1.05rem; min-height: 44px; }
-.compare-choice [role=status] a { display: inline-flex; align-items: center; min-height: 44px; gap: 10px; font-weight: 650; color: var(--accent); }
-.finder-spotlight .save-detail { padding-inline: 8px; }
 .catering .catering-option { display: flex; flex-direction: column; gap: 8px; }
 .catering .catering-option span { text-align: start; align-self: start; }
 .catering-option small { color: var(--muted); line-height: 1.55; }
