@@ -1,5 +1,7 @@
 # Typography
 
+The sizes, headings and spacing for the whole site are in [theme.md](theme.md). This page explains the font choices.
+
 Decision for Compare, Coffee Lab and the product story sections, so they read like the rest of the site and stop looking "too fancy".
 
 ## Fonts
@@ -17,7 +19,7 @@ Why: the home, menu and product pages use the serif for page and section titles,
 - Values that change or line up (animated counts, the match ring, espresso share, table values, prices, quiz score) also get `tabular-nums`, so digits keep a fixed width and do not jitter while they count.
 - Running text keeps proportional figures, which space naturally inside sentences.
 
-## Scale (CSS variables in `app/globals.css`)
+## Scale (CSS variables in `app/theme.css`)
 
 | Token | Size | Use |
 | --- | --- | --- |
@@ -29,7 +31,7 @@ Why: the home, menu and product pages use the serif for page and section titles,
 | `--fs-32` | 32px | big figures (espresso share) |
 | `--fs-40` | 40px | quiz score only |
 
-Section titles (H2) use the serif at the site's size, `clamp(26px, 7vw, 34px)`.
+Section titles (H2) use the serif in a `--heading-*` size.
 
 Weights: `--fw-regular` 400 (body), `--fw-semibold` 600 (labels, verdict, values), `--fw-bold` 700 (titles, numbers).
 

@@ -22,6 +22,15 @@ const pair = (form: FormData, name: string): Translation | undefined => {
   const en = field(form, name + "_en"), ar = field(form, name + "_ar");
   return en || ar ? [en || ar, ar || en] : undefined;
 };
+const dirtyForms = () => document.querySelectorAll<HTMLElement>(".admin-item form[data-dirty], form.admin-item[data-dirty]");
+export const hasUnsaved = () => dirtyForms().length > 0;
+/** Forms are marked data-dirty while staff type, and replaced once saved. Agreeing to leave clears the marks, so staff are asked once. */
+export function mayDiscard(question = "You have unsaved changes. Leave without saving?") {
+  if (!hasUnsaved()) return true;
+  if (!confirm(question)) return false;
+  dirtyForms().forEach((form) => { delete form.dataset.dirty; });
+  return true;
+}
 function Bilingual({ name, label, value, required = false, multiline = false }: { name: string; label: string; value?: Translation; required?: boolean; multiline?: boolean }) {
   return <div className="admin-field-pair">
     {[["en", "English"], ["ar", "Arabic"]].map(([lang, language], i) => <label key={lang}>{label} · {language}
@@ -70,7 +79,7 @@ export function CommerceAdmin({ kind, request, upload, run, done, busy, items }:
     <header><h2>{kind === "coffee" ? "Retail coffee catalogue" : kind === "catering" ? "Catering packages" : "Wholesale supply"}</h2>
       <p>{kind === "coffee" ? "Add verified lot details, actual packet photos and bag prices to each origin guide." : kind === "catering" ? "Edit service packages, sample menus, pricing and availability." : "Set the public supply terms shown to cafés, retailers and other business customers."} Saved changes go live after publishing.</p></header>
     {loadFailed ? <div className="admin-item"><p>Catalogue unavailable. Check that the commerce catalogue migration has been applied.</p><button type="button" className="button secondary" disabled={busy} onClick={load}>Retry</button></div> : !rows ? <p role="status">Loading catalogue…</p> : <>
-      {kind !== "wholesale" && <div className="admin-commerce-select" aria-label="Select catalogue entry">{choices.map(choice => <button type="button" key={choice.id} disabled={busy} aria-pressed={selected === choice.id} onClick={() => setSelected(choice.id)}><strong>{choice.name[0]}</strong><span>{rows.some(item => item.id === choice.id) ? "Saved in catalogue" : kind === "coffee" ? "Origin guide" : "Website default"}</span></button>)}</div>}
+      {kind !== "wholesale" && <div className="admin-commerce-select" aria-label="Select catalogue entry">{choices.map(choice => <button type="button" key={choice.id} disabled={busy} aria-pressed={selected === choice.id} onClick={() => { if (mayDiscard()) setSelected(choice.id); }}><strong>{choice.name[0]}</strong><span>{rows.some(item => item.id === choice.id) ? "Saved in catalogue" : kind === "coffee" ? "Origin guide" : "Website default"}</span></button>)}</div>}
       <div key={selected + (row?.updated_at ?? "default")}>
         {kind === "coffee" ? <CoffeeEditor originId={selected} lot={row?.data as CoffeeLot | undefined} save={save} upload={upload} busy={busy} />
           : kind === "catering" ? <CateringEditor plan={{ ...baseCateringPlans.find(plan => plan.id === selected)!, ...(row?.data as PlanEdit | undefined) }} items={items} save={save} upload={upload} busy={busy} />

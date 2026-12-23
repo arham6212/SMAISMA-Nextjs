@@ -7,7 +7,7 @@ import { defaultHours, type SiteSettings } from "../lib/site-settings";
 import { brand, defaultFeatured, hasSeededCatalogue, isPrintedProduct, productImage, toMenuProduct } from "../lib/catalogue";
 import { contact, normalizePhone } from "../lib/contact";
 import { Photo, WhatsAppIcon } from "./ui";
-import { CommerceAdmin } from "./commerce-admin";
+import { CommerceAdmin, hasUnsaved, mayDiscard } from "./commerce-admin";
 import { ActivityLog, DateRange, rangeFilter, Reports, type Range } from "./activity-admin";
 import { OrdersDesk, TablesDesk, useOpenOrders } from "./orders-admin";
 
@@ -37,7 +37,7 @@ async function api(path: string, token: string, init: RequestInit = {}) {
   const response = await fetch(`${url}${path}`, {
     ...init,
     headers: { apikey: key, authorization: `Bearer ${token}`, "content-type": "application/json", ...init.headers },
-  });
+  }).catch(() => { throw new Error("Can't reach the server. Check your internet, then check whether the last change was saved before trying again."); });
   if (response.status === 401) throw new Error("expired");
   if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? `Request failed (${response.status})`);
   return response.status === 204 || response.headers.get("content-length") === "0" ? null : response.json();
@@ -82,8 +82,20 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<keyof typeof tabLabels>("menu");
+  const [show, setShow] = useState<"all" | "soldOut" | "hidden" | "edited">("all");
+  const [counts, setCounts] = useState({ inbox: 0, unpublished: 0 });
 
-  useEffect(() => setToken(sessionStorage.getItem(tokenKey)), []);
+  useEffect(() => {
+    setToken(sessionStorage.getItem(tokenKey));
+    // The tab is kept in the address, so a refresh or a bookmark opens the same one.
+    const name = location.hash.slice(1);
+    if (name in tabLabels) setTab(name as keyof typeof tabLabels);
+    const warn = (event: BeforeUnloadEvent) => {
+      if (hasUnsaved()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
 
   const signOut = (reason = "") => {
     // End the session on the server too, so a copied token stops renewing. Failing is fine: this device forgets it anyway.
@@ -149,6 +161,26 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   // Watched from every tab, so a new order still rings while staff edit the menu.
   const openOrders = useOpenOrders(request, run, Boolean(token && overrides));
 
+  // Refreshed after every action. These are hints, so a failed request just keeps the last numbers.
+  const ready = Boolean(token && overrides);
+  useEffect(() => {
+    if (!ready || busy) return;
+    let active = true;
+    void (async () => {
+      const [waiting, [published]] = await Promise.all([
+        request("/rest/v1/messages?select=id&handled=is.false&limit=100"),
+        request("/rest/v1/activity_log?select=id&area=eq.website&order=id.desc&limit=1"),
+      ]);
+      const changes = await request(`/rest/v1/activity_log?select=id&area=in.(menu_overrides,menu_products,commerce_catalogue,site_settings)&id=gt.${published?.id ?? 0}&limit=100`);
+      if (active) setCounts({ inbox: waiting.length, unpublished: changes.length });
+    })().catch(() => {});
+    return () => { active = false; };
+  }, [request, ready, busy, tab]);
+
+  useEffect(() => {
+    document.querySelector(".admin-tabs [aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [tab, ready]);
+
   if (!url || !key) return <AdminShell><p>Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to use the admin.</p></AdminShell>;
 
   if (!token) return <AdminShell>
@@ -169,7 +201,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
         setToken(body.access_token);
       });
     }}>
-      <label>Email<input name="email" type="email" autoComplete="username" required /></label>
+      <label>Email<input name="email" type="email" autoComplete="username" spellCheck={false} required /></label>
       <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
       <button className="button" disabled={busy}>Sign in</button>
       {message && <p role="alert">{message}</p>}
@@ -238,8 +270,6 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     const form = new FormData(event.currentTarget);
     const file = chosenFile(form, "photo");
     const price = form.get("price") === "" ? null : Number(form.get("price"));
-    const available = form.get("available") === "on";
-    const listed = form.get("listed") === "on";
     const position = form.get("featured");
     // Blank means "not featured", stored as 0 only when the drink is featured by default.
     const featured = position === null ? null : position === "" ? 0 : Number(position);
@@ -247,8 +277,6 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     const row = {
       product_id: item.id,
       price: price === item.price ? null : price,
-      available: available === item.available ? null : available,
-      listed: listed === item.listed ? null : listed,
       featured: featured === null || featured === (item.featured ?? 0) ? null : featured,
       ...Object.fromEntries(textFields.map((field) => {
         const value = String(form.get(field) ?? "").trim();
@@ -266,7 +294,28 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     });
   };
 
-  const reset = (item: AdminItem) => void run(async () => {
+  const inStock = (item: AdminItem) => overrides?.[item.id]?.available ?? item.available;
+  const isListed = (item: AdminItem) => overrides?.[item.id]?.listed ?? item.listed;
+
+  const isEdited = (item: AdminItem) => Object.entries(overrides?.[item.id] ?? {}).some(([field, value]) => field !== "product_id" && field !== "updated_at" && value !== null);
+
+  // Saved on its own, at once: during a rush there is no time for the full form.
+  const toggle = (item: AdminItem, field: "available" | "listed", form: HTMLFormElement | null) => {
+    const name = overrides?.[item.id]?.name_en ?? item.name_en;
+    if (form?.dataset.dirty) return setMessage(`Save your other changes to ${name} first.`);
+    const value = !(field === "available" ? inStock(item) : isListed(item));
+    const state = field === "available" ? (value ? "back in stock" : "sold out") : value ? "back on the menu" : "off the menu";
+    void run(async () => {
+      const [saved] = await api("/rest/v1/menu_overrides?on_conflict=product_id", token, {
+        method: "POST", headers: { prefer: "resolution=merge-duplicates,return=representation" },
+        body: JSON.stringify({ product_id: item.id, [field]: value === item[field] ? null : value, updated_at: new Date().toISOString() }),
+      });
+      setOverrides((current) => ({ ...current, [item.id]: saved }));
+      setMessage(`${name} is ${state}. Table ordering is updated now. Publish to update the menu page.`);
+    });
+  };
+
+  const reset = (item: AdminItem) => confirm(`Undo every edit to ${item.name_en}, including its photo, price and sold-out setting?`) && void run(async () => {
     await api(`/rest/v1/menu_overrides?product_id=eq.${encodeURIComponent(item.id)}`, token, { method: "DELETE" });
     setOverrides((current) => {
       const next = { ...current };
@@ -276,7 +325,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     setMessage(`${item.name_en} is back to the printed menu. Publish to update the customer site.`);
   });
 
-  const publish = () => void run(async () => {
+  const publish = () => (!hasUnsaved() || confirm("Unsaved changes on this page won't be published. Publish anyway?")) && void run(async () => {
     const response = await fetch("/api/publish", { method: "POST", headers: { authorization: `Bearer ${token}` } });
     const body = await response.json().catch(() => ({}));
     if (response.status === 401) throw new Error("expired");
@@ -286,7 +335,8 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   });
 
   const search = query.trim().toLowerCase();
-  const shown = items.filter((item) => !search || `${item.name_en} ${item.name_ar} ${item.category}`.toLowerCase().includes(search));
+  const matches = { all: () => true, soldOut: (item: AdminItem) => !inStock(item), hidden: (item: AdminItem) => !isListed(item), edited: isEdited };
+  const shown = items.filter((item) => matches[show](item)).filter((item) => !search || `${item.name_en} ${item.name_ar} ${item.category}`.toLowerCase().includes(search));
   const groups = [...new Set(shown.map(({ category }) => category))];
   const featuredOrder = items
     .map((item) => ({ item, rank: overrides?.[item.id]?.featured ?? item.featured ?? 0 }))
@@ -295,14 +345,21 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
     .map(({ item }) => overrides?.[item.id]?.name_en ?? item.name_en);
 
   return <AdminShell actions={<>
-    {!["orders", "tables", "rewards", "inbox", "reports", "activity"].includes(tab) && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes</button>}
-    <button className="button secondary" type="button" disabled={busy} onClick={() => signOut()}>Sign out</button>
+    {!["orders", "tables", "rewards", "inbox", "reports", "activity"].includes(tab) && <button className="button" type="button" onClick={publish} disabled={busy || !overrides}>Publish changes{!!counts.unpublished && ` (${counts.unpublished}${counts.unpublished === 100 ? "+" : ""})`}</button>}
+    <button className="button secondary" type="button" disabled={busy} onClick={() => mayDiscard() && signOut()}>Sign out</button>
   </>}>
     <nav className="admin-tabs" aria-label="Admin sections">
       {(Object.keys(tabLabels) as (keyof typeof tabLabels)[]).map((name) => <button key={name} type="button" aria-pressed={tab === name} disabled={busy}
-        onClick={() => { setTab(name); setMessage(""); }}>{tabLabels[name]}{name === "orders" && !!openOrders.waiting && ` (${openOrders.waiting} new)`}</button>)}
+        onClick={() => {
+          if (name === tab || !mayDiscard()) return;
+          setTab(name);
+          setMessage("");
+          history.replaceState(null, "", `#${name}`);
+        }}>{tabLabels[name]}{name === "orders" && !!openOrders.waiting && ` (${openOrders.waiting} new)`}{name === "inbox" && !!counts.inbox && ` (${counts.inbox}${counts.inbox === 100 ? "+" : ""})`}</button>)}
     </nav>
-    <div className="admin-workspace">
+    <div className="admin-workspace"
+      onInput={(event) => { const form = (event.target as HTMLElement).closest("form"); if (form?.closest(".admin-item")) form.dataset.dirty = "true"; }}
+      onReset={(event) => { delete (event.target as HTMLFormElement).dataset.dirty; }}>
     <h2 className="workspace-title">{tabLabels[tab]}</h2>
     <p className="admin-status" role="status">{message}</p>
     {tab === "coffee" || tab === "catering" || tab === "wholesale" ? <CommerceAdmin key={tab} kind={tab}
@@ -332,39 +389,55 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
         <button className="button" disabled={busy}>Add product</button>
       </form>
     </details>}
-    <input className="admin-search" type="search" placeholder="Search products" aria-label="Search products"
-      value={query} onChange={(event) => setQuery(event.target.value)} />
+    <input className="admin-search" type="search" placeholder="Search products…" aria-label="Search products"
+      value={query} onChange={(event) => { if (mayDiscard()) setQuery(event.target.value); }} />
+    <div className="menu-refine" role="group" aria-label="Filter products">
+      {(["all", "soldOut", "hidden", "edited"] as const).map((key, index) => <button key={key} type="button" aria-pressed={show === key}
+        onClick={() => { if (mayDiscard()) setShow(key); }}>{["All", "Sold out", "Off menu", "Edited"][index]} ({items.filter(matches[key]).length})</button>)}
+    </div>
+    {!shown.length && <p>No products match.</p>}
     {!overrides ? <p>Loading…</p> : groups.map((group) => <section key={group} className="admin-group">
       <h2 className="eyebrow">{group}</h2>
       {shown.filter(({ category }) => category === group).map((item) => {
         const edit = overrides[item.id];
         const photo = photoOf(item);
+        const name = edit?.name_en ?? item.name_en;
+        const price = edit?.price ?? item.price;
         return <form key={`${item.id}-${edit?.updated_at ?? "printed"}`} className="admin-item" onSubmit={(event) => save(item, event)}>
-          <div className="admin-row">
+          <div className="admin-row admin-product">
             {photo ? <Photo name={photo} className="admin-thumb" /> : <span className="admin-thumb">No photo</span>}
-            <label>Name<input name="name_en" defaultValue={edit?.name_en ?? item.name_en} required /></label>
-            <label>Arabic name<input name="name_ar" dir="rtl" defaultValue={edit?.name_ar ?? item.name_ar} required /></label>
-            <label className="admin-price">Price (QAR)<input name="price" type="number" min="0" step="0.5" inputMode="decimal"
-              defaultValue={edit?.price ?? item.price ?? ""} placeholder={item.price === null ? "Not printed" : undefined} /></label>
-            {photo && <label className="admin-price">Homepage position<input name="featured" type="number" min="1" step="1"
-              inputMode="numeric" placeholder="Not featured" defaultValue={(edit?.featured ?? item.featured) || ""} /></label>}
-          </div>
-          <details>
-            <summary>Descriptions</summary>
-            <label>Description<textarea name="description_en" rows={2} defaultValue={edit?.description_en ?? item.description_en} /></label>
-            <label>Arabic description<textarea name="description_ar" rows={2} dir="rtl" defaultValue={edit?.description_ar ?? item.description_ar} /></label>
-          </details>
-          <div className="admin-row">
-            <label className="admin-check"><input name="available" type="checkbox" defaultChecked={edit?.available ?? item.available} />In stock</label>
-            <label className="admin-check"><input name="listed" type="checkbox" defaultChecked={edit?.listed ?? item.listed} />Show on menu</label>
-            <label className="admin-file">{photo ? "Replace photo" : "Add photo"}<input name="photo" type="file" accept="image/*" /></label>
-            {edit && <span className="admin-edited">Edited</span>}
+            <p><strong>{name}</strong><span>{price === null ? "No price" : `QAR ${price}`}
+              {!isListed(item) && <b className="admin-edited">Off menu</b>}
+              {!inStock(item) && <b className="admin-edited">Sold out</b>}
+              {isEdited(item) && <b className="admin-edited">Edited</b>}</span></p>
             <span className="admin-buttons">
-              {item.added && <button className="button secondary" type="button" disabled={busy} onClick={() => remove(item)}>Delete</button>}
-              {edit && <button className="button secondary" type="button" disabled={busy} onClick={() => reset(item)}>{item.added ? "Undo edits" : "Use printed"}</button>}
-              <button className="button" disabled={busy}>Save</button>
+              <button className="button secondary" type="button" disabled={busy} onClick={(event) => toggle(item, "available", event.currentTarget.form)}
+                aria-label={`${inStock(item) ? "Mark sold out" : "Back in stock"}: ${name}`}>{inStock(item) ? "Mark sold out" : "Back in stock"}</button>
+              <button className={isListed(item) ? "button secondary" : "button"} type="button" disabled={busy} onClick={(event) => toggle(item, "listed", event.currentTarget.form)}
+                aria-label={`${isListed(item) ? "Take off menu" : "Put back on menu"}: ${name}`}>{isListed(item) ? "Take off menu" : "Put back on menu"}</button>
             </span>
           </div>
+          <details>
+            <summary aria-label={`Edit ${name}`}>Edit</summary>
+            <div className="admin-row">
+              <label>Name<input name="name_en" defaultValue={name} required /></label>
+              <label>Arabic name<input name="name_ar" dir="rtl" defaultValue={edit?.name_ar ?? item.name_ar} required /></label>
+              <label className="admin-price">Price (QAR)<input name="price" type="number" min="0" step="0.5" inputMode="decimal"
+                defaultValue={price ?? ""} placeholder={item.price === null ? "Not printed" : undefined} /></label>
+              {photo && <label className="admin-price">Homepage position<input name="featured" type="number" min="1" step="1"
+                inputMode="numeric" placeholder="Not featured" defaultValue={(edit?.featured ?? item.featured) || ""} /></label>}
+            </div>
+            <label>Description<textarea name="description_en" rows={2} defaultValue={edit?.description_en ?? item.description_en} /></label>
+            <label>Arabic description<textarea name="description_ar" rows={2} dir="rtl" defaultValue={edit?.description_ar ?? item.description_ar} /></label>
+            <div className="admin-row">
+              <label className="admin-file">{photo ? "Replace photo" : "Add photo"}<input name="photo" type="file" accept="image/*" /></label>
+              <span className="admin-buttons">
+                {item.added && <button className="button secondary" type="button" disabled={busy} onClick={() => remove(item)}>Delete</button>}
+                {isEdited(item) && <button className="button secondary" type="button" disabled={busy} onClick={() => reset(item)}>{item.added ? "Undo edits" : "Use printed"}</button>}
+                <button className="button" disabled={busy}>Save</button>
+              </span>
+            </div>
+          </details>
         </form>;
       })}
     </section>)}
@@ -456,7 +529,7 @@ function RewardsDesk({ token, run, done, busy }: { token: string; run: (task: ()
         {card && card.stamps > 0 && <button className="button secondary" type="button" disabled={busy}
           onClick={() => change(-1, (row) => `Stamp removed: ${row.stamps} of ${target}.`)}>Remove stamp</button>}
         {card && card.stamps >= target && <button className="button" type="button" disabled={busy}
-          onClick={() => change(-target, () => "Free coffee redeemed.")}>Redeem free coffee</button>}
+          onClick={() => confirm(`Give a free coffee to +${card.phone}? This uses ${target} stamps.`) && change(-target, (row) => `Free coffee redeemed. ${row.stamps} of ${target} stamps left.`)}>Redeem free coffee</button>}
       </span>
       {card && link && whatsapp && <>
         <p>Ask the customer to scan this code with their phone camera, or send the link to their WhatsApp. It opens their stamp card. Only someone with the code or link can see it.</p>
@@ -524,6 +597,8 @@ function Inbox({ request, run, busy }: { request: (path: string, init?: RequestI
           </div>)}
         </dl>
         <span className="admin-buttons">
+          {/^\d{8,15}$/.test(normalizePhone(message.fields.phone ?? "")) && <a className="button secondary" target="_blank" rel="noreferrer"
+            href={`https://wa.me/${normalizePhone(message.fields.phone)}`}><WhatsAppIcon />Reply on WhatsApp</a>}
           <button className={message.handled ? "button secondary" : "button"} type="button" disabled={busy} onClick={() => toggle(message)}>
             {message.handled ? "Mark as new" : "Mark handled"}
           </button>

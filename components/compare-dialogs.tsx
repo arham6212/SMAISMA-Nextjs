@@ -78,7 +78,7 @@ export function DrinkSearch({ current, other, saved, pick }: {
         onClick={() => setFilter(f.id)}>{f.name}</button>)}
     </div>
     <div className="drink-options" key={filter + ":" + term}>
-      <p role="status" className="sr-only">{t(`${matches.length} drinks`, `${matches.length} مشروبات`)}</p>
+      <p role="status" className="sr-only">{t(`${matches.length} drinks`, `عدد المشروبات: ${matches.length.toLocaleString("ar-QA")}`)}</p>
       {matches.map(item => <button type="button" key={item.id} disabled={item === other}
         aria-pressed={item === current} onClick={() => pick(item)}>
         {item.image ? <MenuPhoto name={item.image} sizes="58px" /> : <Coffee aria-hidden="true" />}
@@ -126,7 +126,7 @@ export function CounterCard({ product, saved, initialTemperature }: { product: P
           onChange={event => setChoices({ ...choices, [group.id]: event.target.value })}>
           <option value="">{group.prompt ? localize(group.prompt) : t("Choose", "اختر")}</option>
           {group.choices.map(option => <option key={option.id} value={option.id}>
-            {localize(option.label)}{option.price != null && t(` · QAR ${option.price}`, ` · ${option.price} ر.ق`)}
+            {localize(option.label)}{option.price != null && t(` · QAR ${option.price}`, ` · ${option.price.toLocaleString("ar-QA")} ر.ق`)}
           </option>)}
         </select>
       </label>)}
