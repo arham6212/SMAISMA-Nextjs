@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { contact } from "../lib/contact";
+import { DateRange, rangeFilter, type Range } from "./activity-admin";
 import { optionLabel, type OrderLine, type OrderStatus } from "../lib/orders";
 
 type Run = (task: () => Promise<void>) => Promise<void>;
@@ -29,45 +30,65 @@ function chime() {
   } catch { /* Sound is a bonus; the order still shows. */ }
 }
 
-export function OrdersDesk({ request, run, done, busy }: Props) {
+/** Open orders, refreshed every 10 seconds, with a sound for each new one. */
+export function useOpenOrders(request: Request, run: Run, enabled: boolean) {
   const [orders, setOrders] = useState<Order[] | null>(null);
-  const [view, setView] = useState<"all" | "new" | "preparing" | "past">("all");
-  const [query, setQuery] = useState("");
-  const past = view === "past";
   const [offline, setOffline] = useState(false);
   const seen = useRef<Set<string> | null>(null);
 
   const load = async (isCurrent = () => true) => {
-    // Open orders oldest first, so the longest wait is on top; finished ones newest first.
-    const rows: Order[] = await request(`/rest/v1/orders?select=*&${past ? "status=in.(served,cancelled)&order=number.desc&limit=50" : "status=in.(new,preparing)&order=number.asc"}`);
+    // Oldest first, so the longest wait is on top.
+    const rows: Order[] = await request("/rest/v1/orders?select=*&status=in.(new,preparing)&order=number.asc");
     if (!isCurrent()) return;
-    if (!past) {
-      if (seen.current && rows.some(({ id }) => !seen.current!.has(id))) chime();
-      seen.current = new Set(rows.map(({ id }) => id));
-    }
+    if (seen.current && rows.some(({ id, status }) => status === "new" && !seen.current!.has(id))) chime();
+    seen.current = new Set(rows.map(({ id }) => id));
     setOrders(rows);
     setOffline(false);
   };
 
   useEffect(() => {
+    if (!enabled) { seen.current = null; setOrders(null); return; }
     let active = true;
     const poll = () => load(() => active).catch((error) => {
       if (!active) return;
       if (error instanceof Error && error.message === "expired") void run(async () => { throw error; });
       else setOffline(true);
     });
-    setOrders(null);
     void poll();
     const timer = setInterval(poll, 10000);
     return () => { active = false; clearInterval(timer); };
-  }, [request, past]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [request, enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { orders, offline, load, waiting: orders?.filter(({ status }) => status === "new").length ?? 0 };
+}
+
+export function OrdersDesk({ open, request, run, done, busy }: Props & { open: ReturnType<typeof useOpenOrders> }) {
+  const [finished, setFinished] = useState<Order[] | null>(null);
+  const [view, setView] = useState<"all" | "new" | "preparing" | "past">("all");
+  const [query, setQuery] = useState("");
+  const [range, setRange] = useState<Range | null>(null);
+  const past = view === "past";
+  const orders = past ? finished : open.orders;
+  const limit = range ? 500 : 50;
+
+  const loadFinished = async (isCurrent = () => true) => {
+    const rows: Order[] = await request(`/rest/v1/orders?select=*&status=in.(served,cancelled)&order=number.desc&limit=${limit}${rangeFilter(range)}`);
+    if (isCurrent()) setFinished(rows);
+  };
+  useEffect(() => {
+    if (!past) return;
+    let active = true;
+    void run(() => loadFinished(() => active));
+    return () => { active = false; };
+  }, [request, past, range]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const move = (order: Order, status: OrderStatus) => {
     if (status === "cancelled" && !confirm(`Cancel order ${order.number} for ${order.table_name}?`)) return;
     void run(async () => {
-      await request(`/rest/v1/orders?id=eq.${order.id}`, { method: "PATCH", body: JSON.stringify({ status }) });
-      done(`Order ${order.number}: ${status}.`);
-      await load();
+      // Only when the status is still what this screen shows, so two devices can't overwrite each other.
+      const saved = await request(`/rest/v1/orders?id=eq.${order.id}&status=eq.${order.status}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ status }) });
+      done(saved.length ? `Order ${order.number}: ${status}.` : `Order ${order.number} was already changed on another device.`);
+      await Promise.all([open.load(), past && loadFinished()]);
     });
   };
 
@@ -83,15 +104,16 @@ export function OrdersDesk({ request, run, done, busy }: Props) {
           <button key={key} type="button" disabled={busy} aria-pressed={view === key}
             onClick={() => { setView(key); setQuery(""); }}>
             {["Open", "New", "Preparing", "History"][index]}
-            {!past && orders && key !== "past" && ` (${key === "all" ? orders.length : orders.filter(order => order.status === key).length})`}
+            {open.orders && key !== "past" && ` (${key === "all" ? open.orders.length : open.orders.filter(order => order.status === key).length})`}
           </button>)}
       </div>
       <input type="search" placeholder="Table or order number" aria-label="Find table or order number"
         value={query} onChange={event => setQuery(event.target.value)} />
     </div>
-    {past && <p>Showing the 50 most recent served or cancelled orders.</p>}
-    {offline && <p role="alert" className="admin-edited">Can’t reach the server, so new orders may be missing. Trying again every 10 seconds.</p>}
-    {!orders ? !offline && <p>Loading…</p> : !orders.length ? <p>{past ? "No finished orders yet." : "No open orders. New ones appear here with a sound while this tab is open."}</p> :
+    {past && <DateRange value={range} onChange={setRange} anyTime="Most recent" />}
+    {past && orders?.length === limit && <p>Showing the {limit} most recent served or cancelled orders{range ? " in this range" : ". Pick dates to see older ones"}.</p>}
+    {open.offline && <p role="alert" className="admin-edited">Can’t reach the server, so new orders may be missing. Trying again every 10 seconds.</p>}
+    {!orders ? (past || !open.offline) && <p>Loading…</p> : !orders.length ? <p>{past ? range ? "No finished orders in this range." : "No finished orders yet." : "No open orders. New ones appear here with a sound while the admin is open."}</p> :
       !visible?.length ? <p role="status">No matching orders in this view.</p> :
       visible.map((order) => <article key={order.id} className="admin-item admin-order" data-status={order.status}>
         <header className="admin-row">
