@@ -75,6 +75,10 @@ const questions: Translation[] = [
   ["Hot or cold?", "ساخن أم بارد؟"],
 ];
 
+// Arabic counts: one, two, 3 to 10 with a plural noun, then 11 and up with a singular one.
+const arabicMatches = (count: number, digits: string) =>
+  count === 1 ? "خيار واحد" : count === 2 ? "خياران" : count % 100 >= 3 && count % 100 <= 10 ? `${digits} خيارات` : `${digits} خياراً`;
+
 type Option = ChoiceOption<string>;
 const storageKey = "smaisma-finder-answers";
 
@@ -234,8 +238,7 @@ function FinderContent({ showResult }: { showResult: boolean }) {
             ? <MenuPhoto name={option.image} sizes="86px" /> : <Icon aria-hidden="true" size={28} />}</span>
             <span><strong>{localize(option.title)}</strong>
               {option.note && <small>{localize(option.note)}</small>}
-              {count != null && <small>{count === 0 ? t("Unavailable", "غير متوفر") : count === 1 ?
-                t("1 match", "خيار واحد") : t(`${num(count)} matches`, `${num(count)} خيارات`)}</small>}
+              {count != null && <small>{count === 0 ? t("Unavailable", "غير متوفر") : t(count === 1 ? "1 match" : `${num(count)} matches`, arabicMatches(count, num(count)))}</small>}
             </span>
             {current ? <Check aria-label={t("Selected", "مختار")} /> : count !== 0 && <Arrow />}</>;
           return count === 0 ? <div key={option.value} aria-disabled="true">{copy}</div> :
@@ -325,7 +328,7 @@ function FinderResult({ matches, serving, preference, recap }: {
         </Link>
       </article>)}
       {others.length > 3 && <button className="text-link" type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-        {expanded ? t("Show fewer", "عرض أقل") : t(`Show ${num(others.length - 3)} more`, `عرض ${num(others.length - 3)} أخرى`)}
+        {expanded ? t("Show fewer", "عرض أقل") : t(`Show ${num(others.length - 3)} more`, `عرض المزيد (${num(others.length - 3)})`)}
       </button>}
     </section>}
     <div className="finder-footer">

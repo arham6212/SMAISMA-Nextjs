@@ -1,0 +1,66 @@
+/* The theme: every colour, size, space and corner on the site. Rules in docs/theme.md. */
+:root {
+  --bg: #f6ede2;
+  --surface: #fbf5ec;
+  --muted-surface: #e9d8c4;
+  --ink: #281b13;
+  --muted: #67594f;
+  --accent: #98501f;
+  --line: #dccabb;
+  --button: #281b13;
+  --button-ink: #fff;
+  --success: #356447;
+  --error: #a63e35;
+  --warning: #9e6622; /* 4.8:1 with white text (WCAG AA) */
+  --caramel: #e5c6a3;
+  --copper: #bd7945;
+  --soft-line: rgb(40 27 19 / .08);
+  --shadow-soft: 0 3px 16px rgb(40 27 19 / .04);
+  --shadow-float: 0 10px 28px rgb(40 27 19 / .12);
+  --display: "Cormorant Garamond Variable", Georgia, serif;
+  --body: "Manrope Variable", system-ui, sans-serif;
+  --gutter: clamp(16px, 5vw, 26px);
+
+  /* Text sizes. 12 captions, 14 secondary text and buttons, 16 body, 20 card titles, 24-40 figures */
+  --fs-12: .75rem; --fs-14: .875rem; --fs-16: 1rem; --fs-20: 1.25rem; --fs-24: 1.5rem; --fs-32: 2rem; --fs-40: 2.5rem;
+  /* Headings grow with the screen: hero (one per page), page title, section, subsection, card */
+  --heading-hero: clamp(2.75rem, 7vw, 5.5rem);
+  --heading-1: clamp(2.6rem, 6vw, 5rem);
+  --heading-2: clamp(2rem, 3.7vw, 3.25rem);
+  --heading-3: clamp(1.6rem, 3vw, 2.25rem);
+  --heading-4: clamp(1.25rem, 2vw, 1.5rem);
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+  --lh-tight: 1.2; --lh-snug: 1.35; --lh-body: 1.5;
+
+  /* Spacing: the number is the size in px */
+  --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-20: 20px; --space-24: 24px;
+  --space-32: 32px; --space-40: 40px; --space-48: 48px; --space-64: 64px;
+  --chapter: clamp(42px, 6vw, 86px); /* between page sections */
+
+  /* Corners and controls */
+  --radius-4: 4px; --radius-8: 8px; --radius-12: 12px; --radius-pill: 999px;
+  --control: 44px; /* smallest touch target */
+  --bar: #211810;
+  --nav-height: 64px;
+  --fast: 180ms;
+  --standard: 280ms;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #211810;
+  --surface: #302219;
+  --muted-surface: #443022;
+  --ink: #f6ede2;
+  --muted: #c9b6a2;
+  --accent: #e5c6a3;
+  --line: #7a6050;
+  --button: #e5c6a3;
+  --button-ink: #281b13;
+  --soft-line: rgb(246 237 226 / .12);
+  color-scheme: dark;
+}
+
+:root[lang="ar"] { --display: "Noto Naskh Arabic", serif; --body: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  /* Arabic script needs taller lines than Latin (Material 3 language height) */
+  --lh-tight: 1.4; --lh-snug: 1.55; --lh-body: 1.75; }

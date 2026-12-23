@@ -29,8 +29,9 @@ There are no tests. Verify in the browser at a 375px mobile viewport first; the 
 | `components/ui.tsx` | `Locale` context + `useLocale()` (`t(en, ar)`, `localize([en, ar])`), `Photo`, `ProductCard`, `Price` (QAR via Intl), `BottomNavigation`, `StampRow`. |
 | `components/home.tsx` | Home: hero, category drawer, featured Spanish Latte, finder/dessert/rewards teasers. |
 | `components/menu.tsx` | `Catalogue` (search + category), `ProductPage`. |
-| `components/compare.tsx` | `Compare` (`?left=&right=`, updated with `history.replaceState`). Calm order: cups + match ring, one-sentence verdict, a skippable "analysing" card (about 3.3 s on the first pair, quicker later; once per pair per session, `sessionStorage["smaisma-compare-seen"]`; none with reduced motion) that collapses to one line, then Key differences (top 4), Taste (scores or shape toggle), What is in each cup, and More details fold-outs (match maths, recipe maths, nutrition, all differences, drink details) plus one footnote. Each section has one teaching line. Numbers, ring and radar tween with `useTween` (rAF, easeOutCubic, writes to the DOM through refs, continues from the value on screen); the ring sweeps across the analysis and lands as it ends. Cup layers are transform-only `scaleY` slots (cumulative level, lower layers painted on top) so drinks pour from old levels to new. Maths lives in `lib/compare.ts`; it never estimates calories, sugar grams or caffeine mg. |
-| `components/finder.tsx` | 3-question drink finder. Answers saved to `sessionStorage` (`smaisma-finder-*`), result at `/finder/result`. |
+| `components/compare.tsx` | `Compare` (`?left=&right=`, updated with `history.replaceState`): drink pair, "What’s your taste?" picks a winner, taste bars, and an "Inside the cup" fold-out. Styles in `compare.css`, maths in `lib/compare.ts`; it never estimates calories, sugar grams or caffeine mg. |
+| `components/compare-dialogs.tsx` | Shared by compare and finder: drink picker, "At the counter" card (sends no order), prices and servings. |
+| `components/finder.tsx` | 3-question drink finder. The answers live in the URL (`?family=&style=&finish=&step=`), with the last result kept in `sessionStorage`. Result at `/finder/result`. Styles in `finder.css`. |
 | `components/preparation.tsx` | Scroll-driven preparation viewer + hot/iced chooser. Lazy-loaded with `next/dynamic`. |
 | `components/recipe-preview.tsx` | "Reference preparation" disclosure on product pages: CSS vessel with coloured layers + step player. |
 | `components/services.tsx` | More/Story/Branches/Events/Wholesale pages, inquiry & feedback forms (produce a copyable draft, nothing is sent), Rewards (coming soon). |
@@ -44,6 +45,10 @@ There are no tests. Verify in the browser at a 375px mobile viewport first; the 
 Routes: `/`, `/menu[/category]`, `/product/:id[?flavor=]`, `/prepare/:id[/hot|iced]`, `/compare`, `/finder[/result]`, `/rewards`, `/more`, `/story`, `/branches`, `/events[/inquiry]`, `/wholesale[/inquiry]`, `/feedback`, `/table?t=<table token>`.
 
 All copy is bilingual as a `[english, arabic]` tuple. Any new string needs both.
+
+## Theme
+
+All colours, text sizes, headings, spacing and corners are tokens in `app/theme.css`; the rules are in `docs/theme.md`. Every new or changed style uses them. No raw `font-size`, `gap`, `border-radius` or `font-weight` values, except for illustrations.
 
 ## GSAP
 
@@ -138,6 +143,13 @@ The Rewards tab also shows the card link as a QR code (`qrcode.react`) for the c
 Staff add tables in the admin's **Tables** tab and print a QR code for each (`/table?t=<token>`). **New code** replaces a token if it is misused. Customers pick items, choose hot/iced, flavour, topping or size (`choiceGroups` in `lib/orders.ts`), send the order without an account and pay at the counter. `components/table-order.tsx` keeps their order ids in `localStorage` and polls the status every 15 seconds. The **Orders** tab (`components/orders-admin.tsx`) polls every 10 seconds from every admin tab (`useOpenOrders`), plays a sound for new orders and moves them new → preparing → served, or cancelled.
 
 `20261222210000_table_orders.sql` holds the tables and functions. `place_order` takes names, prices and stock from `menu_products` plus `menu_overrides`, never from the phone, so edits apply to ordering at once, before **Publish changes**. Ice cream sizes are priced from `details.options`, which the admin cannot edit. Limits: 10 new orders waiting and 30 per hour for each table. Priced extras (sauce, fruit) are not offered until the café confirms them. The page is noindex and left out of the sitemap.
+
+## Admin daily tools
+
+- **Mark sold out / Back in stock** and **Take off menu / Put back on menu** save at once and apply to table ordering immediately; the menu page changes after publishing. The product form does not touch `available` or `listed`.
+- The number on **Publish changes** counts `activity_log` rows newer than the last logged publish.
+- Forms get `data-dirty` while staff type. `mayDiscard()` (`commerce-admin.tsx`) asks before a tab, filter or sign-out would lose edits. Any new control that unmounts a form must call it.
+- The open tab is in the address (`/admin#orders`).
 
 ## Reports and activity log
 

@@ -18,9 +18,9 @@
   display: inline-flex;
   align-items: center;
   min-height: 46px;
-  gap: 8px;
-  font-size: .875rem;
-  font-weight: 650;
+  gap: var(--space-8);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
 }
 .links a:not(.primary):hover, .item:hover span:first-child, .brews a:hover small {
   text-decoration: underline;
@@ -32,7 +32,7 @@
   justify-content: center;
   padding: 12px 22px;
   min-height: 50px;
-  gap: 22px;
+  gap: var(--space-20);
 }
 .primary:hover { background: var(--accent); }
 
@@ -43,9 +43,9 @@
 .photo img { object-fit: cover; object-position: 64% 53%; }
 .lead { padding: clamp(20px, 4svh, 44px) var(--gutter) 0; }
 .lead h1 {
-  font-size: clamp(2.6rem, 11vw, 5.2rem);
+  font-size: var(--heading-hero);
   letter-spacing: -.045em;
-  font-weight: 500;
+  font-weight: var(--fw-medium);
   line-height: 1;
   margin-block: 8px 24px;
 }
@@ -94,7 +94,7 @@
 .guide summary span, .item span:first-child, .brews span {
   font: 550 clamp(1.6rem, 2.4vw, 2.2rem)/var(--lh-tight) var(--display);
 }
-.guide small { font-size: .875rem; color: var(--muted); grid-column: 1; }
+.guide small { font-size: var(--fs-14); color: var(--muted); grid-column: 1; }
 .guide summary svg { grid-column: 2; grid-row: 1 / 3; }
 .guide details[open] summary, .guide summary:hover { color: var(--accent); }
 .guide details[open] summary svg { rotate: 45deg; }
@@ -104,7 +104,7 @@
   width: var(--page);
   margin-inline: auto;
   display: grid;
-  gap: 28px;
+  gap: var(--space-24);
   align-items: center;
   padding-block: var(--space);
   border-block-start: 1px solid var(--line);
@@ -117,20 +117,20 @@
 .item {
   display: grid;
   grid-template-columns: 1fr auto auto;
-  gap: 14px;
+  gap: var(--space-12);
   align-items: center;
   min-height: 64px;
   padding-block: 12px;
   border-block-end: 1px solid var(--line);
 }
-.item :global(.price) { font-size: .875rem; }
+.item :global(.price) { font-size: var(--fs-14); }
 .brews { display: flex; gap: clamp(14px, 2vw, 28px); align-items: start; }
 .brews:empty { display: none; }
 .brews a { flex: 1; min-width: 0; }
 .brews a + a { margin-block-start: clamp(36px, 6vw, 96px); }
 .brews img { width: 100%; height: auto; margin-block-end: 12px; }
 .brews span { display: block; }
-.brews small { color: var(--accent); font-size: .8rem; }
+.brews small { color: var(--accent); font-size: var(--fs-14); }
 .events img { aspect-ratio: 1.6; height: auto; object-position: 65% center; }
 .events :global(.text-link) { margin-block-start: 10px; }
 
