@@ -25,7 +25,7 @@ export function CateringMenu({ ids }: { ids: string[] }) {
 
 export function CateringPage() {
   const { t, localize } = useLocale();
-  const [selected, setSelected] = useState(cateringPlans[0].id);
+  const [selected, setSelected] = useState((cateringPlans.find(item => item.available !== false) ?? cateringPlans[0]).id);
   const plan = cateringPlans.find(({ id }) => id === selected) ?? cateringPlans[0];
   const faq = [
     { q: t("How is pricing calculated?", "كيف يتم تحديد السعر؟"), a: t("Your quote depends on guest count, menu, event duration, venue and service requirements. Smaisma will confirm the cost before any booking.", "يعتمد عرض السعر على عدد الضيوف والقائمة ومدة الفعالية والموقع ومتطلبات الخدمة. تؤكد سميسمة التكلفة قبل الحجز.") },
@@ -37,8 +37,9 @@ export function CateringPage() {
     <div className="catering-hero">
       <Photo name="events" eager alt={t("Illustrative coffee station in a courtyard", "تصوّر لمحطة ضيافة القهوة في فناء")} />
       <div className="catering-intro">
-        <h1 id="catering-title">{t("Bring Smaisma to your event.", "سميسمة في مناسبتك.")}</h1>
-        <p>{t("Specialty coffee catering for weddings, corporate events and private gatherings in Qatar.", "ضيافة القهوة المختصة لحفلات الزفاف وفعاليات الشركات والمناسبات الخاصة في قطر.")}</p>
+        <span className="eyebrow">{t("Events in Qatar", "مناسبات في قطر")}</span>
+        <h1 id="catering-title">{t("Coffee catering", "ضيافة القهوة")}</h1>
+        <p>{t("Choose a package for your wedding, team event or private gathering.", "ضيافة القهوة المختصة لحفلات الزفاف وفعاليات الشركات والمناسبات الخاصة في قطر.")}</p>
         <div className="catering-hero-actions">
           <Link href="/events/inquiry" className="button">{t("Plan your event", "خطّط لمناسبتك")} <Arrow /></Link>
           <a href="#catering-plans" className="text-link">{t("Explore packages", "استكشف الباقات")} <ChevronDown size={17} aria-hidden="true" /></a>
@@ -56,6 +57,9 @@ export function CateringPage() {
           <input type="radio" name="catering-preview" value={option.id} checked={selected === option.id} onChange={() => setSelected(option.id)} />
           <Photo name={option.image} />
           <span>{localize(option.name)}</span>
+          <small>{option.guests ? localize(option.guests) : localize(option.suitableFor)}</small>
+          <strong>{option.available === false ? t("Unavailable", "غير متاحة") : option.priceFrom !== undefined
+            ? t(`From QAR ${option.priceFrom}`, `من ${option.priceFrom} ر.ق`) : t("Custom quote", "عرض سعر مخصص")}</strong>
         </label>)}
       </fieldset>
       <article className="catering-plan-detail" aria-live="polite">

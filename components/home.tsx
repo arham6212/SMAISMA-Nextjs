@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { featuredProducts, findProduct } from "../lib/catalogue";
 import { coffeeOrigins } from "../lib/coffee-beans";
 import { rewardsLive } from "./services";
+import { SupplyPhoto } from "./supply-photo";
 import { Arrow, Price, useLocale } from "./ui";
 import { SpecialsBanner, VisitCard } from "./visit";
 import styles from "./home.module.css";
@@ -66,7 +67,7 @@ function CoffeeBar() {
         ))}
         <div className={styles.links}>
           <Link href="/menu">{t("Full menu", "القائمة الكاملة")} <Arrow /></Link>
-          <Link href="/finder">{t("Find my drink", "اختر مشروبي")} <Arrow /></Link>
+          <Link href="/menu/desserts">{t("Desserts", "الحلويات")} <Arrow /></Link>
           <Link href="/compare">{t("Compare drinks", "قارن المشروبات")} <Arrow /></Link>
         </div>
       </div>
@@ -86,22 +87,28 @@ function CoffeeBar() {
 export function HomePage({ header }: { header: React.ReactNode }) {
   const { t } = useLocale();
   return <div className={styles.home}>
-    <section className={styles.cover} data-theme="dark" aria-labelledby="home-title">
+    <div data-theme="dark">{header}</div>
+    <section className={styles.cover} aria-labelledby="home-title">
       <div className={styles.photo}>
-        <Image src="/images/home/espresso.webp" alt="" fill sizes="100vw" loading="eager" fetchPriority="high" />
+        <Image src="/images/home/espresso.webp" alt="" fill sizes="(min-width: 800px) 50vw, 100vw" loading="eager" fetchPriority="high" />
       </div>
-      {header}
       <div className={styles.lead}>
-        <span className="eyebrow">{t("Specialty coffee · Al Wakra, Qatar", "قهوة مختصة · الوكرة، قطر")}</span>
-        <h1 id="home-title">{t("Coffee at", "قهوة في")} <em>{t("the souq.", "السوق")}</em></h1>
-        <div className={styles.links}>
-          <Link className={styles.primary} href="/menu">{t("View menu", "تصفّح القائمة")} <Arrow /></Link>
-          <Link href="/beans">{t("Coffee beans", "حبوب البن")} <Arrow /></Link>
-          <Link href="/wholesale">{t("Wholesale", "البيع بالجملة")} <Arrow /></Link>
-        </div>
+        <span className="eyebrow">{t("Al Wakra Souq · Qatar", "سوق الوكرة · قطر")}</span>
+        <h1 id="home-title">{t("Specialty", "قهوة")} <em>{t("coffee.", "مختصة.")}</em></h1>
+        <nav className={styles.destinations} aria-label={t("Start here", "ابدأ هنا")}>
+          <Link href="/menu">{t("Café menu", "قائمة المقهى")} <Arrow /></Link>
+          <Link href="/beans">{t("Coffee for home", "بن للمنزل")} <Arrow /></Link>
+          <Link href="/wholesale">{t("Wholesale supply", "توريد بالجملة")} <Arrow /></Link>
+          <Link href="/events">{t("Event catering", "ضيافة المناسبات")} <Arrow /></Link>
+        </nav>
       </div>
     </section>
     <div className="container"><SpecialsBanner /></div>
+    <nav className={styles.shortcuts} aria-label={t("Discover coffee", "اكتشف القهوة")}>
+      <Link href="/finder">{t("Find my drink", "اختر مشروبي")} <Arrow /></Link>
+      <Link href="/coffee-lab">{t("Coffee Lab", "مختبر القهوة")} <Arrow /></Link>
+      <Link href="/branches">{t("Visit us", "زورونا")} <Arrow /></Link>
+    </nav>
     <Origins />
     <section className={styles.trade} aria-labelledby="trade-title">
       <div>
@@ -113,10 +120,7 @@ export function HomePage({ header }: { header: React.ReactNode }) {
           <Link href="/wholesale">{t("Supply details", "تفاصيل التوريد")} <Arrow /></Link>
         </div>
       </div>
-      <div className={styles.packet}>
-        <Image src="/images/home/supply.webp" alt="" width={800} height={800} sizes="(min-width: 800px) 32vw, 70vw" />
-        <Image src="/brand/smaisma-logo.svg" alt="" width={182} height={74} unoptimized />
-      </div>
+      <div className={styles.packet}><SupplyPhoto /></div>
     </section>
     <CoffeeBar />
     <section className={styles.events} aria-labelledby="events-title">

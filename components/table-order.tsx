@@ -2,7 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { categories, findProduct, products, type Product } from "../lib/catalogue";
+import { categories, findProduct, products } from "../lib/catalogue";
 import { callOrders, choiceGroups, optionLabel, ordersLive, type CustomerOrder, type OrderOptions, type TableMenu } from "../lib/orders";
 import { MenuPhoto, Price, useLocale } from "./ui";
 
@@ -16,6 +16,8 @@ const lineKey = ({ id, options }: CartLine) => JSON.stringify([id, options]);
 
 export function TableOrder() {
   const { t, localize, language } = useLocale();
+  const [selections, setSelections] = useState<Record<string, OrderOptions>>({});
+  const [query, setQuery] = useState("");
   const [token, setToken] = useState<string | null>(null);
   // null: this code is not (or no longer) a table.
   const [menu, setMenu] = useState<TableMenu | null | "loading" | "error">("loading");
@@ -73,10 +75,16 @@ export function TableOrder() {
   };
   const change = (key: string, quantity: number) => setCart((lines) => lines.flatMap((line) =>
     lineKey(line) !== key ? [line] : quantity > 0 ? [{ ...line, quantity: Math.min(quantity, maxQuantity) }] : []));
-  const add = (product: Product, event: FormEvent<HTMLFormElement>) => {
+  const quantityControl = (line: CartLine, name: string) => (
+    <span className="bean-quantity">
+      <button type="button" disabled={sending} onClick={() => change(lineKey(line), line.quantity - 1)} aria-label={t(`Remove one ${name}`, `أنقص واحداً من ${name}`)}>−</button>
+      <output aria-live="polite">{count(line.quantity)}</output>
+      <button type="button" disabled={sending || line.quantity >= maxQuantity} onClick={() => change(lineKey(line), line.quantity + 1)} aria-label={t(`Add one ${name}`, `أضف واحداً من ${name}`)}>+</button>
+    </span>
+  );
+  const add = (line: CartLine, event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const options = Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value)) as OrderOptions;
-    const line = { id: product.source.id, quantity: 1, options };
+    if (sending) return;
     const key = lineKey(line);
     setCart((lines) => lines.some((item) => lineKey(item) === key)
       ? lines.map((item) => lineKey(item) === key ? { ...item, quantity: Math.min(item.quantity + 1, maxQuantity) } : item)
@@ -120,7 +128,8 @@ export function TableOrder() {
     new: t("Sent to the café", "وصل إلى المقهى"), preparing: t("Being prepared", "قيد التحضير"),
     served: t("Served", "تم التقديم"), cancelled: t("Cancelled. Please ask our staff.", "أُلغي. يرجى سؤال موظفينا."),
   };
-  const groups = categories.map((category) => ({ ...category, items: products.filter((product) => product.category === category.id && product.source.id in menu.prices) })).filter(({ items }) => items.length);
+  const filter = query.trim().toLowerCase();
+  const groups = categories.map((category) => ({ ...category, items: products.filter((product) => product.category === category.id && product.source.id in menu.prices && product.name.some(name => name.toLowerCase().includes(filter))) })).filter(({ items }) => items.length);
 
   return <Shell title={t("Order to your table", "اطلب إلى طاولتك")} eyebrow={menu.table}>
     <p>{t("Choose your items and send the order. Pay at the counter.", "اختر الأصناف وأرسل الطلب. الدفع عند الكاونتر.")} {t("Tell our staff about any allergies before you order.", "أخبر موظفينا بأي حساسية قبل الطلب.")}</p>
@@ -133,24 +142,43 @@ export function TableOrder() {
       </article>)}
     </section>}
 
+    <div className="table-tools">
+      <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+        aria-label={t("Search menu", "ابحث في القائمة")} placeholder={t("Search menu", "ابحث في القائمة")} />
+      {groups.length > 1 && <nav aria-label={t("Categories", "الأقسام")}>
+        {groups.map(group => <a key={group.id} href={`#order-${group.id}`}>{localize(group.name)}</a>)}
+      </nav>}
+      {!groups.length && <p role="status">{filter ? t("No matches. Try another name.", "لا توجد نتائج. جرّب اسماً آخر.") : t("Please ask at the counter.", "يرجى الاستفسار عند الكاونتر.")}</p>}
+    </div>
     {groups.map(({ id, name, items }) => <section key={id} aria-labelledby={`order-${id}`}>
       <h2 id={`order-${id}`}>{localize(name)}</h2>
       {items.map((product) => {
         const choices = choiceGroups(product);
-        const sized = choices.some((group) => group.id === "size");
-        return <form key={product.id} className="table-item" onSubmit={(event) => add(product, event)}>
+        const id = product.source.id;
+        const options: OrderOptions = {};
+        for (const group of choices) {
+          const value = selections[id]?.[group.id] ?? (group.prompt ? "" : group.choices[0]?.id);
+          if (value) options[group.id] = value;
+        }
+        const line = { id, options, quantity: 1 };
+        const selected = cart.find(item => lineKey(item) === lineKey(line));
+        return <form key={product.id} className="table-item" data-added={!!selected || undefined} onSubmit={event => add(line, event)}>
           {product.image && <span className="table-photo"><MenuPhoto name={product.image} sizes="72px" /></span>}
           <div>
             <h3>{localize(product.name)}</h3>
-            {!sized && <Price amount={menu.prices[product.source.id]} />}
+            <Price amount={priceOf(id, options)} />
             {choices.map((group) => <label key={group.id}>{localize(group.label)}
-              <select name={group.id} required={group.required}>
+              <select name={group.id} required={group.required} value={options[group.id] ?? ""}
+                onChange={event => {
+                  const value = event.target.value;
+                  setSelections(previous => ({ ...previous, [id]: { ...previous[id], [group.id]: value } }));
+                }}>
                 {group.prompt && <option value="">{localize(group.prompt)}</option>}
                 {group.choices.map((choice) => <option key={choice.id} value={choice.id}>{localize(choice.label)}{choice.price !== undefined && t(` (QAR ${choice.price})`, ` (${count(choice.price)} ر.ق)`)}</option>)}
               </select>
             </label>)}
           </div>
-          <button className="button secondary" aria-label={t(`Add ${product.name[0]}`, `أضف ${product.name[1]}`)}>{t("Add", "أضف")}</button>
+          {selected ? quantityControl(selected, localize(product.name)) : <button disabled={sending} className="button secondary" aria-label={t(`Add ${product.name[0]}`, `أضف ${product.name[1]}`)}>{t("Add", "أضف")}</button>}
         </form>;
       })}
     </section>)}
@@ -164,11 +192,7 @@ export function TableOrder() {
         return <div key={lineKey(line)} className="table-line">
           <div><strong>{name}</strong>{Object.keys(line.options).length > 0 && <small>{optionText(line.id, line.options)}</small>}
             <Price amount={(priceOf(line.id, line.options) ?? 0) * line.quantity} /></div>
-          <div className="bean-quantity">
-            <button type="button" disabled={sending} onClick={() => change(lineKey(line), line.quantity - 1)} aria-label={t(`Remove one ${name}`, `أنقص واحداً من ${name}`)}>−</button>
-            <output aria-live="polite">{count(line.quantity)}</output>
-            <button type="button" disabled={sending || line.quantity >= maxQuantity} onClick={() => change(lineKey(line), line.quantity + 1)} aria-label={t(`Add one ${name}`, `أضف واحداً من ${name}`)}>+</button>
-          </div>
+          {quantityControl(line, name)}
         </div>;
       })}
       {error && <p role="alert">{error}</p>}
@@ -178,6 +202,7 @@ export function TableOrder() {
         <button className="button" type="button" disabled={sending} onClick={() => void send()}>{sending ? t("Sending…", "جارٍ الإرسال…") : t("Send order", "أرسل الطلب")}</button>
       </>}
     </section>
+    <p className="sr-only" role="status">{t(`Items in order: ${quantity}`, `عدد الأصناف في الطلب: ${count(quantity)}`)}</p>
     {quantity > 0 && <a className="button table-bar" href="#table-basket">{t(`Review order (${quantity})`, `راجع الطلب (${count(quantity)})`)} <Price amount={total} /></a>}
   </Shell>;
 }

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeftRight, ArrowRight, Coffee, Gift, Home, LayoutGrid, MoreHorizontal, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Bean, Coffee, Gift, Home, LayoutGrid, MoreHorizontal, type LucideIcon } from "lucide-react";
 import { createContext, useContext } from "react";
 import { type Language, type Product, type Translation, brand, comparable, translate } from "../lib/catalogue";
 
@@ -40,15 +40,16 @@ export function Wordmark({ decorative = false }: { decorative?: boolean } = {}) 
 
 const nav: { href: string; text: Translation; icon: LucideIcon; area: string[] }[] = [
   { href: "/", text: ["Home", "الرئيسية"], icon: Home, area: [""] },
-  { href: "/menu", text: ["Menu", "القائمة"], icon: LayoutGrid, area: ["menu", "product", "compare"] },
+  { href: "/menu", text: ["Menu", "القائمة"], icon: LayoutGrid, area: ["menu", "product", "compare", "finder"] },
+  { href: "/beans", text: ["Beans", "البن"], icon: Bean, area: ["beans", "wholesale"] },
   { href: "/rewards", text: ["Rewards", "المكافآت"], icon: Gift, area: ["rewards"] },
-  { href: "/more", text: ["More", "المزيد"], icon: MoreHorizontal, area: ["more", "events", "beans", "wholesale", "story", "branches", "feedback"] },
+  { href: "/more", text: ["More", "المزيد"], icon: MoreHorizontal, area: ["more", "events", "coffee-lab", "story", "branches", "feedback"] },
 ];
 
 export function BottomNavigation({ section }: { section: string }) {
   const { t, localize } = useLocale();
   return <nav className="bottom-nav" aria-label={t("Main navigation", "التنقل الرئيسي")}>
-    {nav.map(({ href, text, icon: Icon, area }) => <Link key={href} href={href} aria-current={area.includes(section) ? "page" : undefined}>
+    {nav.map(({ href, text, icon: Icon, area }) => <Link key={href} href={href} aria-current={area.includes(section) ? "location" : undefined}>
       <Icon aria-hidden="true" /><span>{localize(text)}</span>
     </Link>)}
   </nav>;
@@ -89,10 +90,10 @@ export function MenuPhoto({ name, sizes, eager = false }: { name: string; sizes:
     loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} alt="" />;
 }
 
-export function ProductCard({ product, compact = false, heading: Heading = "h2" }: { product: Product; compact?: boolean; heading?: "h2" | "h3" }) {
+export function ProductCard({ product, compact = false, heading: Heading = "h2", menuReturn }: { menuReturn?: string; product: Product; compact?: boolean; heading?: "h2" | "h3" }) {
   const { localize, t } = useLocale();
   return <article className="product-card">
-    <Link href={`/product/${product.id}`}>
+    <Link href={`/product/${product.id}${menuReturn ? "?from=" + encodeURIComponent(menuReturn) : ""}`}>
       {product.image && <span className="menu-image"><MenuPhoto name={product.image} sizes={compact ? "84px" : "(min-width: 1240px) 282px, (min-width: 1024px) 24vw, (min-width: 700px) 32vw, 46vw"} /></span>}
       <Heading>{localize(product.name)}</Heading>
       {product.source.available === false && <p>{t("Unavailable", "غير متوفر")}</p>}

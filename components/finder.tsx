@@ -7,9 +7,10 @@ import { Suspense, useEffect, useRef, useState, type CSSProperties, type FormEve
 import { comparable, findProduct, type Product, type Translation } from "../lib/catalogue";
 import { drinkFacts } from "../lib/compare";
 import { mojitoFlavors, recommendDrinks, tasteAttributes, type DrinkFamily, type OtherDrinkStyle, type Serving, type TeaStyle } from "../lib/drink-discovery";
+import { useSavedMenu, SaveItem } from "./saved-menu";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
 import type { TasteAttribute } from "../lib/menu-schema";
-import { Arrow, Photo, Price, useLocale } from "./ui";
+import { Arrow, MenuPhoto, Price, useLocale } from "./ui";
 
 const tastes = [
   { value: "creamy", title: ["Smooth & creamy", "ناعم وكريمي"], note: ["A soft, full texture and gentle coffee flavor.", "قوام ناعم وممتلئ ونكهة قهوة خفيفة."], image: "spanish-latte" },
@@ -270,8 +271,8 @@ function FinderFlow({
           {liveCount === 0
             ? t("No drinks match these choices yet", "لا توجد مشروبات تطابق هذه الخيارات")
             : liveCount === 1
-            ? t("1 matching drink ready", "مشروب واحد يطابق اختياراتك")
-            : t(`${num(liveCount)} drinks on the menu fit so far`, `${num(liveCount)} مشروباً في القائمة يناسب اختياراتك`)}
+            ? t("1 matching drink", "مشروب واحد يطابق اختياراتك")
+            : t(`${num(liveCount)} matching drinks`, `${num(liveCount)} مشروباً في القائمة يناسب اختياراتك`)}
         </span>
       </p>
     </div>
@@ -283,7 +284,7 @@ function FinderFlow({
         {tasteOptions.map(({ value, title, note, image }) => <label key={value} className="finder-taste">
           <input type="radio" name="taste" value={value} required checked={taste === value} onChange={() => setTaste(value)} />
           <span className="finder-taste-card finder-taste-photo-card">
-            <Photo name={image} eager />
+            <MenuPhoto name={image} eager sizes="84px" />
             <span className="finder-taste-copy">
               <strong>{localize(title)}</strong>
               <small>{localize(note)}</small>
@@ -354,6 +355,7 @@ function FinderResult({
 
   const [showAll, setShowAll] = useState(false);
   const [{ product }] = matches;
+  const saved = useSavedMenu();
   const second = matches[1]?.product;
   const alternatives = matches.slice(1);
   const shownAlternatives = showAll ? alternatives : alternatives.slice(0, 3);
@@ -387,7 +389,7 @@ function FinderResult({
     <div className="finder-spotlight" data-theme="dark">
       <div className="finder-spotlight-visual">
         {product.image
-          ? <Photo name={product.image} eager />
+          ? <MenuPhoto name={product.image} eager sizes="(min-width: 700px) 460px, 100vw" />
           : <div className="finder-spotlight-fallback" aria-hidden="true"><Coffee size={42} /></div>}
         <span className="finder-spotlight-badge">{t("Best match", "الأقرب لذوقك")}</span>
       </div>
@@ -408,6 +410,7 @@ function FinderResult({
           <Link className="button finder-spotlight-cta" href={`/product/${product.id}`}>
             {t("Explore drink", "اعرض المشروب")} <Arrow />
           </Link>
+          <SaveItem product={product} saved={saved} detailed />
           <Link className="finder-compare-pill" href={second ? `/compare?left=${product.id}&right=${second.id}` : `/compare?left=${product.id}`}>
             <ArrowLeftRight size={14} aria-hidden="true" />
             <span>{second ? t("Compare top 2", "قارن الأفضل") : t("Compare", "قارن")}</span>
@@ -450,7 +453,7 @@ function FinderResult({
       <ol id="finder-ranked-list" className="finder-ranked-list">
         {shownAlternatives.map(({ product: item }) => <li key={item.id}>
           <Link href={`/product/${item.id}`}>
-            {item.image && <Photo name={item.image} />}
+            {item.image && <MenuPhoto name={item.image} sizes="88px" />}
             <span className="finder-rank-copy">
               <strong>{localize(item.name)}</strong>
               <small>{localize(item.profile)}</small>

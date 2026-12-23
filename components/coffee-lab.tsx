@@ -547,7 +547,8 @@ export function CoffeeLabPage() {
 
   return <div className="coffee-lab-page container inner-page">
     <header className="lab-header">
-      <p className="eyebrow">{t("Coffee science & menu ratios", "علم القهوة ونِسَب القائمة")}</p>
+      <Photo name="home/filter" eager className="lab-cover" />
+      <p className="eyebrow">{t("Brew guide", "دليل التحضير")}</p>
       <h1>{t("Coffee Lab", "مختبر القهوة")}</h1>
       <p className="lab-lead">
         {t("How roast, grind size, water temperature, and cup proportions shape what you taste.",

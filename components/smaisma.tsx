@@ -6,7 +6,7 @@ import { ChevronLeft, Menu, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { findProduct, type Language } from "../lib/catalogue";
-import { pageTitle } from "../lib/titles";
+import { pages, pageTitle } from "../lib/titles";
 import { BottomNavigation, Locale, Wordmark, useLocale } from "./ui";
 import { HomePage } from "./home";
 import { CoffeeLabPage } from "./coffee-lab";
@@ -24,44 +24,50 @@ import { findCoffeeOrigin } from "../lib/coffee-beans";
 const Preparation = dynamic(() => import("./preparation"));
 const PreparationTemperature = dynamic(() => import("./preparation").then((module) => module.PreparationTemperature));
 
-function Header({ home, immersive, back }: { home?: boolean; immersive?: boolean; back?: string }) {
-  const [open, setOpen] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
-  const { t, language, toggle } = useLocale();
+const primaryRoutes = ["menu", "beans", "wholesale", "events", "rewards"];
+const directory = [
+  ["menu", "finder", "compare", "coffee-lab", "menu/mojitos"],
+  ["beans", "beans/basket", "wholesale", "events"],
+  ["branches", "story", "rewards", "feedback", "more"],
+];
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      menuButton.current?.focus(); // focus may be on a link that is about to be hidden
-
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [open]);
+function Header({ section, immersive, back }: { section: string; immersive: boolean; back?: string }) {
+  const home = !section;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { t, localize, language, toggle } = useLocale();
+  const headings = [t("At the café", "في المقهى"), t("Beans & catering", "البن والضيافة"), t("Smaisma", "سميسمة")];
+  const link = (path: string) => <Link key={path} href={`/${path}`} prefetch={false}
+    aria-current={section === path ? "location" : undefined}>
+    {path === "menu/mojitos" ? t("Mojitos", "موهيتو") : localize(pages[path])}
+  </Link>;
 
   return <header className={`app-header${home ? " home-header" : ""}${immersive ? " immersive-header" : ""}`}>
     <div className="header-inner">
       {back && <Link href={back} className="icon-button header-back" aria-label={t("Back", "رجوع")}><ChevronLeft className="directional" /></Link>}
       <Wordmark />
-      {home && <span className="header-location">{t("Al Wakra Souq", "سوق الوكرة")}</span>}
+      {!immersive && section !== "table" && <nav className="desktop-links" aria-label={t("Main navigation", "التنقل الرئيسي")}>
+        {primaryRoutes.map(link)}
+      </nav>}
       <div className="header-actions">
         <button className="language" onClick={toggle} aria-label={language === "en" ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}><span dir="ltr" lang="en">EN</span><span aria-hidden="true">/</span><span lang="ar">العربية</span></button>
-        {!immersive && <button ref={menuButton} type="button" className="icon-button" aria-label={open ? t("Close navigation", "أغلق التنقل") : t("Open navigation", "افتح التنقل")} aria-expanded={open} aria-controls="header-menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>}
+        {!immersive && <button type="button" className="icon-button" aria-label={t("Open navigation", "افتح التنقل")}
+          aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}><Menu /></button>}
       </div>
-      {!immersive && <nav className="header-menu" id="header-menu" hidden={!open} aria-label={t("Explore Smaisma", "استكشف سميسمة")}>
-        <Link href="/menu" onClick={() => setOpen(false)}>{t("Menu", "القائمة")}</Link>
-        <Link href="/menu/mojitos" onClick={() => setOpen(false)}>{t("Mojitos", "موهيتو")}</Link>
-        <Link href="/finder" onClick={() => setOpen(false)}>{t("Coffee Finder", "اعثر على قهوتك")}</Link>
-        <Link href="/coffee-lab" onClick={() => setOpen(false)}>{t("Coffee Lab", "مختبر القهوة")}</Link>
-        <Link href="/rewards" onClick={() => setOpen(false)}>{t("Rewards", "المكافآت")}</Link>
-        <Link href="/events" onClick={() => setOpen(false)}>{t("Events & Catering", "الفعاليات والضيافة")}</Link>
-        <Link href="/beans" onClick={() => setOpen(false)}>{t("Coffee Beans", "حبوب البن")}</Link>
-        <Link href="/wholesale" onClick={() => setOpen(false)}>{t("Wholesale", "البيع بالجملة")}</Link>
-        <Link href="/story" onClick={() => setOpen(false)}>{t("Our Story", "قصتنا")}</Link>
-        <Link href="/more" onClick={() => setOpen(false)}>{t("More", "المزيد")}</Link>
-      </nav>}
+      {!immersive && <dialog ref={dialog} className="directory" aria-label={t("Explore Smaisma", "استكشف سميسمة")}
+        onClick={({ target, currentTarget }) => {
+          if (target === currentTarget || (target instanceof Element && target.closest("a"))) currentTarget.close();
+        }}>
+        <div className="directory-body">
+          <div className="directory-top">
+            <Wordmark />
+            <button className="icon-button" type="button" aria-label={t("Close navigation", "أغلق التنقل")} onClick={() => dialog.current?.close()}><X /></button>
+          </div>
+          {directory.map((paths, index) => <nav key={paths[0]} aria-label={headings[index]}>
+            <h2 className="eyebrow">{headings[index]}</h2>
+            {paths.map(link)}
+          </nav>)}
+        </div>
+      </dialog>}
     </div>
   </header>;
 }
@@ -81,6 +87,12 @@ export function FlavoredSmaisma({ slug }: { slug: string[] }) {
 
 export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string | null }) {
   const [section = "", id, variant] = slug;
+  const [menuReturn, setMenuReturn] = useState("/menu");
+  useEffect(() => {
+    if (section !== "product") return;
+    const from = new URLSearchParams(window.location.search).get("from");
+    if (from && /^\/menu(?:\/[a-z0-9-]+)?(?:\?.*)?$/.test(from)) setMenuReturn(from);
+  }, [section, id]);
   const language = useSyncExternalStore(subscribeLanguage, savedLanguage, (): Language => "en");
   useEffect(() => {
     document.documentElement.lang = language;
@@ -114,14 +126,15 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
   if (section === "prepare") back = (variant ? `/prepare/${id}` : `/product/${id}`) + flavorQuery;
   if (section === "finder") back = id === "result" ? "/finder?edit=1" : "/";
   if (section === "coffee-lab") back = "/";
-  if (section === "product" || section === "compare") back = "/menu";
+  if (section === "product") back = menuReturn;
+  if (section === "compare") back = "/menu";
   if (section === "beans") back = id ? "/beans" : "/more";
   if (["story", "branches", "events", "wholesale", "feedback"].includes(section)) back = id === "inquiry" ? `/${section}` : "/more";
   const coffeeOrigin = section === "beans" ? findCoffeeOrigin(id) : undefined;
-  const header = <Header home={!section} immersive={immersive} back={back} />;
+  const header = <Header section={section} immersive={immersive} back={back} />;
 
   return <Locale.Provider value={{ language, toggle }}>
-    <div className={`app${immersive ? " immersive" : ""}`} data-theme={section === "prepare" ? "dark" : undefined}>
+    <div className={`app${immersive ? " immersive" : ""}`} data-screen={section || "home"} data-theme={section === "prepare" ? "dark" : undefined}>
       <a className="skip-link" href="#main-content">{language === "ar" ? "انتقل إلى المحتوى" : "Skip to content"}</a>
       {section && header}
       <main id="main-content" tabIndex={-1}>

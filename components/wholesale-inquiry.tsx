@@ -15,16 +15,20 @@ export function WholesaleInquiry() {
 }
 
 function WholesaleSelection() {
-  const origin = useSearchParams().get("origin") ?? "";
-  return <WholesaleForm key={origin} initialOrigin={findCoffeeOrigin(origin)?.id ?? "any"} />;
+  const search = useSearchParams();
+  const origin = findCoffeeOrigin(search.get("origin") ?? "")?.id ?? "any";
+  const trial = search.get("trial") === "1";
+  const kg = Number(search.get("kg"));
+  const volume = !trial && kg >= 0.1 && kg <= 1000000 ? String(kg) : "";
+  return <WholesaleForm key={`${origin}/${volume}/${trial}`} initial={{ origin, volume, frequency: trial ? "sample" : "recurring" }} />;
 }
 
 type Choice = { id: string; label: string };
 type Field = { id: string; label: string; required?: boolean; type?: string; options?: Choice[]; placeholder?: string; autocomplete?: string; max?: number };
 
-function WholesaleForm({ initialOrigin }: { initialOrigin: string }) {
+function WholesaleForm({ initial }: { initial: Record<string, string> }) {
   const { t, localize, language } = useLocale();
-  const [values, setValues] = useState<Record<string, string>>({ origin: initialOrigin, frequency: "recurring" });
+  const [values, setValues] = useState<Record<string, string>>(initial);
   const [review, setReview] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [copied, setCopied] = useState<"idle" | "yes" | "failed">("idle");

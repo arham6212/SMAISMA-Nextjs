@@ -4,10 +4,12 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronDown, Coffee, ShoppingBag, Package, Truck } from "lucide-react";
 import { useState } from "react";
 import { Arrow, Photo, Price, useLocale } from "./ui";
-import { coffeeOrigins, tasteLabels, brewLabels, type CoffeeOrigin, type CoffeeTaste } from "../lib/coffee-beans";
+import { coffeeOrigins, tasteLabels, brewLabels, type CoffeeOrigin, type BrewMethod, type CoffeeTaste } from "../lib/coffee-beans";
 import { bagSizes, grindLabels, roastLabels } from "../lib/bean-basket";
 import { BeanBasketLink, useBeanBasket } from "./bean-basket";
 import { wholesaleSettings } from "../lib/commerce";
+import { SupplyPhoto } from "./supply-photo";
+import { SupplyEstimate } from "./supply-estimate";
 import { BeanPacket } from "./bean-packet";
 
 function BeanNavigation({ wholesale = false }: { wholesale?: boolean }) {
@@ -35,15 +37,42 @@ function OriginRows({ origins }: { origins: CoffeeOrigin[] }) {
 export function CoffeeBeansPage() {
   const { t, localize } = useLocale();
   const [taste, setTaste] = useState<CoffeeTaste | "all">("all");
-  const results = coffeeOrigins.filter(origin => taste === "all" || origin.taste === taste);
+  const [brew, setBrew] = useState<BrewMethod | "all">("all");
+  const results = coffeeOrigins.filter(origin =>
+    (taste === "all" || origin.taste === taste) && (brew === "all" || origin.brew.includes(brew))
+  );
   return <section className="container inner-page beans-page" aria-labelledby="beans-title">
     <BeanNavigation />
-    <div className="beans-hero"><div><h1 id="beans-title">{t("Good coffee begins with the bean.", "القهوة الجيدة تبدأ من الحبة.")}</h1><p>{t("Explore coffee origins and find the flavour profile that fits your daily brew.", "استكشف مناشئ البن واختر النكهات المناسبة لقهوتك اليومية.")}</p><a className="button" href="#bean-collection">{t("Explore coffee origins", "استكشف مناشئ البن")} <ChevronDown size={17} aria-hidden="true" /></a></div><Photo name="wholesale" eager alt={t("Roasted coffee beans in a scoop", "حبوب بن محمصة في مغرفة")} /></div>
-    <section className="beans-section" aria-labelledby="bean-collection"><div className="bean-section-head"><h2 id="bean-collection">{t("Find your kind of coffee", "اعثر على القهوة المناسبة لك")}</h2><p>{t("Illustrative packets and origin profiles. Choose your coffees and enquire together; current lots and prices are confirmed by SMAISMA.", "تصوّرات للعبوات والمناشئ. اختر أنواع البن واستفسر عنها معاً؛ تؤكد سميسمة المحاصيل والأسعار الحالية.")}</p></div>
-      <fieldset className="bean-filters"><legend className="sr-only">{t("Filter by taste profile", "التصفية حسب نمط المذاق")}</legend>{(["all", "floral", "balanced", "rich"] as const).map(key => <label key={key}><input type="radio" name="taste" checked={taste === key} onChange={() => setTaste(key)} /><span>{key === "all" ? t("All origins", "جميع المناشئ") : localize(tasteLabels[key])}</span></label>)}</fieldset>
-      <p className="sr-only" role="status">{t(`${results.length} origins`, `${results.length} مناشئ`)}</p><OriginRows origins={results} />
+    <header className="bean-finder">
+      <div>
+        <span className="eyebrow">{t("Coffee beans", "حبوب البن")}</span>
+        <h1 id="beans-title">{t("How do you brew?", "كيف تحضّر قهوتك؟")}</h1>
+        <div className="menu-refine" role="group" aria-label={t("Brewing method", "طريقة التحضير")}>
+          {(["filter", "espresso", "milk"] as const).map(key =>
+            <button type="button" key={key} aria-pressed={brew === key} onClick={() => setBrew(brew === key ? "all" : key)}>
+              {localize(brewLabels[key])}
+            </button>)}
+        </div>
+        <h2>{t("What flavours do you like?", "أي نكهات تفضّل؟")}</h2>
+        <div className="menu-refine" role="group" aria-label={t("Taste", "المذاق")}>
+          {(["floral", "balanced", "rich"] as const).map(key =>
+            <button type="button" key={key} aria-pressed={taste === key} onClick={() => setTaste(taste === key ? "all" : key)}>
+              {localize(tasteLabels[key])}
+            </button>)}
+        </div>
+      </div>
+      <Photo name="home/origins" eager alt="" />
+    </header>
+    <section className="origin-results" aria-labelledby="bean-collection">
+      <div className="result-heading">
+        <h2 id="bean-collection" aria-live="polite">{t(`Origins (${results.length})`, `المناشئ (${results.length})`)}</h2>
+        {(brew !== "all" || taste !== "all") && <button className="text-link" type="button"
+          onClick={() => { setBrew("all"); setTaste("all"); }}>{t("Reset", "مسح الكل")}</button>}
+      </div>
+      {results.length ? <><p className="bean-note">{t("Origin guides with illustrative packaging. We’ll confirm current lots and prices when you enquire.", "دليل للمناشئ بصور توضيحية للعبوات. نؤكد المحاصيل والأسعار عند الاستفسار.")}</p>
+        <OriginRows origins={results} /></> : <p>{t("No exact match. Remove one preference to see more origins.", "لا توجد مطابقة. أزل أحد الخيارات لعرض المزيد من المناشئ.")}</p>}
     </section>
-    <section className="beans-specialty" data-theme="dark"><div><h2>{t("What makes coffee specialty?", "ما الذي يميز القهوة المختصة؟")}</h2><p>{t("It is more than a label or a score. Flavour, aroma, traceability, processing and the people behind the coffee give each lot its identity.", "الأمر أكثر من مجرد تسمية أو تقييم. النكهة والرائحة وإمكانية تتبع المنشأ والمعالجة والأشخاص وراء البن تمنح كل محصول هويته.")}</p><Link className="text-link" href="/coffee-lab">{t("Discover the coffee lab", "استكشف مختبر القهوة")} <Arrow /></Link></div><Photo name="preparation/v60/pour" /></section>
+    <section className="beans-specialty" data-theme="dark"><div><h2>{t("What makes coffee specialty?", "ما الذي يميز القهوة المختصة؟")}</h2><p>{t("It is more than a label or a score. Flavour, aroma, traceability, processing and the people behind the coffee give each lot its identity.", "الأمر أكثر من مجرد تسمية أو تقييم. النكهة والرائحة وإمكانية تتبع المنشأ والمعالجة والأشخاص وراء البن تمنح كل محصول هويته.")}</p><Link className="text-link" href="/coffee-lab">{t("Discover the coffee lab", "استكشف مختبر القهوة")} <Arrow /></Link></div><Photo name="home/filter" /></section>
     <section className="beans-section bean-explain"><h2>{t("Read a coffee bag", "كيف تقرأ عبوة البن؟")}</h2><dl>
       <div><dt>{t("Origin & producer", "المنشأ والمنتج")}</dt><dd>{t("Where the coffee grew and who cultivated it.", "مكان زراعة البن ومن قام بزراعته.")}</dd></div>
       <div><dt>{t("Variety & elevation", "الصنف والارتفاع")}</dt><dd>{t("The plant variety and growing conditions can influence the cup.", "يمكن أن يؤثر صنف النبات وظروف نموه في المذاق.")}</dd></div>
@@ -78,10 +107,7 @@ export function CoffeeOriginPage({ origin }: { origin: CoffeeOrigin }) {
   const lotFacts = lot ? [
     [t("Producer", "المنتج"), lot.producer && localize(lot.producer)], [t("Region", "المنطقة"), lot.region && localize(lot.region)], [t("Variety", "الصنف"), lot.variety], [t("Elevation", "الارتفاع"), lot.elevation], [t("Process", "المعالجة"), lot.process && localize(lot.process)], [t("Harvest", "الحصاد"), lot.harvest], [t("Roast", "التحميص"), lot.roast && localize(lot.roast)], [t("Roasted on", "تاريخ التحميص"), lot.roastDate],
   ].filter(([, value]) => value) : [];
-  return <section className="container inner-page beans-page bean-detail" aria-labelledby="bean-title"><BeanNavigation /><div className="bean-detail-hero"><div className="bean-detail-image"><BeanPacket origin={origin} eager /></div><div className="bean-detail-intro"><p className="bean-origin-region">{localize(origin.region)}</p><h1 id="bean-title">{localize(lot?.name ?? origin.name)}</h1><h2>{localize(origin.headline)}</h2><Notes origin={origin} /><p>{lot ? lot.available ? t("Enquire to reserve this lot.", "استفسر لحجز هذا المحصول.") : t("Currently unavailable. Ask about alternatives.", "غير متوفر حالياً. اسأل عن البدائل.") : t("Illustrative packet and origin guide, not confirmed stock.", "تصوّر للعبوة ودليل للمنشأ، وليس مخزوناً مؤكداً.")}</p><a className="button" href="#bean-order">{t("Select coffee", "اختر البن")} <Arrow /></a></div></div>
-    <section className="beans-section bean-profile" aria-labelledby="bean-profile-title"><h2 id="bean-profile-title">{t("What to expect in the cup", "ماذا تتوقع في الفنجان؟")}</h2><p>{localize(origin.introduction)}</p><dl className="bean-taste-facts"><div><dt>{t("Acidity", "الحموضة")}</dt><dd>{localize(origin.acidity)}</dd></div><div><dt>{t("Body", "القوام")}</dt><dd>{localize(origin.body)}</dd></div><div><dt>{t("Brew styles", "طرق التحضير")}</dt><dd>{origin.brew.map(method => localize(brewLabels[method])).join(" · ")}</dd></div></dl><p className="bean-note">{t("Coffee varies by farm, harvest, process, roast and preparation. These are regional tendencies, not tasting guarantees.", "تختلف القهوة حسب المزرعة والحصاد والمعالجة والتحميص والتحضير. هذه سمات إقليمية وليست ضماناً للمذاق.")}</p></section>
-    <section className="beans-section bean-origin-detail"><h2>{t("Behind the origin", "قصة المنشأ")}</h2><div className="bean-region-list">{origin.regions.map(region => <article key={region.name[0]}><h3>{localize(region.name)}</h3><p>{localize(region.character)}</p></article>)}</div><dl className="bean-explain-list"><div><dt>{t("Common processing", "المعالجة الشائعة")}</dt><dd>{localize(origin.processing)}</dd></div><div><dt>{t("Roast preference", "التحميص المفضل")}</dt><dd>{localize(origin.roast)}</dd></div><div><dt>{t("Brew at home", "حضّر القهوة في المنزل")}</dt><dd>{localize(origin.brewing)}</dd></div></dl><details className="bean-sources"><summary>{t("About the origin guide", "عن دليل المنشأ")} <ChevronDown size={16} aria-hidden="true" /></summary>{origin.sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="text-link">{source.title} <ArrowUpRight size={14} aria-hidden="true" /></a>)}</details></section>
-    <section className="beans-section bean-lot-info"><h2>{t("The actual coffee lot", "بيانات محصول البن الفعلي")}</h2>{lotFacts.length ? <dl className="bean-taste-facts">{lotFacts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> : <><p>{t("Request the current lot sheet from SMAISMA for exact traceability and freshness details.", "اطلب بيانات المحصول الحالي من سميسمة لمعرفة تفاصيل التتبع والطزاجة الدقيقة.")}</p><ul><li>{t("Farm, producer and growing region", "المزرعة والمنتج ومنطقة الزراعة")}</li><li>{t("Variety, elevation and harvest", "الصنف والارتفاع والحصاد")}</li><li>{t("Processing, roast and roast date", "المعالجة والتحميص وتاريخه")}</li><li>{t("Actual tasting notes, stock and price", "إيحاءات المذاق الفعلية والمخزون والسعر")}</li></ul></>}</section>
+  return <section className="container inner-page beans-page bean-detail" aria-labelledby="bean-title"><BeanNavigation /><div className="bean-detail-hero"><div className="bean-detail-image"><BeanPacket origin={origin} eager /></div><div className="bean-detail-intro"><p className="bean-origin-region">{localize(origin.region)}</p><h1 id="bean-title">{localize(lot?.name ?? origin.name)}</h1><h2>{localize(origin.headline)}</h2><Notes origin={origin} /><p>{lot ? lot.available ? t("Enquire to reserve this lot.", "استفسر لحجز هذا المحصول.") : t("Currently unavailable. Ask about alternatives.", "غير متوفر حالياً. اسأل عن البدائل.") : t("Illustrative packet and origin guide, not confirmed stock.", "تصوّر للعبوة ودليل للمنشأ، وليس مخزوناً مؤكداً.")}</p><a className="button" href="#bean-order">{t("Select coffee", "اختر البن")} <Arrow /></a><Link className="text-link" href={`/wholesale/inquiry?origin=${origin.id}`}>{t("Request wholesale pricing", "اطلب أسعار الجملة")} <Arrow /></Link></div></div>
     <section id="bean-order" className="beans-section bean-order" aria-labelledby="bean-order-title"><div className="bean-section-head"><h2 id="bean-order-title">{t("Choose your bag", "اختر عبوتك")}</h2><p>{lot?.available && selectedBag?.price != null ? t("Confirm your selection with the café.", "أكّد اختيارك مع المقهى.") : t("Select preferences for a retail enquiry. Sizes, grind options and pricing are subject to confirmation.", "حدّد تفضيلاتك لاستفسار التجزئة. الأحجام وخيارات الطحن والأسعار خاضعة للتأكيد.")}</p></div>
       <fieldset className="bean-filters"><legend>{t("Preferred size", "الحجم المفضل")}</legend>{weights.map(weight => <label key={weight}><input type="radio" name="size" checked={size === weight} onChange={() => { setSize(weight); setAdded("idle"); }} /><span>{sizeLabel(weight)}</span></label>)}</fieldset>
       <label className="bean-input-label">{t("Grind preference", "الطحن المفضل")}<select value={grind} onChange={e => { setGrind(e.target.value); setAdded("idle"); }}>{grindOptions.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
@@ -94,6 +120,9 @@ export function CoffeeOriginPage({ origin }: { origin: CoffeeOrigin }) {
       <p className="bean-note">{t("Choose multiple coffees, then send one complete enquiry from the basket.", "اختر عدة أنواع من البن ثم أرسل استفساراً واحداً من السلة.")}</p>
       <Link className="text-link" href={`/wholesale/inquiry?origin=${origin.id}`}>{t("Interested in bulk supply?", "مهتم بالتوريد بالجملة؟")} <Arrow /></Link>
     </section>
+    <section className="beans-section bean-profile" aria-labelledby="bean-profile-title"><h2 id="bean-profile-title">{t("What to expect in the cup", "ماذا تتوقع في الفنجان؟")}</h2><p>{localize(origin.introduction)}</p><dl className="bean-taste-facts"><div><dt>{t("Acidity", "الحموضة")}</dt><dd>{localize(origin.acidity)}</dd></div><div><dt>{t("Body", "القوام")}</dt><dd>{localize(origin.body)}</dd></div><div><dt>{t("Brew styles", "طرق التحضير")}</dt><dd>{origin.brew.map(method => localize(brewLabels[method])).join(" · ")}</dd></div></dl><p className="bean-note">{t("Coffee varies by farm, harvest, process, roast and preparation. These are regional tendencies, not tasting guarantees.", "تختلف القهوة حسب المزرعة والحصاد والمعالجة والتحميص والتحضير. هذه سمات إقليمية وليست ضماناً للمذاق.")}</p></section>
+    <section className="beans-section bean-origin-detail"><h2>{t("Behind the origin", "قصة المنشأ")}</h2><div className="bean-region-list">{origin.regions.map(region => <article key={region.name[0]}><h3>{localize(region.name)}</h3><p>{localize(region.character)}</p></article>)}</div><dl className="bean-explain-list"><div><dt>{t("Common processing", "المعالجة الشائعة")}</dt><dd>{localize(origin.processing)}</dd></div><div><dt>{t("Roast preference", "التحميص المفضل")}</dt><dd>{localize(origin.roast)}</dd></div><div><dt>{t("Brew at home", "حضّر القهوة في المنزل")}</dt><dd>{localize(origin.brewing)}</dd></div></dl><details className="bean-sources"><summary>{t("About the origin guide", "عن دليل المنشأ")} <ChevronDown size={16} aria-hidden="true" /></summary>{origin.sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="text-link">{source.title} <ArrowUpRight size={14} aria-hidden="true" /></a>)}</details></section>
+    <section className="beans-section bean-lot-info"><h2>{t("The actual coffee lot", "بيانات محصول البن الفعلي")}</h2>{lotFacts.length ? <dl className="bean-taste-facts">{lotFacts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> : <><p>{t("Request the current lot sheet from SMAISMA for exact traceability and freshness details.", "اطلب بيانات المحصول الحالي من سميسمة لمعرفة تفاصيل التتبع والطزاجة الدقيقة.")}</p><ul><li>{t("Farm, producer and growing region", "المزرعة والمنتج ومنطقة الزراعة")}</li><li>{t("Variety, elevation and harvest", "الصنف والارتفاع والحصاد")}</li><li>{t("Processing, roast and roast date", "المعالجة والتحميص وتاريخه")}</li><li>{t("Actual tasting notes, stock and price", "إيحاءات المذاق الفعلية والمخزون والسعر")}</li></ul></>}</section>
     <section className="beans-section"><h2>{t("Explore other origins", "استكشف مناشئ أخرى")}</h2><OriginRows origins={coffeeOrigins.filter(item => item.id !== origin.id)} /></section>
   </section>;
 }
@@ -105,7 +134,8 @@ export function WholesalePage() {
     { icon: Package, title: t("Retailers & distributors", "المتاجر والموزعون"), body: t("Discuss packaged beans, bulk quantities and resale requirements.", "ناقش عبوات البن والكميات الكبيرة ومتطلبات إعادة البيع.") },
     { icon: Truck, title: t("Hospitality & offices", "الضيافة والمكاتب"), body: t("Share your service volume, brewing equipment and supply schedule.", "شارك حجم الخدمة ومعدات التحضير وجدول التوريد.") },
   ];
-  return <section className="container inner-page beans-page wholesale-page" aria-labelledby="wholesale-title"><BeanNavigation wholesale /><div className="beans-hero wholesale-hero"><div><h1 id="wholesale-title">{t("Exceptional coffee for your business.", "قهوة استثنائية لأعمالك.")}</h1><p>{t("SMAISMA sources and supplies specialty coffee beans for cafés, coffee shops and hospitality partners in Qatar.", "تختار سميسمة وتورّد حبوب القهوة المختصة للمقاهي وشركاء الضيافة في قطر.")}</p><Link href="/wholesale/inquiry" className="button">{t("Request a wholesale quote", "اطلب عرض سعر للجملة")} <Arrow /></Link></div><Photo name="wholesale" eager alt={t("Coffee beans ready for sourcing and supply", "حبوب بن للتوريد")} /></div>
+  return <section className="container inner-page beans-page wholesale-page" aria-labelledby="wholesale-title"><BeanNavigation wholesale /><div className="beans-hero wholesale-hero"><div><span className="eyebrow">{t("For business", "للأعمال")}</span><h1 id="wholesale-title">{t("Wholesale coffee", "البن بالجملة")}</h1><p>{t("Coffee for cafés, hotels and offices in Qatar. Tell us your preferred origins and monthly volume for a quote.", "بن للمقاهي والفنادق والمكاتب في قطر. حدّد المناشئ المفضلة والكمية الشهرية لطلب عرض سعر.")}</p><Link href="/wholesale/inquiry" className="button">{t("Request a wholesale quote", "اطلب عرض سعر للجملة")} <Arrow /></Link><Link className="text-link" href="/wholesale/inquiry?trial=1">{t("Ask about a sample", "استفسر عن عينة")} <Arrow /></Link></div><SupplyPhoto eager /></div>
+    <SupplyEstimate />
     {(wholesaleSettings.minimumKg !== undefined || wholesaleSettings.leadTime || wholesaleSettings.supplyTerms) && <section className="beans-section bean-lot-info"><h2>{t("Supply terms", "شروط التوريد")}</h2><dl className="bean-taste-facts">
       {wholesaleSettings.minimumKg !== undefined && <div><dt>{t("Minimum order", "الحد الأدنى للطلب")}</dt><dd>{wholesaleSettings.minimumKg} {t("kg", "كغ")}</dd></div>}
       {wholesaleSettings.leadTime && <div><dt>{t("Typical lead time", "مدة التوريد المعتادة")}</dt><dd>{localize(wholesaleSettings.leadTime)}</dd></div>}

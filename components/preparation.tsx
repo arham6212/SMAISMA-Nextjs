@@ -26,6 +26,7 @@ export function PreparationTemperature({ product, hot, iced, flavor }: { product
     { id: "iced", label: t("Iced", "مثلجة"), image: iced.stages[iced.stages.length - 1].image },
   ];
   return <section className="preparation-choice container">
+    <span className="eyebrow">{t("Brew guide", "دليل التحضير")}</span>
     <h1>{t("Hot or iced V60?", "في ٦٠ ساخنة أم مثلّجة؟")}</h1>
     {flavor && <p className="preparation-selected-flavor">{localize(flavor.name)}</p>}
     <div className="preparation-options">
@@ -265,10 +266,10 @@ export default function Preparation({ product, preparation, flavor }: { product:
   });
 
   const stepIndex = (
-    <p className="preparation-step-index" dir={usesFilm ? "ltr" : undefined}>
+    <span className="preparation-step-index" dir={usesFilm ? "ltr" : undefined}>
       <span>{formatStepIndex(stage + 1)}</span>
       <span aria-hidden="true"> / {formatStepIndex(stages.length)}</span>
-    </p>
+    </span>
   );
 
   return <section
@@ -325,7 +326,16 @@ export default function Preparation({ product, preparation, flavor }: { product:
       <div className="preparation-editorial-col">
         <header className="preparation-heading">
           <h1>{localize(isV60 && preparation.title ? preparation.title : product.name)}{flavor && <span> · {localize(flavor.name)}</span>}</h1>
-          {usesFilm && stepIndex}
+          {usesFilm && <label className="stage-picker">
+            {stepIndex}
+            <ChevronDown size={15} aria-hidden="true" />
+            <select value={stage} aria-label={t("Jump to preparation stage", "انتقل إلى مرحلة التحضير")}
+              onChange={event => move(Number(event.target.value))}>
+              {stages.map((step, index) => <option key={index} value={index}>
+                {formatStepIndex(index + 1)} · {localize(step.name)}
+              </option>)}
+            </select>
+          </label>}
         </header>
 
         <div className="preparation-caption">
@@ -411,9 +421,9 @@ export default function Preparation({ product, preparation, flavor }: { product:
             <div className="preparation-timeline-track" aria-hidden="true">
               <span className="preparation-timeline-fill" />
             </div>
-            <div className="stage-dots" role="tablist" aria-label={t("Preparation stages", "مراحل التحضير")}>
-              {stages.map((step, index) => <button key={index} type="button" role="tab"
-                aria-selected={index === stage}
+            <div className="stage-dots" role="group" aria-label={t("Preparation stages", "مراحل التحضير")}>
+              {stages.map((step, index) => <button key={index} type="button"
+                aria-current={index === stage ? "step" : undefined}
                 title={localize(step.name)}
                 aria-label={`${index + 1} / ${stages.length}: ${localize(step.name)}`}
                 className={index === stage ? "stage-dot active" : "stage-dot"}

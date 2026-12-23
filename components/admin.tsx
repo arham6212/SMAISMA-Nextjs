@@ -295,6 +295,8 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
       {(Object.keys(tabLabels) as (keyof typeof tabLabels)[]).map((name) => <button key={name} type="button" aria-pressed={tab === name} disabled={busy}
         onClick={() => { setTab(name); setMessage(""); }}>{tabLabels[name]}</button>)}
     </nav>
+    <div className="admin-workspace">
+    <h2 className="workspace-title">{tabLabels[tab]}</h2>
     <p className="admin-status" role="status">{message}</p>
     {tab === "coffee" || tab === "catering" || tab === "wholesale" ? <CommerceAdmin key={tab} kind={tab}
       request={(path, init) => api(path, token, init)} upload={(id, file) => uploadPhoto(token, id, file)}
@@ -302,7 +304,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
       : tab === "inbox" ? <Inbox token={token} run={run} /> : tab === "orders" ? <OrdersDesk request={request} run={run} done={setMessage} busy={busy} />
       : tab === "tables" ? <TablesDesk request={request} run={run} done={setMessage} busy={busy} /> : tab === "reports" ? <Reports token={token} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} />
       : tab === "rewards" ? <RewardsDesk token={token} run={run} done={setMessage} /> : <>
-    {overrides && <p className="admin-featured"><strong>Homepage carousel:</strong> {featuredOrder.join(" → ") || "empty"}</p>}
+    {overrides && <p className="admin-featured"><strong>Featured on the homepage ·</strong> {featuredOrder.join(" → ") || "empty"}</p>}
     {overrides && <details className="admin-item admin-new">
       <summary>Add a product</summary>
       <form onSubmit={addProduct}>
@@ -360,6 +362,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
       })}
     </section>)}
     </>}
+    </div>
   </AdminShell>;
 }
 
@@ -545,7 +548,7 @@ function Inbox({ token, run }: { token: string; run: (task: () => Promise<void>)
 function AdminShell({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
   return <main className="container admin">
     <header className="admin-header">
-      <h1>SMAISMA admin</h1>
+      <h1><img src="/brand/smaisma-logo.svg" width={90} height={37} alt="SMAISMA" /> <span>Staff workspace</span></h1>
       {actions && <div className="button-row">{actions}</div>}
     </header>
     {children}

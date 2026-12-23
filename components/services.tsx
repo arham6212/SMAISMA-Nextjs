@@ -10,19 +10,22 @@ import { Arrow, Photo, StampRow, useLocale } from "./ui";
 import { VisitCard } from "./visit";
 
 const brandPages: Record<string, { title: Translation; body: Translation; image: string }> = {
-  story: { title: ["A Qatari Coffee Journey", "رحلة قهوة قطرية"], body: ["Rooted in Qatari hospitality, from the traditional dallah to specialty coffee.", "جذورنا في الضيافة القطرية، من الدلّة التقليدية إلى القهوة المختصة."], image: "story" },
+  story: { title: ["A Qatari Coffee Journey", "رحلة قهوة قطرية"], body: ["Rooted in Qatari hospitality, from the traditional dallah to specialty coffee.", "جذورنا في الضيافة القطرية، من الدلّة التقليدية إلى القهوة المختصة."], image: "home/dallah" },
   branches: { title: ["Visit Smaisma", "زر سميسمة"], body: ["Find us at Al Wakra Souq.", "تجدنا في سوق الوكرة."], image: "branches" },
   events: { title: ["Coffee for every occasion.", "قهوة لكل مناسبة."], body: ["Specialty coffee for private and corporate events in Qatar.", "قهوة مختصة للفعاليات الخاصة وفعاليات الشركات في قطر."], image: "events" },
-  beans: { title: ["Coffee beans", "حبوب البن"], body: ["Explore specialty coffee origins", "استكشف مناشئ القهوة المختصة"], image: "wholesale" },
-  wholesale: { title: ["Specialty Coffee for Your Business.", "قهوة مختصة لأعمالك."], body: ["Discuss a coffee supply for your café, hospitality business or events.", "ناقش احتياجات توريد القهوة لمقهاك أو منشأتك أو فعالياتك."], image: "wholesale" },
+  beans: { title: ["Coffee beans", "حبوب البن"], body: ["Explore specialty coffee origins", "استكشف مناشئ القهوة المختصة"], image: "home/origins" },
+  wholesale: { title: ["Specialty Coffee for Your Business.", "قهوة مختصة لأعمالك."], body: ["Discuss a coffee supply for your café, hospitality business or events.", "ناقش احتياجات توريد القهوة لمقهاك أو منشأتك أو فعالياتك."], image: "home/supply" },
 };
 
 export function BrandPage({ section }: { section: string }) {
   const { t, localize } = useLocale();
-  if (section === "more") return <section className="container inner-page">
-    <div className="business-hero" data-theme="dark"><Photo name="story" eager /><div><h1>{t("Discover Smaisma", "اكتشف سميسمة")}</h1>
-      <p>{t("Our story, locations and more ways to connect.", "قصتنا وفروعنا وطرق التواصل معنا.")}</p></div></div>
+  if (section === "more") return <section className="container inner-page directory-page">
+    <div className="page-title"><span className="eyebrow">{t("Al Wakra Souq", "سوق الوكرة")}</span>
+      <h1>{t("Discover Smaisma", "اكتشف سميسمة")}</h1>
+    </div>
     <div className="more-list">
+      <Link href="/finder"><Photo name="home/latte" /><h2>{t("Find my drink", "اختر مشروبي")}</h2><ChevronRight className="directional" /></Link>
+      <Link href="/coffee-lab"><Photo name="home/filter" /><h2>{t("Coffee Lab", "مختبر القهوة")}</h2><ChevronRight className="directional" /></Link>
       {Object.entries(brandPages).map(([href, page]) => <Link key={href} href={`/${href}`}><Photo name={page.image} />
         <h2>{href === "story" ? t("Our Story", "قصتنا") : href === "branches" ? t("Our Branches", "فروعنا") :
           href === "events" ? t("Events & Catering", "الفعاليات والضيافة") : href === "beans" ? t("Coffee Beans", "حبوب البن") : t("Wholesale Coffee", "قهوة بالجملة")}</h2><ChevronRight className="directional" /></Link>)}
@@ -33,9 +36,18 @@ export function BrandPage({ section }: { section: string }) {
   if (section === "events") return <CateringPage />;
   const page = brandPages[section];
   return <section className="container inner-page">
-    <div className="business-hero" data-theme="dark"><Photo name={page.image} eager /><div><h1>{localize(page.title)}</h1><p>{localize(page.body)}</p></div></div>
+    <div className="brand-spread"><Photo name={page.image} eager /><div><h1>{localize(page.title)}</h1><p>{localize(page.body)}</p></div></div>
     {section === "branches" && <VisitCard />}
-    {section === "story" && <Link className="button secondary" href="/menu">{t("Explore menu", "استكشف القائمة")} <Arrow /></Link>}
+    {section === "story" && <div className="story-invitation">
+      <Photo name="home/filter" />
+      <div><h2>{t("At the coffee bar", "في ركن القهوة")}</h2>
+        <p>{t("Explore pour-overs and espresso on our menu, or join us for coffee at Al Wakra Souq.", "استكشف القهوة المقطّرة والإسبريسو في قائمتنا، أو تفضّل بزيارتنا في سوق الوكرة.")}</p>
+        <div className="button-row">
+          <Link className="button" href="/menu">{t("Explore menu", "استكشف القائمة")} <Arrow /></Link>
+          <Link className="text-link" href="/branches">{t("Plan a visit", "خطّط لزيارتك")} <Arrow /></Link>
+        </div>
+      </div>
+    </div>}
   </section>;
 }
 
@@ -169,6 +181,7 @@ export function Rewards() {
       <h1 id="rewards-title">{t("Loyalty Rewards", "مكافآت الولاء")}</h1>
     </div>
     <div className="loyalty-card">
+      <img src="/brand/smaisma-logo.svg" width={106} height={43} alt="" />
       <h2>{ready ? t("Your next coffee is free.", "قهوتك القادمة مجانية.") : t("Your sixth coffee is on us.", "قهوتك السادسة علينا.")}</h2>
       <StampRow filled={stamps} />
       {!rewardsLive ? <p>{t(`Once rewards launch, earn one stamp per qualifying coffee. Buy ${stampTarget}, and your sixth coffee is free.`,
@@ -183,5 +196,6 @@ export function Rewards() {
         : t(`Earn one stamp per coffee. Ask at the counter and we'll send your card to your WhatsApp. Buy ${stampTarget}, and your sixth coffee is free.`,
           `احصل على ختم مع كل قهوة. اسألنا عند الكاونتر وسنرسل بطاقتك إلى واتساب. اشترِ ${stampTarget} واحصل على القهوة السادسة مجاناً.`)}</p>}
     </div>
+    <Link href="/menu" className="text-link">{t("Browse the menu", "تصفّح القائمة")} <Arrow /></Link>
   </section>;
 }

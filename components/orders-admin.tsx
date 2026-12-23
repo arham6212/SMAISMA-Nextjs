@@ -31,13 +31,16 @@ function chime() {
 
 export function OrdersDesk({ request, run, done, busy }: Props) {
   const [orders, setOrders] = useState<Order[] | null>(null);
-  const [past, setPast] = useState(false);
+  const [view, setView] = useState<"all" | "new" | "preparing" | "past">("all");
+  const [query, setQuery] = useState("");
+  const past = view === "past";
   const [offline, setOffline] = useState(false);
   const seen = useRef<Set<string> | null>(null);
 
-  const load = async () => {
+  const load = async (isCurrent = () => true) => {
     // Open orders oldest first, so the longest wait is on top; finished ones newest first.
     const rows: Order[] = await request(`/rest/v1/orders?select=*&${past ? "status=in.(served,cancelled)&order=number.desc&limit=50" : "status=in.(new,preparing)&order=number.asc"}`);
+    if (!isCurrent()) return;
     if (!past) {
       if (seen.current && rows.some(({ id }) => !seen.current!.has(id))) chime();
       seen.current = new Set(rows.map(({ id }) => id));
@@ -48,7 +51,7 @@ export function OrdersDesk({ request, run, done, busy }: Props) {
 
   useEffect(() => {
     let active = true;
-    const poll = () => load().catch((error) => {
+    const poll = () => load(() => active).catch((error) => {
       if (!active) return;
       if (error instanceof Error && error.message === "expired") void run(async () => { throw error; });
       else setOffline(true);
@@ -68,11 +71,29 @@ export function OrdersDesk({ request, run, done, busy }: Props) {
     });
   };
 
+  const search = query.trim().toLowerCase();
+  const visible = orders?.filter(order =>
+    (past || view === "all" || order.status === view) &&
+    (!search || order.table_name.toLowerCase().includes(search) || String(order.number).includes(search))
+  );
   return <section className="admin-group">
-    <label className="admin-check"><input type="checkbox" checked={past} onChange={(event) => setPast(event.target.checked)} />Show served and cancelled orders</label>
+    <div className="order-tools">
+      <div className="menu-refine" role="group" aria-label="Order queue">
+        {(["all", "new", "preparing", "past"] as const).map((key, index) =>
+          <button key={key} type="button" disabled={busy} aria-pressed={view === key}
+            onClick={() => { setView(key); setQuery(""); }}>
+            {["Open", "New", "Preparing", "History"][index]}
+            {!past && orders && key !== "past" && ` (${key === "all" ? orders.length : orders.filter(order => order.status === key).length})`}
+          </button>)}
+      </div>
+      <input type="search" placeholder="Table or order number" aria-label="Find table or order number"
+        value={query} onChange={event => setQuery(event.target.value)} />
+    </div>
+    {past && <p>Showing the 50 most recent served or cancelled orders.</p>}
     {offline && <p role="alert" className="admin-edited">Can’t reach the server, so new orders may be missing. Trying again every 10 seconds.</p>}
     {!orders ? !offline && <p>Loading…</p> : !orders.length ? <p>{past ? "No finished orders yet." : "No open orders. New ones appear here with a sound while this tab is open."}</p> :
-      orders.map((order) => <article key={order.id} className="admin-item admin-order">
+      !visible?.length ? <p role="status">No matching orders in this view.</p> :
+      visible.map((order) => <article key={order.id} className="admin-item admin-order" data-status={order.status}>
         <header className="admin-row">
           <strong>{order.table_name}</strong>
           <span>Order {order.number}</span>
