@@ -143,16 +143,22 @@ export function OrdersDesk({ open, request, run, done, busy }: Props & { open: R
   </section>;
 }
 
-const posterLinks = {
-  finder: `${contact.site}/finder?walkin=1`,
-  compare: `${contact.site}/compare?walkin=1&left=caffe-latte&right=v60`,
-};
+const menuUrl = `${contact.site}/menu?walkin=1`;
+
+function downloadTableQR(button: HTMLButtonElement, table: CafeTable) {
+  const code = button.closest("article")?.querySelector("svg.coffee-qr");
+  if (!code) return;
+  const xml = new XMLSerializer().serializeToString(code);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml" }));
+  link.download = `SMAISMA-Table-${table.id}.svg`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
 
 export function TablesDesk({ request, run, done, busy, open }: Props & { open: ReturnType<typeof useOpenOrders> }) {
   const [query, setQuery] = useState("");
   const [batch, setBatch] = useState(false);
-  const [comparePoster, setComparePoster] = useState(false);
-  const poster = comparePoster ? "/print/SMAISMA-Compare-A2.pdf" : "/print/SMAISMA-Storefront-A2.pdf";
   const [tables, setTables] = useState<CafeTable[] | null>(null);
 
   useEffect(() => {
@@ -219,33 +225,42 @@ export function TablesDesk({ request, run, done, busy, open }: Props & { open: R
     .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
 
   return <section className="admin-group qr-desk">
-    <section className="qr-window">
-      <a href={poster} target="_blank" rel="noopener" aria-label="Preview storefront poster PDF">
-        <img src={comparePoster ? "/print/compare.webp" : "/print/storefront.webp"} width={820} height={1160}
-          alt={comparePoster ? "Iced latte and V60 comparison poster" : "Coffee Finder poster with a coffee cup QR"} />
+    <section className="qr-window" aria-labelledby="cafe-code">
+      <a href="/print/SMAISMA-Menu.svg" target="_blank" rel="noopener" aria-label="Enlarge café QR code">
+        <img src="/print/SMAISMA-Menu.svg" width={300} height={300} alt="Smaisma menu QR code" />
       </a>
       <div>
-        <span className="eyebrow">Storefront · A2</span>
-        <h3>{comparePoster ? "Latte or V60?" : "Find your coffee"}</h3>
-        <div className="poster-options" role="group" aria-label="Storefront poster design">
-          <button type="button" aria-pressed={!comparePoster} onClick={() => setComparePoster(false)}>Coffee Finder</button>
-          <button type="button" aria-pressed={comparePoster} onClick={() => setComparePoster(true)}>Compare drinks</button>
-        </div>
-        <p>{comparePoster
-          ? "Opens a side-by-side comparison of Caffè Latte and V60. Place it near the counter."
-          : "Opens the three-question drink finder. Place it at the entrance."}</p>
+        <span className="eyebrow">Entrance &amp; counter</span>
+        <h3 id="cafe-code">Café QR code</h3>
+        <p>One scan opens the full menu, Coffee Finder, drink comparison, beans and rewards. Orders default to counter pickup.</p>
         <div className="button-row">
-          <a className="button" href={poster} download>Download poster</a>
-          <button type="button" className="text-link" onClick={() => void copy(comparePoster ? posterLinks.compare : posterLinks.finder)}>Copy poster link</button>
+          <a className="button" href="/print/SMAISMA-Menu.png" download>Save PNG</a>
+          <a className="text-link" href="/print/SMAISMA-Menu.svg" download>Save SVG</a>
+          <button type="button" className="text-link" onClick={() => void copy(menuUrl)}>Copy link</button>
         </div>
       </div>
     </section>
+    <details className="qr-posters">
+      <summary>Print an A2 poster</summary>
+      <p>Both designs use the café QR code.</p>
+      <div>
+        <a href="/print/SMAISMA-Storefront-A2.pdf" download>
+          <img src="/print/storefront.webp" loading="lazy" width={115} height={163} alt="" />
+          Find your coffee · PDF
+        </a>
+        <a href="/print/SMAISMA-Compare-A2.pdf" download>
+          <img src="/print/compare.webp" loading="lazy" width={115} height={163} alt="" />
+          Latte or V60? · PDF
+        </a>
+      </div>
+    </details>
     <div className="qr-heading">
       <h3>Table codes {tables && <small>({tables.length})</small>}</h3>
       <button className="text-link" type="button" onClick={() => setBatch(!batch)}>
         {batch ? "Add a single table" : "Add several tables"}
       </button>
     </div>
+    <p>Each table opens the same menu with its table name filled in. Place the matching code on each table.</p>
     <form className="admin-row" onSubmit={add} key={String(batch)}>
       {batch ? <>
         <label>First table number<input type="number" name="first" min="1" max="9999" defaultValue="1" required /></label>
@@ -283,6 +298,7 @@ export function TablesDesk({ request, run, done, busy, open }: Props & { open: R
                 count ? `${count} open order${count === 1 ? "" : "s"} from this QR` : "No open QR orders"}</small>
               <div className="button-row">
                 <button type="button" className="button secondary" onClick={e => printOne(e.currentTarget)} aria-label={`Print ${table.name}`}>Print</button>
+                <button type="button" className="text-link" onClick={e => downloadTableQR(e.currentTarget, table)} aria-label={`Download QR for ${table.name}`}>Save QR</button>
                 <button type="button" className="text-link" onClick={() => void copy(url)} aria-label={`Copy link for ${table.name}`}>Copy link</button>
               </div>
               <details>

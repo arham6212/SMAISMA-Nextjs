@@ -835,10 +835,11 @@ html:has(.order-bar) { scroll-padding-bottom: calc(var(--nav-height) + 84px + en
 .qr-window h3 { font: 600 var(--heading-2)/var(--lh-tight) var(--display); margin-block: 8px; }
 .qr-window p { max-width: 46ch; margin-block-end: 20px; color: #f6ede2; }
 .qr-window .button-row { column-gap: 20px; }
-.poster-options { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; grid-column: 1 / -1; }
-.poster-options button { min-height: var(--control); padding: 6px 12px; border: 1px solid var(--caramel); color: var(--caramel); font-size: var(--fs-14); }
-.poster-options button[aria-pressed=true] { background: var(--caramel); color: var(--bar); }
-.poster-options button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.qr-posters { border-bottom: 1px solid var(--line); padding-block-end: 8px; }
+.qr-posters summary { padding-block: 12px; }
+.qr-posters > div { display: flex; flex-wrap: wrap; gap: 16px; }
+.qr-posters a { display: grid; justify-items: start; gap: 8px; color: var(--accent); font-size: var(--fs-14); }
+.qr-posters img { height: auto; }
 .qr-heading { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-top: 16px; }
 .qr-heading h3 { font-size: var(--heading-3); }
 .qr-heading small, .qr-desk > p, .qr-actions small { font: 500 var(--fs-14)/var(--lh-body) var(--body); color: var(--muted); }
@@ -850,7 +851,7 @@ html:has(.order-bar) { scroll-padding-bottom: calc(var(--nav-height) + 84px + en
 .qr-photo img:first-child { width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
 .qr-photo img:last-child { position: absolute; left: 5%; top: 15%; width: 27%; height: auto; }
 .qr-desk .table-code > strong { font-size: var(--fs-32); padding-inline: 12px; overflow-wrap: anywhere; line-height: 1.1; }
-.qr-desk .table-code > .coffee-qr { display: block; max-width: 100%; height: auto; background: #fff; }
+.qr-desk .table-code > .coffee-qr { display: block; max-width: 94%; height: auto; filter: drop-shadow(3px 6px 7px rgb(48 26 12 / .18)); }
 .qr-reasons { padding-inline: 12px; font-size: var(--fs-14); color: var(--muted); line-height: 1.5; }
 .qr-desk .table-code > p { font-weight: 600; line-height: 1.45; }
 .qr-actions { width: 100%; padding: 12px 16px 0; border-top: 1px solid var(--line); }
@@ -859,13 +860,13 @@ html:has(.order-bar) { scroll-padding-bottom: calc(var(--nav-height) + 84px + en
 .qr-actions details[open] { justify-items: center; padding-bottom: 12px; }
 .qr-actions details .text-link:last-child { color: var(--error); }
 @media screen and (max-width: 560px) {
-  .qr-window { grid-template-columns: 96px minmax(0,1fr); gap: 12px; padding: 16px; }
+  .qr-window { grid-template-columns: minmax(0,1fr); gap: 12px; padding: 20px; text-align: center; }
   .qr-window > div { display: contents; }
-  .qr-window > a { grid-row: 1 / 3; }
+  .qr-window > a { width: min(100%, 224px); justify-self: center; }
   .qr-window h3 { font-size: var(--fs-24); margin: 0; align-self: start; }
   .qr-window .eyebrow { align-self: end; }
   .qr-window p, .qr-window .button-row { grid-column: 1 / -1; font-size: var(--fs-14); margin: 0; }
-  .qr-window .button-row { gap: 0 12px; }
+  .qr-window .button-row { gap: 0 12px; justify-content: center; }
   .qr-window .button { padding-inline: 14px; }
 }
 @media print {
@@ -874,9 +875,9 @@ html:has(.order-bar) { scroll-padding-bottom: calc(var(--nav-height) + 84px + en
   .admin .qr-desk > :not(.table-codes), .qr-actions,
   .table-codes:has([data-print]) .table-code:not([data-print]) { display: none; }
   .qr-desk .table-code { display: inline-grid; vertical-align: top; width: min(47%,86mm); margin: 1%; gap: 1.25mm; padding-bottom: 3mm; color: #281b13; background: white; border: .25mm solid #c9a062; break-inside: avoid; print-color-adjust: exact; }
-  .qr-desk .qr-photo { height: 22mm; }
+  .qr-desk .qr-photo { height: 20mm; }
   .qr-desk .table-code > strong { font-size: 20pt; }
-  .qr-desk .table-code > .coffee-qr { width: 60mm; height: 60mm; }
+  .qr-desk .table-code > .coffee-qr { width: 67mm; height: 67mm; filter: none; }
   .qr-desk .qr-reasons { font-size: 9pt; color: #563a27; }
   .qr-desk .table-code > p { font-size: 11pt; }
 }

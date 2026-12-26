@@ -448,7 +448,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
   </AdminShell>;
 }
 
-const tabLabels = { orders: "Orders", tables: "Tables", menu: "Menu", coffee: "Coffee beans", catering: "Catering", wholesale: "Wholesale", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox", reports: "Reports", activity: "Activity log" };
+const tabLabels = { orders: "Orders", tables: "Tables & QR", menu: "Menu", coffee: "Coffee beans", catering: "Catering", wholesale: "Wholesale", site: "Hours & banner", rewards: "Rewards", inbox: "Inbox", reports: "Reports", activity: "Activity log" };
 const siteFields = ["hours_en", "hours_ar", "banner_en", "banner_ar"] as const;
 
 function SiteForm({ token, run, done, busy }: { token: string; run: (task: () => Promise<void>) => Promise<void>; done: (message: string) => void; busy: boolean }) {
