@@ -20,7 +20,7 @@ export async function callOrders<T>(name: string, body: object): Promise<T> {
   return (text ? JSON.parse(text) : null) as T;
 }
 
-interface Choice { id: string; label: Translation; price?: number }
+interface Choice { id: string; label: Translation; price?: number; color?: string }
 export interface ChoiceGroup { id: string; label: Translation; choices: Choice[]; /** Shown first; the customer may keep it (optional) or must replace it (required). */ prompt?: Translation; required?: boolean }
 
 const optionLabels: Record<string, Translation> = {
@@ -35,7 +35,7 @@ export function choiceGroups({ source, flavors }: Product): ChoiceGroup[] {
   const temperatures = [...new Set(source.customerConfirmed?.temperatures ?? source.variants.map(({ temperature }) => temperature))]
     .filter((temperature) => temperature === "hot" || temperature === "iced");
   if (temperatures.length > 1) groups.push({ id: "temperature", label: ["Hot or iced", "ساخن أو مثلج"], choices: temperatures.map((id) => ({ id, label: optionLabel(id) })) });
-  if (flavors) groups.push({ id: "flavor", label: ["Flavor", "النكهة"], prompt: ["No added flavor", "بدون نكهة إضافية"], choices: flavors.map(({ id, name }) => ({ id, label: name })) });
+  if (flavors) groups.push({ id: "flavor", label: ["Flavor", "النكهة"], prompt: ["No added flavor", "بدون نكهة إضافية"], choices: flavors.map(({ id, name, color }) => ({ id, label: name, color })) });
   for (const option of source.options) {
     const choices: unknown[] = option.choices;
     if (option.name === "Size") groups.push({ id: "size", label: ["Size", "الحجم"], choices: (choices as { id: string; price: number }[]).map(({ id, price }) => ({ id, price, label: optionLabel(id) })) });

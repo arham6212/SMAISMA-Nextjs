@@ -9,6 +9,7 @@ import { comparable, type Product } from "../lib/catalogue";
 import { drinkFacts, isCoffeeDrink, reasons, similarity, tasteRows, type DrinkFacts, type Reason } from "../lib/compare";
 import { ingredientName } from "../lib/menu-copy";
 import { CompareDialog, CounterCard, DrinkPrice, DrinkSearch, menuPrice, servings } from "./compare-dialogs";
+import { MenuOrderBar } from "./menu-order";
 import type { TasteAttribute, Translation } from "../lib/menu-schema";
 import { Arrow, MenuPhoto, useLocale } from "./ui";
 
@@ -491,5 +492,6 @@ export function Compare() {
     <Suspense fallback={<div className="compare-title"><h1>{t("Compare drinks", "قارن المشروبات")}</h1></div>}>
       <CompareSelection initialLeft={first} initialRight={second} />
     </Suspense>
+    <MenuOrderBar placement="standalone" />
   </section>;
 }

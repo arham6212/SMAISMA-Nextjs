@@ -1,63 +1,87 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Copy, ShoppingBag, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { findProduct } from "../lib/catalogue";
+import { Check, CheckCircle2, Clock, Coffee, Copy, Pencil, Plus, RotateCcw, ShoppingBag, Trash2, Undo2, X, XCircle } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { findProduct, type Product, type Translation } from "../lib/catalogue";
 import { whatsappLink } from "../lib/contact";
 import {
   addMenuOrderLine,
+  baristaNoteChips,
+  defaultOrderOptions,
+  emptyOrderDraft,
+  formatOrderTableLabel,
+  hasNotePhrase,
+  isOrderProductAvailable,
+  linesFromCustomerOrder,
+  MAX_NAME_LENGTH,
+  MAX_NOTE_LENGTH,
   MAX_ORDER_QUANTITY,
   menuOrderLineKey,
   optionTextOfOrderItem,
+  pairingsForOrder,
   parseMenuOrder,
+  parseOrderDraft,
   priceOfOrderItem,
+  replaceMenuOrderLine,
+  toggleNotePhrase,
   type MenuOrderLine,
+  type OrderDraft,
 } from "../lib/menu-order";
-import { callOrders, optionLabel, ordersLive, type CustomerOrder, type OrderOptions } from "../lib/orders";
+import { callOrders, choiceGroups, optionLabel, ordersLive, type ChoiceGroup, type CustomerOrder, type OrderOptions } from "../lib/orders";
 import { Arrow, MenuPhoto, Price, useLocale, WhatsAppIcon } from "./ui";
 
 const storageKey = "smaisma-menu-order-v1";
+const draftKey = "smaisma-menu-order-draft-v1";
 const sentOrdersKey = "smaisma-website-orders";
-const listeners = new Set<() => void>();
 const emptySnapshot = "[]";
-let memorySnapshot = emptySnapshot;
-let storageDisabled = false;
+const emptyDraftSnapshot = JSON.stringify(emptyOrderDraft);
 
-function readSnapshot() {
-  if (storageDisabled) return memorySnapshot;
-  try {
-    return localStorage.getItem(storageKey) ?? emptySnapshot;
-  } catch {
-    storageDisabled = true;
-    return memorySnapshot;
-  }
-}
+function createSyncedStore(key: string, fallback: string) {
+  const listeners = new Set<() => void>();
+  let memory = fallback;
+  let disabled = false;
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === storageKey || event.key === null) {
-      memorySnapshot = event.newValue ?? emptySnapshot;
-      listener();
+  const read = () => {
+    if (disabled) return memory;
+    try {
+      return localStorage.getItem(key) ?? fallback;
+    } catch {
+      disabled = true;
+      return memory;
     }
   };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
+
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) {
+        memory = event.newValue ?? fallback;
+        listener();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(listener);
+      window.removeEventListener("storage", onStorage);
+    };
   };
+
+  const write = (value: string) => {
+    memory = value;
+    try {
+      localStorage.setItem(key, memory);
+    } catch {
+      disabled = true;
+    }
+    listeners.forEach((listener) => listener());
+  };
+
+  return { read, subscribe, write };
 }
 
-function write(lines: MenuOrderLine[]) {
-  memorySnapshot = JSON.stringify(lines);
-  try {
-    localStorage.setItem(storageKey, memorySnapshot);
-  } catch {
-    storageDisabled = true;
-  }
-  listeners.forEach((listener) => listener());
-}
+const basketStore = createSyncedStore(storageKey, emptySnapshot);
+const draftStore = createSyncedStore(draftKey, emptyDraftSnapshot);
 
 const savedOrders = (): string[] => {
   try {
@@ -76,7 +100,7 @@ const saveOrder = (id: string) => {
 };
 
 export function useMenuOrder() {
-  const snapshot = useSyncExternalStore(subscribe, readSnapshot, () => emptySnapshot);
+  const snapshot = useSyncExternalStore(basketStore.subscribe, basketStore.read, () => emptySnapshot);
   const lines = parseMenuOrder(snapshot);
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const total = lines.reduce((sum, line) => {
@@ -88,30 +112,334 @@ export function useMenuOrder() {
     lines,
     count,
     total,
+    quantityOf(productId: string) {
+      const product = findProduct(productId);
+      const sourceId = product?.source.id ?? productId;
+      return lines.filter((line) => line.id === sourceId).reduce((sum, line) => sum + line.quantity, 0);
+    },
+    singleLineOf(productId: string) {
+      const product = findProduct(productId);
+      const sourceId = product?.source.id ?? productId;
+      const matching = lines.filter((line) => line.id === sourceId);
+      return matching.length === 1 ? matching[0] : undefined;
+    },
     add(addition: MenuOrderLine) {
-      const next = addMenuOrderLine(parseMenuOrder(readSnapshot()), addition);
+      const next = addMenuOrderLine(parseMenuOrder(basketStore.read()), addition);
       if (!next) return false;
-      write(next);
+      basketStore.write(JSON.stringify(next));
+      return true;
+    },
+    replace(oldKey: string, replacement: MenuOrderLine) {
+      const next = replaceMenuOrderLine(parseMenuOrder(basketStore.read()), oldKey, replacement);
+      if (!next) return false;
+      basketStore.write(JSON.stringify(next));
       return true;
     },
     change(key: string, quantity: number) {
       if (quantity < 1 || quantity > MAX_ORDER_QUANTITY) return;
-      write(
-        parseMenuOrder(readSnapshot()).map((line) =>
-          menuOrderLineKey(line) === key ? { ...line, quantity } : line,
-        ),
+      const next = parseMenuOrder(basketStore.read()).map((line) =>
+        menuOrderLineKey(line) === key ? { ...line, quantity } : line,
       );
+      basketStore.write(JSON.stringify(next));
     },
     remove(key: string) {
-      write(parseMenuOrder(readSnapshot()).filter((line) => menuOrderLineKey(line) !== key));
+      const next = parseMenuOrder(basketStore.read()).filter((line) => menuOrderLineKey(line) !== key);
+      basketStore.write(JSON.stringify(next));
     },
     removeProduct(id: string) {
-      write(parseMenuOrder(readSnapshot()).filter((line) => line.id !== id));
+      const next = parseMenuOrder(basketStore.read()).filter((line) => line.id !== id);
+      basketStore.write(JSON.stringify(next));
+    },
+    restore(snapshotLines: MenuOrderLine[]) {
+      basketStore.write(JSON.stringify(parseMenuOrder(JSON.stringify(snapshotLines))));
     },
     clear() {
-      write([]);
+      basketStore.write(emptySnapshot);
     },
   };
+}
+
+function useOrderDraft() {
+  const snapshot = useSyncExternalStore(draftStore.subscribe, draftStore.read, () => emptyDraftSnapshot);
+  const draft = parseOrderDraft(snapshot);
+  const update = (patch: Partial<OrderDraft>) => {
+    const next: OrderDraft = { ...parseOrderDraft(draftStore.read()), ...patch };
+    draftStore.write(JSON.stringify(next));
+  };
+  return { draft, update };
+}
+
+/** Shared accessible radio chips for product options (temperature, flavor, size, topping). */
+export function OrderOptionsFields({
+  groups,
+  value,
+  onChange,
+  namePrefix,
+  invalidGroupId,
+}: {
+  groups: ChoiceGroup[];
+  value: OrderOptions;
+  onChange: (groupId: string, choiceId: string) => void;
+  namePrefix: string;
+  invalidGroupId?: string | null;
+}) {
+  const { t, localize, language } = useLocale();
+  const num = (n: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(n);
+
+  return (
+    <>
+      {groups.map((group) => {
+        const isInvalid = invalidGroupId === group.id;
+        const selected = value[group.id] ?? "";
+        const errorId = `${namePrefix}-${group.id}-error`;
+        return (
+          <fieldset
+            className={`coffee-flavors order-choice-group${isInvalid ? " is-invalid" : ""}`}
+            key={group.id}
+            data-group-id={group.id}
+            aria-invalid={isInvalid || undefined}
+            aria-describedby={isInvalid ? errorId : undefined}
+          >
+            <legend>
+              {localize(group.label)}
+              {group.required && <span className="order-required"> {t("(Required)", "(مطلوب)")}</span>}
+            </legend>
+            <div className="coffee-flavor-options">
+              {group.prompt && !group.required && (
+                <label className="coffee-flavor">
+                  <input
+                    type="radio"
+                    name={`${namePrefix}-${group.id}`}
+                    value=""
+                    checked={!selected}
+                    onChange={() => onChange(group.id, "")}
+                  />
+                  <span>{localize(group.prompt)}</span>
+                </label>
+              )}
+              {group.choices.map((choice) => (
+                <label className="coffee-flavor" key={choice.id}>
+                  <input
+                    type="radio"
+                    name={`${namePrefix}-${group.id}`}
+                    value={choice.id}
+                    checked={selected === choice.id}
+                    onChange={() => onChange(group.id, choice.id)}
+                  />
+                  <span>
+                    {choice.color && <i style={{ backgroundColor: choice.color }} aria-hidden="true" />}
+                    {localize(choice.label)}
+                    {choice.price !== undefined && ` · ${t(`QAR ${choice.price}`, `${num(choice.price)} ر.ق`)}`}
+                  </span>
+                </label>
+              ))}
+            </div>
+            {isInvalid && (
+              <p id={errorId} role="alert" className="product-order-feedback is-error">
+                {localize(group.prompt ?? group.label)}
+              </p>
+            )}
+          </fieldset>
+        );
+      })}
+    </>
+  );
+}
+
+const isOutsideDialog = (event: PointerEvent, dialog: HTMLDialogElement) => {
+  const rect = dialog.getBoundingClientRect();
+  return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+};
+
+/** Reusable native modal bottom sheet for quick-adding or editing item options. */
+export function OrderItemSheet({
+  product,
+  initialOptions,
+  initialQuantity = 1,
+  livePrices,
+  submitLabel,
+  onSubmit,
+  onClose,
+}: {
+  product: Product;
+  initialOptions?: OrderOptions;
+  initialQuantity?: number;
+  livePrices?: Record<string, number> | null;
+  submitLabel?: Translation;
+  onSubmit: (line: MenuOrderLine) => boolean;
+  onClose: () => void;
+}) {
+  const { t, localize, language } = useLocale();
+  const titleId = useId();
+  const namePrefix = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const pressedOutside = useRef(false);
+  const groups = choiceGroups(product);
+  const [options, setOptions] = useState<OrderOptions>(() => initialOptions ?? defaultOrderOptions(product));
+  const [quantity, setQuantity] = useState(initialQuantity);
+  const [error, setError] = useState<"none" | "limit">("none");
+  const [missingGroup, setMissingGroup] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    const onPointerDown = (event: PointerEvent) => {
+      pressedOutside.current = isOutsideDialog(event, dialog);
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (pressedOutside.current && isOutsideDialog(event, dialog)) onClose();
+      pressedOutside.current = false;
+    };
+    dialog.addEventListener("pointerdown", onPointerDown);
+    dialog.addEventListener("pointerup", onPointerUp);
+    return () => {
+      dialog.removeEventListener("pointerdown", onPointerDown);
+      dialog.removeEventListener("pointerup", onPointerUp);
+      if (dialog.open) dialog.close();
+    };
+  }, [onClose]);
+
+  const num = (value: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(value);
+  const unitPrice = priceOfOrderItem(product, options, livePrices) ?? 0;
+  const name = localize(product.name);
+
+  const submit = () => {
+    const missing = groups.find((group) => group.required && !options[group.id]);
+    if (missing) {
+      setMissingGroup(missing.id);
+      const firstRadio = bodyRef.current?.querySelector<HTMLInputElement>(`fieldset[data-group-id="${missing.id}"] input`);
+      firstRadio?.focus();
+      return;
+    }
+    const cleanOptions = Object.fromEntries(Object.entries(options).filter(([, value]) => Boolean(value)));
+    const ok = onSubmit({ id: product.source.id, quantity, options: cleanOptions });
+    if (ok) onClose();
+    else setError("limit");
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="order-sheet"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="order-sheet-inner" ref={bodyRef}>
+        <header className="order-sheet-header">
+          <div className="order-sheet-product">
+            {product.image && (
+              <span className="order-sheet-thumb">
+                <MenuPhoto name={product.image} sizes="72px" />
+              </span>
+            )}
+            <div>
+              <h2 id={titleId}>{name}</h2>
+              <Price amount={unitPrice} />
+            </div>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label={t("Close", "إغلاق")}>
+            <X aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className="order-sheet-body">
+          {product.profile && <p className="order-sheet-desc">{localize(product.profile)}</p>}
+          <OrderOptionsFields
+            groups={groups}
+            value={options}
+            namePrefix={namePrefix}
+            invalidGroupId={missingGroup}
+            onChange={(groupId, choiceId) => {
+              setOptions((prev) => {
+                const next = { ...prev };
+                if (choiceId) next[groupId] = choiceId;
+                else delete next[groupId];
+                return next;
+              });
+              if (missingGroup === groupId) setMissingGroup(null);
+              setError("none");
+            }}
+          />
+          {error === "limit" && (
+            <p role="alert" className="product-order-feedback is-error">
+              {t("Order limit reached. Review your order or reduce quantity.", "تم بلوغ حد الطلب. راجع طلبك أو قلّل الكمية.")}
+            </p>
+          )}
+        </div>
+
+        <footer className="order-sheet-footer">
+          <div className="bean-quantity">
+            <button
+              type="button"
+              disabled={quantity <= 1}
+              onClick={() => {
+                setQuantity((q) => Math.max(1, q - 1));
+                setError("none");
+              }}
+              aria-label={t(`Remove one ${product.name[0]}`, `أنقص واحداً من ${product.name[1]}`)}
+            >
+              −
+            </button>
+            <output aria-live="polite">{num(quantity)}</output>
+            <button
+              type="button"
+              disabled={quantity >= MAX_ORDER_QUANTITY}
+              onClick={() => {
+                setQuantity((q) => Math.min(MAX_ORDER_QUANTITY, q + 1));
+                setError("none");
+              }}
+              aria-label={t(`Add one ${product.name[0]}`, `أضف واحداً من ${product.name[1]}`)}
+            >
+              +
+            </button>
+          </div>
+          <button type="button" className="button" onClick={submit}>
+            <span>{submitLabel ? localize(submitLabel) : t("Add to order", "أضف إلى الطلب")}</span>
+            <Price amount={unitPrice * quantity} />
+          </button>
+        </footer>
+      </div>
+    </dialog>
+  );
+}
+
+/** 3-step live order progress indicator shared by website and table orders. */
+export function OrderProgress({ status }: { status: CustomerOrder["status"] }) {
+  const { t } = useLocale();
+  if (status === "cancelled") {
+    return (
+      <p className="order-status-note is-error">
+        <XCircle size={16} aria-hidden="true" />
+        <span>{t("Cancelled. Please ask our staff.", "أُلغي. يرجى سؤال موظفينا.")}</span>
+      </p>
+    );
+  }
+  const activeIndex = status === "new" ? 0 : status === "preparing" ? 1 : 2;
+  const steps = [
+    { key: "new", label: t("Sent", "تم الإرسال"), Icon: Check },
+    { key: "preparing", label: t("Preparing", "قيد التحضير"), Icon: Clock },
+    { key: "served", label: t("Served", "تم التقديم"), Icon: Coffee },
+  ];
+  return (
+    <ol className="order-progress" aria-label={t("Order status", "حالة الطلب")}>
+      {steps.map(({ key, label, Icon }, index) => {
+        const state = index < activeIndex ? "done" : index === activeIndex ? "current" : "todo";
+        return (
+          <li key={key} data-state={state} aria-current={state === "current" ? "step" : undefined}>
+            <span className="order-progress-dot" aria-hidden="true">
+              <Icon size={14} />
+            </span>
+            <span>{label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
 }
 
 export function MenuOrderLink({ className = "text-link" }: { className?: string }) {
@@ -119,56 +447,97 @@ export function MenuOrderLink({ className = "text-link" }: { className?: string 
   const { count } = useMenuOrder();
   const formatted = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(count);
   return (
-    <Link className={className} href="/order">
+    <Link
+      className={className}
+      href="/order"
+      aria-label={count > 0 ? t(`Order, ${count} items`, `الطلب، ${formatted} أصناف`) : t("Order", "الطلب")}
+    >
       <ShoppingBag size={18} aria-hidden="true" />
       <span>{count > 0 ? t(`Order (${formatted})`, `الطلب (${formatted})`) : t("Order", "الطلب")}</span>
     </Link>
   );
 }
 
-export function MenuOrderBar() {
+export function MenuOrderBar({ placement = "menu" }: { placement?: "menu" | "standalone" }) {
   const { t, language } = useLocale();
   const { count, total } = useMenuOrder();
   if (!count) return null;
   const formatted = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(count);
+  const summary =
+    count === 1
+      ? t("1 item in your order", "صنف واحد في طلبك")
+      : t(`${formatted} items in your order`, `${formatted} أصناف في طلبك`);
   return (
-    <Link className="button order-bar" href="/order">
-      <span>
-        {t(`View order (${formatted})`, `عرض الطلب (${formatted})`)}
+    <>
+      <span className="sr-only" role="status" aria-atomic="true">
+        {summary}
       </span>
-      <Price amount={total} />
-    </Link>
+      <Link className={`button order-bar${placement === "standalone" ? " is-standalone" : ""}`} href="/order">
+        <span className="order-bar-label">
+          <ShoppingBag size={18} aria-hidden="true" />
+          <span>{t(`View order (${formatted})`, `عرض الطلب (${formatted})`)}</span>
+        </span>
+        <Price amount={total} />
+      </Link>
+    </>
   );
 }
 
+type UndoAction =
+  | { kind: "item"; label: Translation; snapshot: MenuOrderLine[] }
+  | { kind: "clear"; count: number; snapshot: MenuOrderLine[] };
+
 export function MenuOrderPage() {
   const { t, localize, language } = useLocale();
-  const { lines, count, total, change, remove, removeProduct, clear } = useMenuOrder();
-  const [orderType, setOrderType] = useState<"pickup" | "dine-in">("pickup");
-  const [tableNumber, setTableNumber] = useState("");
-  const [customerName, setCustomerName] = useState("");
-  const [note, setNote] = useState("");
+  const { lines, add, change, replace, remove, removeProduct, restore, clear } = useMenuOrder();
+  const { draft, update: updateDraft } = useOrderDraft();
+  const [livePrices, setLivePrices] = useState<Record<string, number> | null>(null);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
+  const [justSent, setJustSent] = useState<{ id: string; summary: string } | null>(null);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [pairingProduct, setPairingProduct] = useState<Product | null>(null);
+  const [undo, setUndo] = useState<UndoAction | null>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Same basket keeps its order id, so retrying after a lost connection cannot order twice.
   const attempt = useRef({ basket: "", id: "" });
+  const ids = {
+    table: useId(),
+    name: useId(),
+    note: useId(),
+    noteHint: useId(),
+    error: useId(),
+  };
 
   const num = (value: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(value);
   const sep = t(", ", "، ");
 
   const loadOrders = async () => {
     if (!ordersLive) return [];
-    const ids = savedOrders();
-    const found = ids.length ? await callOrders<CustomerOrder[]>("my_orders", { p_orders: ids }) : [];
+    const saved = savedOrders();
+    const found = saved.length ? await callOrders<CustomerOrder[]>("my_orders", { p_orders: saved }) : [];
     setOrders(found);
     return found;
+  };
+
+  const loadLiveMenu = async () => {
+    if (!ordersLive) return;
+    try {
+      const data = await callOrders<{ prices: Record<string, number> }>("website_menu", {});
+      if (data?.prices && typeof data.prices === "object") setLivePrices(data.prices);
+    } catch {
+      /* Fallback to catalogue prices until submission. */
+    }
   };
 
   useEffect(() => {
     if (!ordersLive) return;
     loadOrders().catch(() => {});
+    void loadLiveMenu();
   }, []);
 
   const waiting = orders.some(({ status }) => status === "new" || status === "preparing");
@@ -179,6 +548,34 @@ export function MenuOrderPage() {
     }, 15000);
     return () => clearInterval(timer);
   }, [waiting]);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+    };
+  }, []);
+
+  const scheduleUndo = (action: UndoAction) => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setUndo(action);
+    undoTimer.current = setTimeout(() => setUndo(null), 6000);
+  };
+
+  const pauseUndo = () => {
+    if (undoTimer.current) {
+      clearTimeout(undoTimer.current);
+      undoTimer.current = null;
+    }
+  };
+
+  const applyUndo = () => {
+    if (!undo) return;
+    pauseUndo();
+    restore(undo.snapshot);
+    setUndo(null);
+    setError("");
+    setNotice(t("Restored to your order.", "تمت استعادة الأصناف إلى طلبك."));
+  };
 
   const optionText = (id: string, options: OrderOptions) => {
     const product = findProduct(id);
@@ -193,28 +590,79 @@ export function MenuOrderPage() {
     cancelled: t("Cancelled. Please ask our staff.", "أُلغي. يرجى سؤال موظفينا."),
   };
 
+  const unavailableLines = lines.filter((line) => {
+    const product = findProduct(line.id);
+    return !product || !isOrderProductAvailable(product, livePrices);
+  });
+  const liveCount = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const liveTotal = lines.reduce((sum, line) => {
+    const product = findProduct(line.id);
+    if (!product || !isOrderProductAvailable(product, livePrices)) return sum;
+    return sum + (priceOfOrderItem(product, line.options, livePrices) ?? 0) * line.quantity;
+  }, 0);
+  const hasPriceChange = lines.some((line) => {
+    const product = findProduct(line.id);
+    if (!product || !isOrderProductAvailable(product, livePrices)) return false;
+    return priceOfOrderItem(product, line.options, livePrices) !== priceOfOrderItem(product, line.options);
+  });
+
+  const noteChips = baristaNoteChips(lines);
+  const pairings = pairingsForOrder(lines, livePrices);
+
+  const buildMessage = (targetLines: MenuOrderLine[], targetDraft: OrderDraft, targetTotal: number) => {
+    const targetCount = targetLines.reduce((sum, line) => sum + line.quantity, 0);
+    return [
+      t("Hello SMAISMA, I would like to place an order from the menu:", "مرحباً سميسمة، أود إرسال الطلب التالي من القائمة:"),
+      "",
+      ...targetLines.map((line, index) => {
+        const product = findProduct(line.id);
+        const label = product ? localize(product.name) : line.id;
+        const unit = product ? priceOfOrderItem(product, line.options, livePrices) ?? 0 : 0;
+        const opts = product ? optionTextOfOrderItem(product, line.options, localize, sep) : "";
+        return `${num(index + 1)}. ${num(line.quantity)} × ${label}${opts ? ` (${opts})` : ""} — QAR ${num(unit * line.quantity)}`;
+      }),
+      "",
+      `${t("Total items", "إجمالي الأصناف")}: ${num(targetCount)}`,
+      `${t("Total", "الإجمالي")}: QAR ${num(targetTotal)}`,
+      `${t("Order type", "نوع الطلب")}: ${targetDraft.orderType === "pickup" ? t("Pick up at café (Al Wakra Souq)", "استلام من المقهى (سوق الوكرة)") : t("Dine in at café", "داخل المقهى")}`,
+      ...(targetDraft.orderType === "dine-in" && targetDraft.tableNumber.trim() ? [`${t("Table", "الطاولة")}: ${targetDraft.tableNumber.trim()}`] : []),
+      ...(targetDraft.customerName.trim() ? [`${t("Name", "الاسم")}: ${targetDraft.customerName.trim()}`] : []),
+      ...(targetDraft.note.trim() ? [`${t("Barista note", "ملاحظة للباريستا")}: ${targetDraft.note.trim()}`] : []),
+      "",
+      t("Please confirm when the order is ready. Payment at the counter.", "يرجى التأكيد عند جاهزية الطلب. الدفع عند الكاونتر."),
+    ].join("\n");
+  };
+
+  const message = buildMessage(lines, draft, liveTotal);
+
   const sendDirect = async () => {
-    if (!lines.length || sending) return;
-    const basket = JSON.stringify([lines, orderType, tableNumber, customerName, note]);
+    if (!lines.length || sending || unavailableLines.length > 0) return;
+    const basket = JSON.stringify([lines, draft.orderType, draft.tableNumber, draft.customerName, draft.note]);
     if (attempt.current.basket !== basket) attempt.current = { basket, id: crypto.randomUUID() };
     const { id } = attempt.current;
+    const sentSummary = message;
     saveOrder(id);
     setSending(true);
     setError("");
+    setNotice("");
     const sent = () => {
+      // Clear idempotency key so placing the exact same order again creates a new order.
+      attempt.current = { basket: "", id: "" };
       clear();
-      setNote("");
-      document.getElementById("menu-order-title")?.scrollIntoView();
+      setUndo(null);
+      updateDraft({ note: "" });
+      setJustSent({ id, summary: sentSummary });
+      requestAnimationFrame(() => confirmRef.current?.focus());
     };
     try {
       await callOrders("place_website_order", {
         p_order: id,
         p_items: lines,
-        p_note: note,
+        p_note: draft.note,
         p_language: language,
-        p_fulfilment: orderType,
-        p_customer_name: customerName,
-        p_table_label: tableNumber,
+        p_fulfilment: draft.orderType,
+        p_customer_name: draft.customerName,
+        p_table_label: draft.tableNumber,
       });
       sent();
       await loadOrders().catch(() => {});
@@ -224,6 +672,7 @@ export function MenuOrderPage() {
         const gone = code.slice("unavailable:".length);
         const product = findProduct(gone);
         removeProduct(gone);
+        void loadLiveMenu();
         setError(
           t(
             `${product ? localize(product.name) : "An item"} just sold out, so we removed it. Check your order and send it again.`,
@@ -235,6 +684,14 @@ export function MenuOrderPage() {
           t(
             "Too many open orders right now. Please try again shortly or send via WhatsApp.",
             "هناك طلبات كثيرة مفتوحة حالياً. يرجى المحاولة بعد قليل أو الإرسال عبر واتساب.",
+          ),
+        );
+      } else if (code === "invalid_order") {
+        void loadLiveMenu();
+        setError(
+          t(
+            "Please review the selected items and options, then try sending again.",
+            "يرجى مراجعة الأصناف والخيارات المحددة ثم المحاولة مرة أخرى.",
           ),
         );
       } else if ((await loadOrders().catch(() => [])).some((order) => order.id === id)) {
@@ -252,35 +709,48 @@ export function MenuOrderPage() {
     }
   };
 
-  const message = [
-    t("Hello SMAISMA, I would like to place an order from the menu:", "مرحباً سميسمة، أود إرسال الطلب التالي من القائمة:"),
-    "",
-    ...lines.map((line, index) => {
-      const product = findProduct(line.id)!;
-      const unit = priceOfOrderItem(product, line.options) ?? 0;
-      const opts = optionTextOfOrderItem(product, line.options, localize, sep);
-      return `${num(index + 1)}. ${num(line.quantity)} × ${localize(product.name)}${opts ? ` (${opts})` : ""} — QAR ${num(unit * line.quantity)}`;
-    }),
-    "",
-    `${t("Total items", "إجمالي الأصناف")}: ${num(count)}`,
-    `${t("Total", "الإجمالي")}: QAR ${num(total)}`,
-    `${t("Order type", "نوع الطلب")}: ${orderType === "pickup" ? t("Pick up at café (Al Wakra Souq)", "استلام من المقهى (سوق الوكرة)") : t("Dine in at café", "داخل المقهى")}`,
-    ...(orderType === "dine-in" && tableNumber.trim() ? [`${t("Table", "الطاولة")}: ${tableNumber.trim()}`] : []),
-    ...(customerName.trim() ? [`${t("Name", "الاسم")}: ${customerName.trim()}`] : []),
-    ...(note.trim() ? [`${t("Barista note", "ملاحظة للباريستا")}: ${note.trim()}`] : []),
-    "",
-    t("Please confirm when the order is ready. Payment at the counter.", "يرجى التأكيد عند جاهزية الطلب. الدفع عند الكاونتر."),
-  ].join("\n");
-
-  const copyOrder = async () => {
+  const copyText = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(message);
+      await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);
     } catch {
       setCopied(false);
     }
   };
+
+  const reorder = (order: CustomerOrder) => {
+    const { lines: nextLines, skipped } = linesFromCustomerOrder(order, livePrices);
+    if (!nextLines.length) {
+      setNotice(t("Those items are currently unavailable.", "هذه الأصناف غير متوفرة حالياً."));
+      return;
+    }
+    let addedCount = 0;
+    for (const line of nextLines) {
+      if (add(line)) addedCount += line.quantity;
+    }
+    setJustSent(null);
+    setError("");
+    if (skipped.length > 0) {
+      setNotice(
+        t(
+          `Added available items. Skipped unavailable: ${skipped.map(localize).join(", ")}.`,
+          `أضفنا الأصناف المتوفرة. تم تخطي غير المتوفر: ${skipped.map(localize).join("، ")}.`,
+        ),
+      );
+    } else if (addedCount > 0) {
+      setNotice(
+        t(
+          `Added ${addedCount} ${addedCount === 1 ? "item" : "items"} from Order ${order.number}.`,
+          `تمت إضافة ${num(addedCount)} من طلب ${num(order.number)}.`,
+        ),
+      );
+    }
+  };
+
+  const editingLine = editingKey ? lines.find((line) => menuOrderLineKey(line) === editingKey) : undefined;
+  const editingProduct = editingLine ? findProduct(editingLine.id) : undefined;
+  const confirmedOrder = justSent ? orders.find((order) => order.id === justSent.id) : undefined;
 
   return (
     <section className="container inner-page bean-basket" aria-labelledby="menu-order-title">
@@ -291,55 +761,116 @@ export function MenuOrderPage() {
         </Link>
       </div>
 
-      {orders.length > 0 && (
-        <section className="table-orders menu-live-orders" aria-labelledby="website-orders-title" aria-live="polite">
-          <h2 id="website-orders-title">{t("Your recent orders", "طلباتك الأخيرة")}</h2>
-          {orders.map((order) => (
-            <article key={order.id} className="table-card">
-              <header>
-                <strong>
-                  {t(`Order ${order.number}`, `طلب ${num(order.number)}`)} · {order.table}
-                </strong>
-                <span className="table-status" data-status={order.status}>
-                  {statusText[order.status]}
-                </span>
-              </header>
-              <ul>
-                {order.items.map((item, index) => (
-                  <li key={index}>
-                    {num(item.quantity)} × {language === "ar" ? item.name_ar : item.name}
-                    {Object.keys(item.options).length > 0 && ` (${optionText(item.id, item.options)})`}
-                  </li>
-                ))}
-              </ul>
-              <Price amount={order.total} />
-            </article>
-          ))}
-        </section>
+      {justSent && (
+        <div
+          ref={confirmRef}
+          tabIndex={-1}
+          role="status"
+          className="order-confirmation"
+          aria-labelledby="order-confirm-title"
+        >
+          <div className="order-confirmation-head">
+            <CheckCircle2 size={24} aria-hidden="true" />
+            <div>
+              <h2 id="order-confirm-title">
+                {confirmedOrder
+                  ? t(`Order ${confirmedOrder.number} received`, `تم استلام الطلب ${num(confirmedOrder.number)}`)
+                  : t("Order sent to the café", "تم إرسال طلبك إلى المقهى")}
+              </h2>
+              <p>
+                {confirmedOrder
+                  ? `${formatOrderTableLabel(confirmedOrder.table, language)} · ${t("Pay at the counter.", "الدفع عند الكاونتر.")}`
+                  : t("Show our staff if your order does not appear below. Pay at the counter.", "أخبر موظفينا إن لم يظهر طلبك أدناه. الدفع عند الكاونتر.")}
+              </p>
+            </div>
+          </div>
+          {confirmedOrder && <OrderProgress status={confirmedOrder.status} />}
+          <div className="order-confirmation-actions">
+            <button type="button" className="text-link" onClick={() => void copyText(justSent.summary)}>
+              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+              {copied ? t("Summary copied", "تم نسخ الملخص") : t("Copy summary", "نسخ الملخص")}
+            </button>
+            <Link href="/menu" className="text-link">
+              {t("Browse menu", "تصفّح القائمة")} <Arrow />
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {undo && (
+        <div
+          className="order-undo-bar"
+          role="status"
+          onFocus={pauseUndo}
+          onPointerEnter={pauseUndo}
+        >
+          <span>
+            {undo.kind === "clear"
+              ? t(`Cleared ${undo.count} items.`, `تم إفراغ ${num(undo.count)} أصناف.`)
+              : t(`Removed ${localize(undo.label)}.`, `تم حذف ${localize(undo.label)}.`)}
+          </span>
+          <div className="order-undo-actions">
+            <button type="button" className="text-link" onClick={applyUndo}>
+              <Undo2 size={16} aria-hidden="true" />
+              {t("Undo", "تراجع")}
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => {
+                pauseUndo();
+                setUndo(null);
+              }}
+              aria-label={t("Dismiss", "إخفاء")}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {notice && !undo && (
+        <p role="status" className="order-notice">
+          {notice}
+        </p>
       )}
 
       {!lines.length ? (
-        <div className="bean-basket-empty">
-          <ShoppingBag size={36} aria-hidden="true" />
-          <h2>{t("Your order is empty", "طلبك فارغ")}</h2>
-          <p>{t("Browse the menu, choose your drinks or desserts, and send your order to the café.", "تصفّح القائمة، اختر مشروباتك أو حلوياتك، وأرسل طلبك إلى المقهى.")}</p>
-          <Link href="/menu" className="button">
-            {t("Browse menu", "تصفّح القائمة")} <Arrow />
-          </Link>
-        </div>
+        !justSent && (
+          <div className="bean-basket-empty">
+            <ShoppingBag size={36} aria-hidden="true" />
+            <h2>{t("Your order is empty", "طلبك فارغ")}</h2>
+            <p>{t("Browse the menu, choose your drinks or desserts, and send your order to the café.", "تصفّح القائمة، اختر مشروباتك أو حلوياتك، وأرسل طلبك إلى المقهى.")}</p>
+            <Link href="/menu" className="button">
+              {t("Browse menu", "تصفّح القائمة")} <Arrow />
+            </Link>
+          </div>
+        )
       ) : (
         <div className="bean-basket-layout">
           <div className="bean-basket-lines">
             <p className="bean-note">{t("Tell our staff about any allergies in your note before sending.", "أخبر موظفينا بأي حساسية في الملاحظة قبل الإرسال.")}</p>
+            {hasPriceChange && (
+              <p role="status" className="order-notice">
+                {t("One or more prices were updated to match today's menu.", "تم تحديث سعر صنف أو أكثر ليطابق القائمة الحالية.")}
+              </p>
+            )}
+            {unavailableLines.length > 0 && (
+              <p role="alert" className="product-order-feedback is-error">
+                {t("Remove sold-out items before sending your order.", "احذف الأصناف غير المتوفرة قبل إرسال طلبك.")}
+              </p>
+            )}
             {lines.map((line) => {
               const key = menuOrderLineKey(line);
               const product = findProduct(line.id);
               if (!product) return null;
               const name = localize(product.name);
               const opts = optionTextOfOrderItem(product, line.options, localize, sep);
-              const unit = priceOfOrderItem(product, line.options) ?? 0;
+              const soldOut = !isOrderProductAvailable(product, livePrices);
+              const unit = priceOfOrderItem(product, line.options, livePrices) ?? 0;
+              const canEdit = choiceGroups(product).length > 0 && !soldOut;
               return (
-                <article className="bean-basket-line menu-order-line" key={key}>
+                <article className={`bean-basket-line menu-order-line${soldOut ? " is-sold-out" : ""}`} key={key}>
                   <Link href={`/product/${product.id}`} className="menu-order-photo" aria-label={name}>
                     {product.image ? (
                       <MenuPhoto name={product.image} sizes="110px" />
@@ -352,35 +883,59 @@ export function MenuOrderPage() {
                       <Link href={`/product/${product.id}`}>{name}</Link>
                     </h2>
                     {opts && <p>{opts}</p>}
-                    <span className="bean-line-price">
-                      <Price amount={unit * line.quantity} />
-                    </span>
+                    {soldOut ? (
+                      <p className="product-order-feedback is-error">{t("Sold out", "نفد حالياً")}</p>
+                    ) : (
+                      <span className="bean-line-price">
+                        <Price amount={unit * line.quantity} />
+                      </span>
+                    )}
                     <div className="bean-basket-line-actions">
-                      <div className="bean-quantity">
+                      {!soldOut && (
+                        <div className="bean-quantity">
+                          <button
+                            type="button"
+                            disabled={sending || line.quantity <= 1}
+                            onClick={() => change(key, line.quantity - 1)}
+                            aria-label={t(`Remove one ${product.name[0]}`, `أنقص واحداً من ${product.name[1]}`)}
+                          >
+                            −
+                          </button>
+                          <output aria-live="polite">{num(line.quantity)}</output>
+                          <button
+                            type="button"
+                            disabled={sending || line.quantity >= MAX_ORDER_QUANTITY}
+                            onClick={() => change(key, line.quantity + 1)}
+                            aria-label={t(`Add one ${product.name[0]}`, `أضف واحداً من ${product.name[1]}`)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
+                      {canEdit && (
                         <button
                           type="button"
-                          disabled={sending || line.quantity <= 1}
-                          onClick={() => change(key, line.quantity - 1)}
-                          aria-label={t(`Remove one ${name}`, `أنقص واحداً من ${name}`)}
+                          className="text-link order-edit-link"
+                          disabled={sending}
+                          onClick={() => setEditingKey(key)}
+                          aria-label={t(`Edit options for ${product.name[0]}`, `تعديل خيارات ${product.name[1]}`)}
                         >
-                          −
+                          <Pencil size={15} aria-hidden="true" />
+                          <span>{t("Edit", "تعديل")}</span>
                         </button>
-                        <output aria-live="polite">{num(line.quantity)}</output>
-                        <button
-                          type="button"
-                          disabled={sending || line.quantity >= MAX_ORDER_QUANTITY}
-                          onClick={() => change(key, line.quantity + 1)}
-                          aria-label={t(`Add one ${name}`, `أضف واحداً من ${name}`)}
-                        >
-                          +
-                        </button>
-                      </div>
+                      )}
                       <button
                         className="icon-button bean-remove"
                         type="button"
                         disabled={sending}
-                        onClick={() => remove(key)}
-                        aria-label={t(`Remove ${name}`, `احذف ${name}`)}
+                        onClick={() => {
+                          const snapshot = [...lines];
+                          remove(key);
+                          setError("");
+                          setNotice("");
+                          scheduleUndo({ kind: "item", label: product.name, snapshot });
+                        }}
+                        aria-label={t(`Remove ${product.name[0]}`, `احذف ${product.name[1]}`)}
                       >
                         <Trash2 size={18} aria-hidden="true" />
                       </button>
@@ -389,11 +944,70 @@ export function MenuOrderPage() {
                 </article>
               );
             })}
+
             <div className="menu-order-footer-actions">
-              <button type="button" className="text-link" disabled={sending} onClick={clear}>
+              <button
+                type="button"
+                className="text-link"
+                disabled={sending}
+                onClick={() => {
+                  const snapshot = [...lines];
+                  const prevCount = liveCount;
+                  clear();
+                  setError("");
+                  setNotice("");
+                  scheduleUndo({ kind: "clear", count: prevCount, snapshot });
+                }}
+              >
                 {t("Clear order", "إفراغ الطلب")}
               </button>
             </div>
+
+            {pairings.length > 0 && (
+              <section className="order-pairings" aria-labelledby="order-pairings-title">
+                <h2 id="order-pairings-title">{t("Often paired with", "يُقدّم غالباً مع")}</h2>
+                <ul>
+                  {pairings.map((item) => {
+                    const price = priceOfOrderItem(item, {}, livePrices);
+                    const hasChoices = choiceGroups(item).length > 0;
+                    return (
+                      <li key={item.id}>
+                        {item.image && (
+                          <span className="order-pairing-thumb">
+                            <MenuPhoto name={item.image} sizes="56px" />
+                          </span>
+                        )}
+                        <div className="order-pairing-copy">
+                          <Link href={`/product/${item.id}`}>{localize(item.name)}</Link>
+                          {price !== undefined && <Price amount={price} />}
+                        </div>
+                        <button
+                          type="button"
+                          className="button secondary order-pairing-add"
+                          disabled={sending}
+                          aria-label={t(`Add ${item.name[0]}`, `أضف ${item.name[1]}`)}
+                          onClick={() => {
+                            if (hasChoices) {
+                              setPairingProduct(item);
+                              return;
+                            }
+                            const ok = add({ id: item.source.id, quantity: 1, options: {} });
+                            setNotice(
+                              ok
+                                ? t(`Added ${localize(item.name)}.`, `تمت إضافة ${localize(item.name)}.`)
+                                : t("Order limit reached.", "تم بلوغ حد الطلب."),
+                            );
+                          }}
+                        >
+                          <Plus size={16} aria-hidden="true" />
+                          <span>{t("Add", "أضف")}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
           </div>
 
           <section className="bean-basket-summary" aria-labelledby="menu-order-summary-title">
@@ -401,59 +1015,116 @@ export function MenuOrderPage() {
             <dl>
               <div>
                 <dt>{t("Items", "الأصناف")}</dt>
-                <dd>{num(count)}</dd>
+                <dd>{num(liveCount)}</dd>
               </div>
               <div>
                 <dt>{t("Total", "الإجمالي")}</dt>
-                <dd><Price amount={total} /></dd>
+                <dd><Price amount={liveTotal} /></dd>
               </div>
             </dl>
 
-            <label className="bean-input-label">
-              {t("Order type", "نوع الطلب")}
-              <select value={orderType} disabled={sending} onChange={(e) => setOrderType(e.target.value as "pickup" | "dine-in")}>
-                <option value="pickup">{t("Pick up at café (Al Wakra Souq)", "استلام من المقهى (سوق الوكرة)")}</option>
-                <option value="dine-in">{t("Dine in (at a table)", "داخل المقهى (على الطاولة)")}</option>
-              </select>
-            </label>
+            <fieldset className="order-type-fieldset">
+              <legend>{t("Order type", "نوع الطلب")}</legend>
+              <div className="order-segmented">
+                <label>
+                  <input
+                    type="radio"
+                    name="order-type"
+                    value="pickup"
+                    disabled={sending}
+                    checked={draft.orderType === "pickup"}
+                    onChange={() => updateDraft({ orderType: "pickup" })}
+                  />
+                  <span>{t("Pick up", "استلام")}</span>
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="order-type"
+                    value="dine-in"
+                    disabled={sending}
+                    checked={draft.orderType === "dine-in"}
+                    onChange={() => updateDraft({ orderType: "dine-in" })}
+                  />
+                  <span>{t("Dine in", "داخل المقهى")}</span>
+                </label>
+              </div>
+            </fieldset>
 
-            {orderType === "dine-in" && (
-              <label className="bean-input-label">
-                {t("Table number (optional)", "رقم الطاولة (اختياري)")}
+            {draft.orderType === "dine-in" && (
+              <div className="bean-input-label">
+                <label htmlFor={ids.table}>{t("Table number (optional)", "رقم الطاولة (اختياري)")}</label>
                 <input
-                  value={tableNumber}
-                  maxLength={30}
+                  id={ids.table}
+                  value={draft.tableNumber}
+                  maxLength={MAX_NAME_LENGTH}
                   disabled={sending}
+                  enterKeyHint="next"
                   placeholder={t("e.g. Table 4", "مثلاً طاولة ٤")}
-                  onChange={(e) => setTableNumber(e.target.value)}
+                  onChange={(e) => updateDraft({ tableNumber: e.target.value })}
                 />
-              </label>
+              </div>
             )}
 
-            <label className="bean-input-label">
-              {t("Your name (optional)", "اسمك (اختياري)")}
+            <div className="bean-input-label">
+              <label htmlFor={ids.name}>{t("Your name (optional)", "اسمك (اختياري)")}</label>
               <input
-                value={customerName}
-                maxLength={30}
+                id={ids.name}
+                value={draft.customerName}
+                maxLength={MAX_NAME_LENGTH}
                 disabled={sending}
                 autoComplete="name"
-                onChange={(e) => setCustomerName(e.target.value)}
+                enterKeyHint="next"
+                onChange={(e) => updateDraft({ customerName: e.target.value })}
               />
-            </label>
+            </div>
 
-            <label className="bean-input-label">
-              {t("Note for the barista (optional)", "ملاحظة للباريستا (اختياري)")}
+            <div className="bean-input-label">
+              <label htmlFor={ids.note}>{t("Note for the barista (optional)", "ملاحظة للباريستا (اختياري)")}</label>
+              <span id={ids.noteHint} className="order-field-hint">
+                {t("Allergies, ice, sweetness, or special requests.", "حساسية أو ثلج أو حلاوة أو طلب خاص.")}
+              </span>
+              {noteChips.length > 0 && (
+                <div className="order-note-chips" role="group" aria-label={t("Quick preferences", "تفضيلات سريعة")}>
+                  {noteChips.map((chip) => {
+                    const phrase = localize(chip);
+                    const pressed = hasNotePhrase(draft.note, phrase);
+                    return (
+                      <button
+                        key={chip[0]}
+                        type="button"
+                        disabled={sending}
+                        aria-pressed={pressed}
+                        onClick={() => updateDraft({ note: toggleNotePhrase(draft.note, phrase, sep) })}
+                      >
+                        {phrase}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <textarea
+                id={ids.note}
                 rows={2}
-                maxLength={300}
+                maxLength={MAX_NOTE_LENGTH}
                 disabled={sending}
+                aria-describedby={ids.noteHint}
                 placeholder={t("Less ice, allergies, or special request", "ثلج أقل، حساسية، أو طلب خاص")}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
+                value={draft.note}
+                onChange={(e) => updateDraft({ note: e.target.value })}
               />
-            </label>
+              {draft.note.length >= 220 && (
+                <small className="order-char-count">
+                  {num(draft.note.length)} / {num(MAX_NOTE_LENGTH)}
+                </small>
+              )}
+            </div>
 
-            {error && <p role="alert" className="product-order-feedback is-error">{error}</p>}
+            {error && (
+              <p id={ids.error} role="alert" className="product-order-feedback is-error">
+                {error}
+              </p>
+            )}
 
             <div className="menu-order-submit-group">
               {ordersLive ? (
@@ -461,10 +1132,12 @@ export function MenuOrderPage() {
                   <button
                     type="button"
                     className="button"
-                    disabled={sending}
+                    disabled={sending || unavailableLines.length > 0}
+                    aria-describedby={error ? ids.error : undefined}
                     onClick={() => void sendDirect()}
                   >
                     {sending ? t("Sending order…", "جارٍ إرسال الطلب…") : t("Send order to café", "أرسل الطلب إلى المقهى")}
+                    {!sending && <Price amount={liveTotal} />}
                   </button>
                   {error && (
                     <a
@@ -489,7 +1162,7 @@ export function MenuOrderPage() {
                     <WhatsAppIcon />
                     {t("Send order via WhatsApp", "أرسل الطلب عبر واتساب")}
                   </a>
-                  <button type="button" className="button secondary" onClick={() => void copyOrder()}>
+                  <button type="button" className="button secondary" onClick={() => void copyText(message)}>
                     {copied ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
                     {copied ? t("Order copied", "تم نسخ الطلب") : t("Copy order", "انسخ الطلب")}
                   </button>
@@ -510,6 +1183,65 @@ export function MenuOrderPage() {
             </p>
           </section>
         </div>
+      )}
+
+      {orders.length > 0 && (
+        <section className="table-orders menu-live-orders" aria-labelledby="website-orders-title" aria-live="polite">
+          <h2 id="website-orders-title">{t("Your recent orders", "طلباتك الأخيرة")}</h2>
+          {orders.map((order) => (
+            <article key={order.id} className="table-card">
+              <header>
+                <strong>
+                  {t(`Order ${order.number}`, `طلب ${num(order.number)}`)} · {formatOrderTableLabel(order.table, language)}
+                </strong>
+                <span className="table-status" data-status={order.status}>
+                  {statusText[order.status]}
+                </span>
+              </header>
+              <OrderProgress status={order.status} />
+              <ul>
+                {order.items.map((item, index) => (
+                  <li key={index}>
+                    {num(item.quantity)} × {language === "ar" ? item.name_ar : item.name}
+                    {Object.keys(item.options).length > 0 && ` (${optionText(item.id, item.options)})`}
+                  </li>
+                ))}
+              </ul>
+              <footer className="order-card-footer">
+                <Price amount={order.total} />
+                <button type="button" className="text-link" onClick={() => reorder(order)}>
+                  <RotateCcw size={15} aria-hidden="true" />
+                  <span>{t("Order again", "اطلب مرة أخرى")}</span>
+                </button>
+              </footer>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {editingLine && editingProduct && (
+        <OrderItemSheet
+          product={editingProduct}
+          initialOptions={editingLine.options}
+          initialQuantity={editingLine.quantity}
+          livePrices={livePrices}
+          submitLabel={["Save changes", "حفظ التعديلات"]}
+          onSubmit={(next) => replace(menuOrderLineKey(editingLine), next)}
+          onClose={() => setEditingKey(null)}
+        />
+      )}
+
+      {pairingProduct && (
+        <OrderItemSheet
+          product={pairingProduct}
+          livePrices={livePrices}
+          onSubmit={(next) => {
+            const ok = add(next);
+            if (ok) setNotice(t(`Added ${localize(pairingProduct.name)}.`, `تمت إضافة ${localize(pairingProduct.name)}.`));
+            return ok;
+          }}
+          onClose={() => setPairingProduct(null)}
+        />
       )}
     </section>
   );

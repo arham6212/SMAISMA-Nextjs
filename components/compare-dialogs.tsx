@@ -1,10 +1,12 @@
 "use client";
 
-import { Check, Coffee, Search, X } from "lucide-react";
+import { Check, Coffee, Search, ShoppingBag, X } from "lucide-react";
+import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { categories, comparable, type Product } from "../lib/catalogue";
 import { temperatureNames } from "../lib/menu-copy";
 import { choiceGroups } from "../lib/orders";
+import { useMenuOrder } from "./menu-order";
 import { MenuPhoto, Price, useLocale } from "./ui";
 
 export function servings(product: Product) {
@@ -96,8 +98,10 @@ export function DrinkSearch({ current, other, pick }: {
 
 export function CounterCard({ product, initialTemperature }: { product: Product; initialTemperature?: string }) {
   const { t, localize } = useLocale();
+  const order = useMenuOrder();
   const [choices, setChoices] = useState<Record<string, string>>(initialTemperature ? { temperature: initialTemperature } : {});
   const [ready, setReady] = useState(false);
+  const [added, setAdded] = useState<"idle" | "ok" | "limit">("idle");
   const ticket = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (ready) ticket.current?.focus();
@@ -107,6 +111,16 @@ export function CounterCard({ product, initialTemperature }: { product: Product;
   const price = selected.find(item => item?.price != null)?.price;
   const fixed = servings(product);
   const labels = [...(fixed.length === 1 ? fixed : []), ...selected.flatMap((item, i) => item ? [item.label] : groups[i].prompt ? [groups[i].prompt] : [])];
+  const orderable = product.source.available !== false && product.price !== undefined;
+  const addSelection = () => {
+    const cleanOptions: Record<string, string> = {};
+    for (const group of groups) {
+      const value = choices[group.id] || (!group.prompt ? group.choices[0]?.id : "");
+      if (value) cleanOptions[group.id] = value;
+    }
+    const ok = order.add({ id: product.source.id, quantity: 1, options: cleanOptions });
+    setAdded(ok ? "ok" : "limit");
+  };
   return <div className="counter-card">
     <div className="counter-product">
       {product.image && <MenuPhoto name={product.image} sizes="100px" />}
@@ -119,7 +133,7 @@ export function CounterCard({ product, initialTemperature }: { product: Product;
     {groups.length > 0 && !ready ? <form onSubmit={event => { event.preventDefault(); setReady(true); }}>
       {groups.map(group => <label key={group.id}>{localize(group.label)}
         <select required={group.required || !group.prompt} value={choices[group.id] ?? ""}
-          onChange={event => setChoices({ ...choices, [group.id]: event.target.value })}>
+          onChange={event => { setChoices({ ...choices, [group.id]: event.target.value }); setAdded("idle"); }}>
           <option value="">{group.prompt ? localize(group.prompt) : t("Choose", "اختر")}</option>
           {group.choices.map(option => <option key={option.id} value={option.id}>
             {localize(option.label)}{option.price != null && t(` · QAR ${option.price}`, ` · ${option.price.toLocaleString("ar-QA")} ر.ق`)}
@@ -133,8 +147,18 @@ export function CounterCard({ product, initialTemperature }: { product: Product;
         <p lang="ar" dir="rtl">{labels.map(label => label[1]).join(" · ")}</p>
       </>}
       <strong>{t("Show this screen to your barista.", "أرِ هذه الشاشة للباريستا.")}</strong>
-      {groups.length > 0 && <button type="button" className="text-link" onClick={() => setReady(false)}>{t("Edit choices", "تعديل الخيارات")}</button>}
+      {orderable && (
+        <div className="counter-order-actions">
+          <button type="button" className="button" onClick={addSelection}>
+            <ShoppingBag size={17} aria-hidden="true" />
+            {added === "ok" ? t("Added — add another", "تمت الإضافة — أضف آخر") : t("Add to order", "أضف إلى الطلب")}
+          </button>
+          {added === "ok" && <Link href="/order" className="text-link">{t("View order", "عرض الطلب")}</Link>}
+          {added === "limit" && <span role="alert" className="product-order-feedback is-error">{t("Order limit reached.", "تم بلوغ حد الطلب.")}</span>}
+        </div>
+      )}
+      {groups.length > 0 && <button type="button" className="text-link" onClick={() => { setReady(false); setAdded("idle"); }}>{t("Edit choices", "تعديل الخيارات")}</button>}
     </div>}
-    <small>{t("No order has been sent. Confirm availability and price at the counter.", "لم يُرسل أي طلب. تأكد من التوفر والسعر عند الكاونتر.")}</small>
+    <small>{t("Use Add to order to send directly, or show this screen at the counter.", "استخدم أضف إلى الطلب للإرسال المباشر، أو أرِ هذه الشاشة عند الكاونتر.")}</small>
   </div>;
 }

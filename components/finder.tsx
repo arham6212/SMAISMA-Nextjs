@@ -9,6 +9,7 @@ import { drinkFacts } from "../lib/compare";
 import { mojitoFlavors, recommendDrinks, tasteAttributes, type DrinkFamily, type OtherDrinkStyle, type Serving, type TeaStyle } from "../lib/drink-discovery";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
 import { CompareDialog, CounterCard, DrinkPrice, servings } from "./compare-dialogs";
+import { MenuOrderBar } from "./menu-order";
 import "./finder.css";
 import { Arrow, MenuPhoto, useLocale } from "./ui";
 
@@ -335,5 +336,6 @@ function FinderResult({ matches, serving, preference, recap }: {
     {counter && <CompareDialog title={t("At the counter", "عند الكاونتر")} dismiss={() => setCounter(false)}>
       <CounterCard product={product} initialTemperature={preferred} />
     </CompareDialog>}
+    <MenuOrderBar placement="standalone" />
   </section>;
 }

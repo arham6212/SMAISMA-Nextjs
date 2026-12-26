@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, LayoutGrid, List, Play, Search, ShoppingBag, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowLeftRight, LayoutGrid, List, Play, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
-import { defaultOrderOptions, MAX_ORDER_QUANTITY, priceOfOrderItem } from "../lib/menu-order";
+import { defaultOrderOptions, MAX_ORDER_QUANTITY, menuOrderLineKey, priceOfOrderItem } from "../lib/menu-order";
 import { choiceGroups, type OrderOptions } from "../lib/orders";
-import { MenuOrderBar, MenuOrderLink, useMenuOrder } from "./menu-order";
+import { MenuOrderBar, MenuOrderLink, OrderItemSheet, OrderOptionsFields, useMenuOrder } from "./menu-order";
 import { CompareDrinkLink, MenuPhoto, Price, ProductCard, useLocale } from "./ui";
 import { SpecialsBanner } from "./visit";
 import { ingredientName } from "../lib/menu-copy";
@@ -25,9 +25,81 @@ function filterSuffix({ query, serving, budget }: typeof defaults) {
   return params.size ? `?${params}` : "";
 }
 
+function MenuQuickAdd({
+  product,
+  onConfigure,
+  onLimit,
+}: {
+  product: Product;
+  onConfigure: (product: Product) => void;
+  onLimit: () => void;
+}) {
+  const { t, language } = useLocale();
+  const order = useMenuOrder();
+  if (product.source.available === false || product.price === undefined) return null;
+  const hasChoices = choiceGroups(product).length > 0;
+  const inOrder = order.quantityOf(product.source.id);
+  const singleLine = !hasChoices ? order.singleLineOf(product.source.id) : undefined;
+  const num = (value: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(value);
+
+  if (singleLine && !hasChoices) {
+    const key = menuOrderLineKey(singleLine);
+    return (
+      <div className="bean-quantity menu-quick-stepper">
+        <button
+          type="button"
+          onClick={() => (singleLine.quantity <= 1 ? order.remove(key) : order.change(key, singleLine.quantity - 1))}
+          aria-label={t(`Remove one ${product.name[0]}`, `أنقص واحداً من ${product.name[1]}`)}
+        >
+          −
+        </button>
+        <output aria-live="off">{num(singleLine.quantity)}</output>
+        <button
+          type="button"
+          disabled={singleLine.quantity >= MAX_ORDER_QUANTITY}
+          onClick={() => {
+            if (!order.add({ id: product.source.id, quantity: 1, options: {} })) onLimit();
+          }}
+          aria-label={t(`Add one ${product.name[0]}`, `أضف واحداً من ${product.name[1]}`)}
+        >
+          +
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className="menu-quick-add"
+      data-added={inOrder > 0 || undefined}
+      onClick={() => {
+        if (hasChoices) {
+          onConfigure(product);
+        } else if (!order.add({ id: product.source.id, quantity: 1, options: {} })) {
+          onLimit();
+        }
+      }}
+      aria-label={
+        inOrder > 0
+          ? t(`Add another ${product.name[0]}, ${inOrder} in order`, `أضف ${product.name[1]} آخر، في الطلب ${num(inOrder)}`)
+          : hasChoices
+            ? t(`Choose options and add ${product.name[0]}`, `اختر خيارات وأضف ${product.name[1]}`)
+            : t(`Add ${product.name[0]} to order`, `أضف ${product.name[1]} إلى الطلب`)
+      }
+    >
+      <Plus size={16} aria-hidden="true" />
+      <span>{inOrder > 0 ? num(inOrder) : t("Add", "أضف")}</span>
+    </button>
+  );
+}
+
 export function Catalogue({ category }: { category?: string }) {
   const { localize, t, language } = useLocale();
   const [filters, setFilters] = useState(defaults);
+  const [configuring, setConfiguring] = useState<Product | null>(null);
+  const [limitNotice, setLimitNotice] = useState(false);
+  const order = useMenuOrder();
   const { query, serving, budget } = filters;
   const suffix = filterSuffix(filters);
   function update(changes: Partial<typeof defaults>) {
@@ -66,10 +138,20 @@ export function Catalogue({ category }: { category?: string }) {
     return !filter || [...product.name, ...product.profile, ...(product.preparation?.title ?? [])]
       .some(name => name.toLocaleLowerCase().includes(filter));
   });
-  const card = (product: Product, heading: "h2" | "h3") => <div className="menu-entry" key={product.id}>
-    <ProductCard compact={compact} product={product} heading={heading}
-      menuReturn={category || suffix ? `/menu${category ? "/" + category : ""}${suffix}` : undefined} />
-  </div>;
+  const card = (product: Product, heading: "h2" | "h3") => (
+    <div className="menu-entry" key={product.id}>
+      <ProductCard compact={compact} product={product} heading={heading}
+        menuReturn={category || suffix ? `/menu${category ? "/" + category : ""}${suffix}` : undefined} />
+      <MenuQuickAdd
+        product={product}
+        onConfigure={setConfiguring}
+        onLimit={() => {
+          setLimitNotice(true);
+          setTimeout(() => setLimitNotice(false), 4000);
+        }}
+      />
+    </div>
+  );
   const selectedCategory = categories.find(({ id }) => id === category);
   const groups = categories.map((item) => ({
     ...item,
@@ -107,6 +189,11 @@ export function Catalogue({ category }: { category?: string }) {
       </div>
     </div>
     <SpecialsBanner />
+    {limitNotice && (
+      <p role="alert" className="product-order-feedback is-error">
+        {t("Order limit reached. Open your order to review quantities.", "تم بلوغ حد الطلب. افتح طلبك لمراجعة الكميات.")}
+      </p>
+    )}
     <div className="catalogue-filters">
       <div className="search catalogue-search" role="search"><Search size={18} aria-hidden="true" />
         <input ref={searchRef} type="search" value={query} placeholder={selectedCategory ? t("Search this category", "ابحث في هذا القسم") : t("Search menu", "ابحث في القائمة")}
@@ -153,6 +240,13 @@ export function Catalogue({ category }: { category?: string }) {
         <p role="status" className="empty">{t("No matches. Try removing a filter or browsing the full menu.", "لا توجد نتائج. جرّب إزالة أحد الخيارات أو تصفّح القائمة كاملة.")}</p>
         {category && <Link className="button secondary" href="/menu">{t("View full menu", "عرض القائمة الكاملة")}</Link>}
       </div>}
+    {configuring && (
+      <OrderItemSheet
+        product={configuring}
+        onSubmit={(line) => order.add(line)}
+        onClose={() => setConfiguring(null)}
+      />
+    )}
     <MenuOrderBar />
   </section>;
 }
@@ -186,11 +280,14 @@ function IngredientQuantities({ reference }: { reference: ReferenceQuantities })
 
 export function ProductPage({ product, initialFlavor }: { product: Product; initialFlavor?: string }) {
   const { t, localize, language } = useLocale();
-  const [flavor, setFlavor] = useState(initialFlavor);
+  const namePrefix = useId();
+  const optionsRef = useRef<HTMLDivElement>(null);
   const [options, setOptions] = useState<OrderOptions>(() => defaultOrderOptions(product, initialFlavor));
   const [quantity, setQuantity] = useState(1);
-  const [orderStatus, setOrderStatus] = useState<"idle" | "added" | "limit" | "missing-required">("idle");
+  const [orderStatus, setOrderStatus] = useState<"idle" | "added" | "limit">("idle");
+  const [missingGroup, setMissingGroup] = useState<string | null>(null);
   const order = useMenuOrder();
+  const flavor = options.flavor;
   const flavorQuery = flavor ? `?flavor=${flavor}` : "";
   const prepareHref = product.preparation ? `/prepare/${product.id}${flavorQuery}` : undefined;
   const category = categories.find((item) => item.id === product.category);
@@ -207,25 +304,25 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
   const hasPreparation = source.preparation.length > 0 || source.variants.some(({ ingredientLayers, preparation }) => ingredientLayers.length || preparation.length);
   const hasQuantities = Boolean(source.referenceQuantities && source.referenceQuantities.ingredients.length > 1);
   const orderable = source.available !== false && product.price !== undefined;
-  const groups = choiceGroups(product).filter((group) => !(group.id === "flavor" && product.flavors));
-  const activeOptions: OrderOptions = {
-    ...options,
-    ...(flavor ? { flavor } : {}),
-  };
-  const missingRequired = groups.some((group) => group.required && !activeOptions[group.id]);
-  const unitPrice = priceOfOrderItem(product, activeOptions);
+  const groups = choiceGroups(product);
+  const unitPrice = priceOfOrderItem(product, options);
+  const inOrder = order.quantityOf(source.id);
   const countFormat = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en");
 
   const addToOrder = () => {
-    if (missingRequired) {
-      setOrderStatus("missing-required");
+    const missing = groups.find((group) => group.required && !options[group.id]);
+    if (missing) {
+      setMissingGroup(missing.id);
+      const firstRadio = optionsRef.current?.querySelector<HTMLInputElement>(`fieldset[data-group-id="${missing.id}"] input`);
+      firstRadio?.focus();
       return;
     }
     const cleanOptions = Object.fromEntries(
-      Object.entries(activeOptions).filter(([, value]) => Boolean(value)),
+      Object.entries(options).filter(([, value]) => Boolean(value)),
     );
     const ok = order.add({ id: source.id, quantity, options: cleanOptions });
     setOrderStatus(ok ? "added" : "limit");
+    if (ok) setQuantity(1);
   };
   return <div className="container inner-page product-page">
     <section className="product-hero" aria-labelledby="product-title">
@@ -243,41 +340,29 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
           </div>
           <div className="product-title-row">
             <h1 id="product-title">{localize(product.name)}</h1>
-            {product.price !== undefined && <Price amount={product.price} />}
+            {unitPrice !== undefined && <Price amount={unitPrice} />}
           </div>
         </div>
         <p className="product-profile">{localize(product.profile)}</p>
         <StoryChips product={product} />
-        {product.flavors && <fieldset className="coffee-flavors">
-          <legend>{t("Choose your flavor", "اختر نكهتك")}</legend>
-          <div className="coffee-flavor-options">
-            {product.flavors.map(({ id, name, color }) => <label className="coffee-flavor" key={id}>
-              <input type="radio" name="coffee-flavor" value={id} checked={flavor === id} onChange={() => { setFlavor(id); setOrderStatus("idle"); }} />
-              <span><i style={{ backgroundColor: color }} aria-hidden="true" />{localize(name)}</span>
-            </label>)}
-          </div>
-        </fieldset>}
-        {orderable && groups.map((group) => <fieldset className="coffee-flavors" key={group.id}>
-          <legend>{localize(group.label)}</legend>
-          <div className="coffee-flavor-options">
-            {group.choices.map((choice) => <label className="coffee-flavor" key={choice.id}>
-              <input
-                type="radio"
-                name={`order-${group.id}`}
-                value={choice.id}
-                checked={activeOptions[group.id] === choice.id}
-                onChange={() => {
-                  setOptions((prev) => ({ ...prev, [group.id]: choice.id }));
-                  setOrderStatus("idle");
-                }}
-              />
-              <span>
-                {localize(choice.label)}
-                {choice.price !== undefined && ` · ${t(`QAR ${choice.price}`, `${countFormat.format(choice.price)} ر.ق`)}`}
-              </span>
-            </label>)}
-          </div>
-        </fieldset>)}
+        <div ref={optionsRef} className="product-options-stack">
+          <OrderOptionsFields
+            groups={orderable ? groups : groups.filter((group) => group.id === "flavor")}
+            value={options}
+            namePrefix={namePrefix}
+            invalidGroupId={missingGroup}
+            onChange={(groupId, choiceId) => {
+              setOptions((prev) => {
+                const next = { ...prev };
+                if (choiceId) next[groupId] = choiceId;
+                else delete next[groupId];
+                return next;
+              });
+              if (missingGroup === groupId) setMissingGroup(null);
+              setOrderStatus("idle");
+            }}
+          />
+        </div>
         {orderable && <div className="product-order-box">
           <div className="product-order-row">
             <div className="bean-quantity">
@@ -305,8 +390,14 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
               {unitPrice !== undefined && <Price amount={unitPrice * quantity} />}
             </button>
           </div>
-          {orderStatus === "missing-required" && <p role="alert" className="product-order-feedback is-error">{t("Please choose a topping before adding.", "يرجى اختيار الإضافة قبل الإضافة إلى الطلب.")}</p>}
-          {orderStatus === "added" && <p role="status" className="product-order-feedback">{t("Added to your order.", "تمت الإضافة إلى طلبك.")}</p>}
+          {orderStatus === "added" && (
+            <p role="status" className="product-order-feedback">
+              {t(
+                `Added. ${inOrder} of this item in your order.`,
+                `تمت الإضافة. في طلبك الآن ${countFormat.format(inOrder)} من هذا الصنف.`,
+              )}
+            </p>
+          )}
           {orderStatus === "limit" && <p role="alert" className="product-order-feedback is-error">{t("Order limit reached. Review your order or reduce quantity.", "تم بلوغ حد الطلب. راجع طلبك أو قلّل الكمية.")}</p>}
           {order.count > 0 && <Link href="/order" className="button secondary product-view-order">
             {t(`View order (${countFormat.format(order.count)})`, `عرض الطلب (${countFormat.format(order.count)})`)} · <Price amount={order.total} />

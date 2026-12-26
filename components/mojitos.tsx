@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import type { Product, Translation } from "../lib/catalogue";
 import { createLiquidSimulation } from "../lib/liquid-simulation";
+import { useMenuOrder } from "./menu-order";
 import { Arrow, CompareDrinkLink, Photo, Price, useLocale } from "./ui";
 
 type MojitoTheme = {
@@ -53,6 +54,7 @@ const mojitoThemes: Record<string, MojitoTheme> = {
 
 export function MojitosShowcase({ products }: { products: Product[] }) {
   const { localize, t, language } = useLocale();
+  const order = useMenuOrder();
   const [index, setIndex] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ambientRef = useRef<HTMLCanvasElement>(null);
@@ -191,6 +193,8 @@ export function MojitosShowcase({ products }: { products: Product[] }) {
   }
 
   const displayWord = localize(theme.word);
+  const activeQty = order.quantityOf(active.source.id);
+  const num = (value: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(value);
 
   return <div className="mojitos-experience">
     <section
@@ -248,8 +252,24 @@ export function MojitosShowcase({ products }: { products: Product[] }) {
           </div>
           {active.profile && <p>{localize(active.profile)}</p>}
           <div className="mojito-card-actions">
-            <Link href={`/product/${active.id}`} className="button">
-              {t("View drink", "عرض المشروب")} <Arrow />
+            {active.source.available !== false && active.price !== undefined ? (
+              <button
+                type="button"
+                className="button"
+                onClick={() => order.add({ id: active.source.id, quantity: 1, options: {} })}
+              >
+                <Plus size={17} aria-hidden="true" />
+                {activeQty > 0
+                  ? t(`Add (${activeQty})`, `أضف (${num(activeQty)})`)
+                  : t("Add to order", "أضف إلى الطلب")}
+              </button>
+            ) : (
+              <Link href={`/product/${active.id}`} className="button">
+                {t("View drink", "عرض المشروب")} <Arrow />
+              </Link>
+            )}
+            <Link href={`/product/${active.id}`} className="text-link">
+              {t("Details", "التفاصيل")} <Arrow />
             </Link>
             <CompareDrinkLink product={active} compact />
           </div>
