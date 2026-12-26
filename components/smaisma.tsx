@@ -18,6 +18,7 @@ import { EventInquiry } from "./catering-inquiry";
 import { CoffeeBeansPage, CoffeeOriginPage, WholesalePage } from "./coffee-beans";
 import { WholesaleInquiry } from "./wholesale-inquiry";
 import { BeanBasketPage } from "./bean-basket";
+import { MenuOrderPage } from "./menu-order";
 import { TableOrder } from "./table-order";
 import { findCoffeeOrigin } from "../lib/coffee-beans";
 
@@ -26,7 +27,7 @@ const PreparationTemperature = dynamic(() => import("./preparation").then((modul
 
 const primaryRoutes = ["menu", "beans", "wholesale", "events", "rewards"];
 const directory = [
-  ["menu", "finder", "compare", "coffee-lab", "menu/mojitos"],
+  ["menu", "order", "finder", "compare", "coffee-lab", "menu/mojitos"],
   ["beans", "beans/basket", "wholesale", "events"],
   ["branches", "story", "rewards", "feedback", "more"],
 ];
@@ -126,6 +127,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
   if (section === "prepare") back = (variant ? `/prepare/${id}` : `/product/${id}`) + flavorQuery;
   if (section === "coffee-lab") back = "/";
   if (section === "product") back = menuReturn;
+  if (section === "order") back = "/menu";
   if (section === "compare") back = "/menu";
   if (section === "beans") back = id ? "/beans" : "/more";
   if (["story", "branches", "events", "wholesale", "feedback"].includes(section)) back = id === "inquiry" ? `/${section}` : "/more";
@@ -139,6 +141,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
       <main id="main-content" tabIndex={-1}>
         {!section && <HomePage header={header} />}
         {section === "menu" && <Catalogue category={id} />}
+        {section === "order" && <MenuOrderPage />}
         {section === "product" && product && <ProductPage key={flavor?.id} product={product} initialFlavor={flavor?.id} />}
         {section === "compare" && <Compare />}
         {section === "finder" && <Finder key={id} showResult={id === "result"} />}

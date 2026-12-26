@@ -7,7 +7,6 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { comparable, type Translation } from "../lib/catalogue";
 import { drinkFacts } from "../lib/compare";
 import { mojitoFlavors, recommendDrinks, tasteAttributes, type DrinkFamily, type OtherDrinkStyle, type Serving, type TeaStyle } from "../lib/drink-discovery";
-import { useSavedMenu, SaveItem } from "./saved-menu";
 import { ingredientName, temperatureNames } from "../lib/menu-copy";
 import { CompareDialog, CounterCard, DrinkPrice, servings } from "./compare-dialogs";
 import "./finder.css";
@@ -260,7 +259,6 @@ function FinderResult({ matches, serving, preference, recap }: {
   recap: ReactNode;
 }) {
   const { t, language, localize } = useLocale();
-  const saved = useSavedMenu();
   const [counter, setCounter] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [{ product, estimatedTemperature }, ...others] = matches;
@@ -294,7 +292,6 @@ function FinderResult({ matches, serving, preference, recap }: {
           <button type="button" className="button" aria-haspopup="dialog" onClick={() => setCounter(true)}>
             {t("Show the barista", "اعرضه للباريستا")} <Arrow />
           </button>
-          <SaveItem product={product} saved={saved} detailed />
           <Link className="text-link" href={`/product/${product.id}`}>{t("Drink details", "تفاصيل المشروب")} <Arrow /></Link>
         </div>
         {metrics.length > 0 && <div className="finder-metrics">
@@ -336,7 +333,7 @@ function FinderResult({ matches, serving, preference, recap }: {
       {!others.length && <Link href={`/compare?left=${encodeURIComponent(product.id)}`}>{t("Compare drinks", "قارن المشروبات")} <ArrowLeftRight size={16} /></Link>}
     </div>
     {counter && <CompareDialog title={t("At the counter", "عند الكاونتر")} dismiss={() => setCounter(false)}>
-      <CounterCard product={product} saved={saved} initialTemperature={preferred} />
+      <CounterCard product={product} initialTemperature={preferred} />
     </CompareDialog>}
   </section>;
 }

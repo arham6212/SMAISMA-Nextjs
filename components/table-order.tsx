@@ -60,7 +60,10 @@ export function TableOrder() {
   </Shell>;
   if (!menu || !token) return <Shell title={t("Scan your table's code", "امسح رمز طاولتك")}>
     <p>{t("To order, scan the QR code on your table. If it doesn't work, please ask our staff.", "للطلب، امسح رمز QR على طاولتك. إذا لم يعمل، يرجى سؤال موظفينا.")}</p>
-    <Link className="button secondary" href="/menu">{t("View the menu", "عرض القائمة")}</Link>
+    <div className="button-row">
+      <Link className="button" href="/order">{t("Order for pickup", "اطلب للاستلام")}</Link>
+      <Link className="button secondary" href="/menu">{t("View the menu", "عرض القائمة")}</Link>
+    </div>
   </Shell>;
 
   const priceOf = (id: string, options: OrderOptions = {}) => {

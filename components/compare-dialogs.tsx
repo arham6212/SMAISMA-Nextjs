@@ -5,10 +5,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { categories, comparable, type Product } from "../lib/catalogue";
 import { temperatureNames } from "../lib/menu-copy";
 import { choiceGroups } from "../lib/orders";
-import { SaveItem, type useSavedMenu } from "./saved-menu";
 import { MenuPhoto, Price, useLocale } from "./ui";
-
-type Saved = ReturnType<typeof useSavedMenu>;
 
 export function servings(product: Product) {
   return [...new Set(product.source.customerConfirmed?.temperatures ?? product.source.variants.map(v => v.temperature))]
@@ -54,18 +51,17 @@ const groups = categories.filter(group => comparable.some(item => item.category 
 const normalize = (value: string) => value.toLowerCase().normalize("NFKD")
   .replace(/\p{M}/gu, "").replace(/[\s-]+/g, "");
 
-export function DrinkSearch({ current, other, saved, pick }: {
-  current?: Product; other?: Product; saved: Saved; pick: (product: Product) => void;
+export function DrinkSearch({ current, other, pick }: {
+  current?: Product; other?: Product; pick: (product: Product) => void;
 }) {
   const { t, localize } = useLocale();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
   const term = normalize(query);
   const matches = comparable.filter(item =>
-    (!filter || (filter === "saved" ? saved.ids.includes(item.id) : item.category === filter)) &&
+    (!filter || item.category === filter) &&
     item.name.some(name => normalize(name).includes(term)));
   const filters = [{ id: "", name: t("All", "الكل") },
-    ...(saved.ids.length ? [{ id: "saved", name: t("Saved", "المحفوظات") }] : []),
     ...groups.map(g => ({ id: g.id, name: localize(g.name) }))];
   return <>
     <div className="drink-search">
@@ -98,7 +94,7 @@ export function DrinkSearch({ current, other, saved, pick }: {
   </>;
 }
 
-export function CounterCard({ product, saved, initialTemperature }: { product: Product; saved: Saved; initialTemperature?: string }) {
+export function CounterCard({ product, initialTemperature }: { product: Product; initialTemperature?: string }) {
   const { t, localize } = useLocale();
   const [choices, setChoices] = useState<Record<string, string>>(initialTemperature ? { temperature: initialTemperature } : {});
   const [ready, setReady] = useState(false);
@@ -137,10 +133,7 @@ export function CounterCard({ product, saved, initialTemperature }: { product: P
         <p lang="ar" dir="rtl">{labels.map(label => label[1]).join(" · ")}</p>
       </>}
       <strong>{t("Show this screen to your barista.", "أرِ هذه الشاشة للباريستا.")}</strong>
-      <div className="button-row">
-        {groups.length > 0 && <button type="button" className="text-link" onClick={() => setReady(false)}>{t("Edit choices", "تعديل الخيارات")}</button>}
-        <SaveItem product={product} saved={saved} detailed />
-      </div>
+      {groups.length > 0 && <button type="button" className="text-link" onClick={() => setReady(false)}>{t("Edit choices", "تعديل الخيارات")}</button>}
     </div>}
     <small>{t("No order has been sent. Confirm availability and price at the counter.", "لم يُرسل أي طلب. تأكد من التوفر والسعر عند الكاونتر.")}</small>
   </div>;

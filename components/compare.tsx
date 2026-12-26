@@ -9,7 +9,6 @@ import { comparable, type Product } from "../lib/catalogue";
 import { drinkFacts, isCoffeeDrink, reasons, similarity, tasteRows, type DrinkFacts, type Reason } from "../lib/compare";
 import { ingredientName } from "../lib/menu-copy";
 import { CompareDialog, CounterCard, DrinkPrice, DrinkSearch, menuPrice, servings } from "./compare-dialogs";
-import { useSavedMenu } from "./saved-menu";
 import type { TasteAttribute, Translation } from "../lib/menu-schema";
 import { Arrow, MenuPhoto, useLocale } from "./ui";
 
@@ -177,7 +176,6 @@ function Comparison({
     return first && second ? [{ first, second }] : [];
   });
 
-  const saved = useSavedMenu();
   const [picker, setPicker] = useState<"left" | "right">();
   const [choice, setChoice] = useState<Product>();
   const [differences, setDifferences] = useState(false);
@@ -236,10 +234,10 @@ function Comparison({
   const dialogs = <>
     {picker && <CompareDialog title={t("Choose a drink", "اختر مشروباً")} dismiss={() => setPicker(undefined)}>
       <DrinkSearch current={picker === "left" ? left : right} other={picker === "left" ? right : left}
-        saved={saved} pick={drink => changeDrink(picker, drink)} />
+        pick={drink => changeDrink(picker, drink)} />
     </CompareDialog>}
     {choice && <CompareDialog title={t("At the counter", "عند الكاونتر")} dismiss={() => setChoice(undefined)}>
-      <CounterCard product={choice} saved={saved} />
+      <CounterCard product={choice} />
     </CompareDialog>}
   </>;
 

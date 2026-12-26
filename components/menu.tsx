@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, LayoutGrid, List, Play, Search, X } from "lucide-react";
+import { ArrowLeftRight, LayoutGrid, List, Play, Search, ShoppingBag, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
+import { defaultOrderOptions, MAX_ORDER_QUANTITY, priceOfOrderItem } from "../lib/menu-order";
+import { choiceGroups, type OrderOptions } from "../lib/orders";
+import { MenuOrderBar, MenuOrderLink, useMenuOrder } from "./menu-order";
 import { CompareDrinkLink, MenuPhoto, Price, ProductCard, useLocale } from "./ui";
-import { SaveItem, useSavedMenu } from "./saved-menu";
 import { SpecialsBanner } from "./visit";
 import { ingredientName } from "../lib/menu-copy";
 import type { ReferenceQuantities } from "../lib/menu-schema";
@@ -13,13 +15,12 @@ import { RecipePreview } from "./recipe-preview";
 import { MojitosShowcase } from "./mojitos";
 import { ProductStorySections, StoryChips } from "./product-story";
 
-const defaults = { query: "", serving: "all" as "all" | "hot" | "cold", savedOnly: false, budget: false };
+const defaults = { query: "", serving: "all" as "all" | "hot" | "cold", budget: false };
 
-function filterSuffix({ query, serving, savedOnly, budget }: typeof defaults) {
+function filterSuffix({ query, serving, budget }: typeof defaults) {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (serving !== "all") params.set("serve", serving);
-  if (savedOnly) params.set("saved", "1");
   if (budget) params.set("budget", "1");
   return params.size ? `?${params}` : "";
 }
@@ -27,7 +28,7 @@ function filterSuffix({ query, serving, savedOnly, budget }: typeof defaults) {
 export function Catalogue({ category }: { category?: string }) {
   const { localize, t, language } = useLocale();
   const [filters, setFilters] = useState(defaults);
-  const { query, serving, savedOnly, budget } = filters;
+  const { query, serving, budget } = filters;
   const suffix = filterSuffix(filters);
   function update(changes: Partial<typeof defaults>) {
     const next = { ...filters, ...changes };
@@ -41,7 +42,6 @@ export function Catalogue({ category }: { category?: string }) {
       setFilters({
         query: params.get("q") ?? "",
         serving: serve === "cold" || serve === "hot" ? serve : "all",
-        savedOnly: params.get("saved") === "1",
         budget: params.get("budget") === "1",
       });
     }
@@ -56,11 +56,9 @@ export function Catalogue({ category }: { category?: string }) {
   const navRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const filter = query.trim().toLocaleLowerCase();
-  const saved = useSavedMenu();
-  const filtered = !!filter || savedOnly || budget || serving !== "all";
+  const filtered = !!filter || budget || serving !== "all";
   const results = products.filter(product => {
     if (category && product.category !== category) return false;
-    if (savedOnly && !saved.ids.includes(product.id)) return false;
     if (budget && (product.price === undefined || product.price > 20)) return false;
     const temperatures = product.source.customerConfirmed?.temperatures ?? product.source.variants.map(v => v.temperature);
     if (serving === "hot" && !temperatures.includes("hot")) return false;
@@ -68,11 +66,9 @@ export function Catalogue({ category }: { category?: string }) {
     return !filter || [...product.name, ...product.profile, ...(product.preparation?.title ?? [])]
       .some(name => name.toLocaleLowerCase().includes(filter));
   });
-  const pair = comparable.filter(item => results.includes(item) && saved.ids.includes(item.id));
   const card = (product: Product, heading: "h2" | "h3") => <div className="menu-entry" key={product.id}>
     <ProductCard compact={compact} product={product} heading={heading}
       menuReturn={category || suffix ? `/menu${category ? "/" + category : ""}${suffix}` : undefined} />
-    <SaveItem product={product} saved={saved} />
   </div>;
   const selectedCategory = categories.find(({ id }) => id === category);
   const groups = categories.map((item) => ({
@@ -107,6 +103,7 @@ export function Catalogue({ category }: { category?: string }) {
       <div className="menu-tools">
         <Link href="/finder" className="text-link">{t("Find my drink", "اختر مشروبي")}</Link>
         <Link href="/compare" className="text-link catalogue-compare"><ArrowLeftRight size={18} aria-hidden="true" />{t("Compare", "قارن")}</Link>
+        <MenuOrderLink />
       </div>
     </div>
     <SpecialsBanner />
@@ -137,17 +134,10 @@ export function Catalogue({ category }: { category?: string }) {
         {value === "hot" ? t("Hot", "ساخن") : t("Cold", "بارد")}
       </button>)}
       <button type="button" aria-pressed={budget} onClick={() => update({ budget: !budget })}>{t("Up to QAR 20", "حتى ٢٠ ر.ق")}</button>
-      <button type="button" aria-pressed={savedOnly} onClick={() => update({ savedOnly: !savedOnly })}>
-        {t("Saved", "المحفوظات")} ({saved.ids.length.toLocaleString(language)})
-      </button>
       {filtered && <button type="button" className="reset-filter" onClick={() => {
         update(defaults); searchRef.current?.focus();
       }}>{t("Reset", "مسح الكل")}</button>}
     </div>
-    {savedOnly && pair.length === 2 && <Link className="text-link saved-pair"
-      href={`/compare?left=${encodeURIComponent(pair[0].id)}&right=${encodeURIComponent(pair[1].id)}`}>
-      <ArrowLeftRight size={16} />{t("Compare", "قارن")} {localize(pair[0].name)} · {localize(pair[1].name)}
-    </Link>}
     {filtered && results.length > 0 && <p className="search-count" role="status">
       {results.length === 1 ? t("1 item found", "تم العثور على صنف واحد") : t(`${results.length} items found`, `تم العثور على ${results.length} أصناف`)}
     </p>}
@@ -160,11 +150,10 @@ export function Catalogue({ category }: { category?: string }) {
         <div className="product-grid">{items.map(product => card(product, "h3"))}</div>
       </section>) :
       <div className="catalogue-empty">
-        <p role="status" className="empty">{savedOnly && !saved.ids.length
-          ? t("Tap the heart on a menu item to save it here.", "اضغط على القلب بجانب الصنف لحفظه هنا.")
-          : t("No matches. Try removing a filter or browsing the full menu.", "لا توجد نتائج. جرّب إزالة أحد الخيارات أو تصفّح القائمة كاملة.")}</p>
+        <p role="status" className="empty">{t("No matches. Try removing a filter or browsing the full menu.", "لا توجد نتائج. جرّب إزالة أحد الخيارات أو تصفّح القائمة كاملة.")}</p>
         {category && <Link className="button secondary" href="/menu">{t("View full menu", "عرض القائمة الكاملة")}</Link>}
       </div>}
+    <MenuOrderBar />
   </section>;
 }
 
@@ -196,9 +185,12 @@ function IngredientQuantities({ reference }: { reference: ReferenceQuantities })
 }
 
 export function ProductPage({ product, initialFlavor }: { product: Product; initialFlavor?: string }) {
-  const saved = useSavedMenu();
-  const { t, localize } = useLocale();
+  const { t, localize, language } = useLocale();
   const [flavor, setFlavor] = useState(initialFlavor);
+  const [options, setOptions] = useState<OrderOptions>(() => defaultOrderOptions(product, initialFlavor));
+  const [quantity, setQuantity] = useState(1);
+  const [orderStatus, setOrderStatus] = useState<"idle" | "added" | "limit" | "missing-required">("idle");
+  const order = useMenuOrder();
   const flavorQuery = flavor ? `?flavor=${flavor}` : "";
   const prepareHref = product.preparation ? `/prepare/${product.id}${flavorQuery}` : undefined;
   const category = categories.find((item) => item.id === product.category);
@@ -214,6 +206,27 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
   const { source } = product;
   const hasPreparation = source.preparation.length > 0 || source.variants.some(({ ingredientLayers, preparation }) => ingredientLayers.length || preparation.length);
   const hasQuantities = Boolean(source.referenceQuantities && source.referenceQuantities.ingredients.length > 1);
+  const orderable = source.available !== false && product.price !== undefined;
+  const groups = choiceGroups(product).filter((group) => !(group.id === "flavor" && product.flavors));
+  const activeOptions: OrderOptions = {
+    ...options,
+    ...(flavor ? { flavor } : {}),
+  };
+  const missingRequired = groups.some((group) => group.required && !activeOptions[group.id]);
+  const unitPrice = priceOfOrderItem(product, activeOptions);
+  const countFormat = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en");
+
+  const addToOrder = () => {
+    if (missingRequired) {
+      setOrderStatus("missing-required");
+      return;
+    }
+    const cleanOptions = Object.fromEntries(
+      Object.entries(activeOptions).filter(([, value]) => Boolean(value)),
+    );
+    const ok = order.add({ id: source.id, quantity, options: cleanOptions });
+    setOrderStatus(ok ? "added" : "limit");
+  };
   return <div className="container inner-page product-page">
     <section className="product-hero" aria-labelledby="product-title">
       {product.image && <figure className="product-media">
@@ -239,16 +252,70 @@ export function ProductPage({ product, initialFlavor }: { product: Product; init
           <legend>{t("Choose your flavor", "اختر نكهتك")}</legend>
           <div className="coffee-flavor-options">
             {product.flavors.map(({ id, name, color }) => <label className="coffee-flavor" key={id}>
-              <input type="radio" name="coffee-flavor" value={id} checked={flavor === id} onChange={() => setFlavor(id)} />
+              <input type="radio" name="coffee-flavor" value={id} checked={flavor === id} onChange={() => { setFlavor(id); setOrderStatus("idle"); }} />
               <span><i style={{ backgroundColor: color }} aria-hidden="true" />{localize(name)}</span>
             </label>)}
           </div>
         </fieldset>}
-        <div className="product-actions">
-          {prepareHref && <Link className="button" href={prepareHref}><Play size={17} aria-hidden="true" />{t("Preparation", "التحضير")}</Link>}
+        {orderable && groups.map((group) => <fieldset className="coffee-flavors" key={group.id}>
+          <legend>{localize(group.label)}</legend>
+          <div className="coffee-flavor-options">
+            {group.choices.map((choice) => <label className="coffee-flavor" key={choice.id}>
+              <input
+                type="radio"
+                name={`order-${group.id}`}
+                value={choice.id}
+                checked={activeOptions[group.id] === choice.id}
+                onChange={() => {
+                  setOptions((prev) => ({ ...prev, [group.id]: choice.id }));
+                  setOrderStatus("idle");
+                }}
+              />
+              <span>
+                {localize(choice.label)}
+                {choice.price !== undefined && ` · ${t(`QAR ${choice.price}`, `${countFormat.format(choice.price)} ر.ق`)}`}
+              </span>
+            </label>)}
+          </div>
+        </fieldset>)}
+        {orderable && <div className="product-order-box">
+          <div className="product-order-row">
+            <div className="bean-quantity">
+              <button
+                type="button"
+                disabled={quantity <= 1}
+                onClick={() => { setQuantity((q) => Math.max(1, q - 1)); setOrderStatus("idle"); }}
+                aria-label={t(`Remove one ${product.name[0]}`, `أنقص واحداً من ${product.name[1]}`)}
+              >
+                −
+              </button>
+              <output aria-live="polite">{countFormat.format(quantity)}</output>
+              <button
+                type="button"
+                disabled={quantity >= MAX_ORDER_QUANTITY}
+                onClick={() => { setQuantity((q) => Math.min(MAX_ORDER_QUANTITY, q + 1)); setOrderStatus("idle"); }}
+                aria-label={t(`Add one ${product.name[0]}`, `أضف واحداً من ${product.name[1]}`)}
+              >
+                +
+              </button>
+            </div>
+            <button type="button" className="button" onClick={addToOrder}>
+              <ShoppingBag size={18} aria-hidden="true" />
+              <span>{t("Add to order", "أضف إلى الطلب")}</span>
+              {unitPrice !== undefined && <Price amount={unitPrice * quantity} />}
+            </button>
+          </div>
+          {orderStatus === "missing-required" && <p role="alert" className="product-order-feedback is-error">{t("Please choose a topping before adding.", "يرجى اختيار الإضافة قبل الإضافة إلى الطلب.")}</p>}
+          {orderStatus === "added" && <p role="status" className="product-order-feedback">{t("Added to your order.", "تمت الإضافة إلى طلبك.")}</p>}
+          {orderStatus === "limit" && <p role="alert" className="product-order-feedback is-error">{t("Order limit reached. Review your order or reduce quantity.", "تم بلوغ حد الطلب. راجع طلبك أو قلّل الكمية.")}</p>}
+          {order.count > 0 && <Link href="/order" className="button secondary product-view-order">
+            {t(`View order (${countFormat.format(order.count)})`, `عرض الطلب (${countFormat.format(order.count)})`)} · <Price amount={order.total} />
+          </Link>}
+        </div>}
+        {(prepareHref || comparable.includes(product)) && <div className="product-actions">
+          {prepareHref && <Link className="button secondary" href={prepareHref}><Play size={17} aria-hidden="true" />{t("Preparation", "التحضير")}</Link>}
           {comparable.includes(product) && <CompareDrinkLink product={product} compact />}
-          <SaveItem product={product} saved={saved} detailed />
-        </div>
+        </div>}
       </div>
     </section>
 
