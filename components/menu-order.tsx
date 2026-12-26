@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CafeDiscovery } from "./cafe-discovery";
 import { Check, CheckCircle2, Clock, Coffee, Copy, Pencil, Plus, RotateCcw, ShoppingBag, Trash2, Undo2, X, XCircle } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { findProduct, type Product, type Translation } from "../lib/catalogue";
@@ -17,25 +18,33 @@ import {
   MAX_NAME_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_ORDER_QUANTITY,
+  MAX_TABLE_LENGTH,
+  TABLE_SESSION_TTL_MS,
   menuOrderLineKey,
+  mergeOrderIds,
   optionTextOfOrderItem,
   pairingsForOrder,
   parseMenuOrder,
   parseOrderDraft,
+  parseTableSession,
   priceOfOrderItem,
   replaceMenuOrderLine,
   toggleNotePhrase,
   type MenuOrderLine,
   type OrderDraft,
+  type TableSession,
 } from "../lib/menu-order";
-import { callOrders, choiceGroups, optionLabel, ordersLive, type ChoiceGroup, type CustomerOrder, type OrderOptions } from "../lib/orders";
+import { callOrders, choiceGroups, optionLabel, ordersLive, type ChoiceGroup, type CustomerOrder, type OrderOptions, type TableMenu } from "../lib/orders";
 import { Arrow, MenuPhoto, Price, useLocale, WhatsAppIcon } from "./ui";
 
-const storageKey = "smaisma-menu-order-v1";
-const draftKey = "smaisma-menu-order-draft-v1";
-const sentOrdersKey = "smaisma-website-orders";
+export const menuOrderStorageKey = "smaisma-menu-order-v1";
+export const orderDraftStorageKey = "smaisma-menu-order-draft-v1";
+export const sentOrdersKey = "smaisma-website-orders";
+export const legacyTableOrdersKey = "smaisma-table-orders";
+const tableSessionStorageKey = "smaisma-table-session-v1";
 const emptySnapshot = "[]";
 const emptyDraftSnapshot = JSON.stringify(emptyOrderDraft);
+const emptySessionSnapshot = "null";
 
 function createSyncedStore(key: string, fallback: string) {
   const listeners = new Set<() => void>();
@@ -80,24 +89,66 @@ function createSyncedStore(key: string, fallback: string) {
   return { read, subscribe, write };
 }
 
-const basketStore = createSyncedStore(storageKey, emptySnapshot);
-const draftStore = createSyncedStore(draftKey, emptyDraftSnapshot);
+const basketStore = createSyncedStore(menuOrderStorageKey, emptySnapshot);
+const draftStore = createSyncedStore(orderDraftStorageKey, emptyDraftSnapshot);
+const tableSessionStore = createSyncedStore(tableSessionStorageKey, emptySessionSnapshot);
 
-const savedOrders = (): string[] => {
+const readOrderList = (key: string): string[] => {
   try {
-    return JSON.parse(localStorage.getItem(sentOrdersKey) ?? "[]");
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
   } catch {
     return [];
   }
 };
 
-const saveOrder = (id: string) => {
+export const loadSavedOrderIds = (): string[] =>
+  mergeOrderIds(readOrderList(sentOrdersKey), readOrderList(legacyTableOrdersKey));
+
+export const saveOrderId = (id: string) => {
   try {
-    localStorage.setItem(sentOrdersKey, JSON.stringify([id, ...savedOrders().filter((saved) => saved !== id)].slice(0, 20)));
+    const next = mergeOrderIds([id], readOrderList(sentOrdersKey), readOrderList(legacyTableOrdersKey));
+    localStorage.setItem(sentOrdersKey, JSON.stringify(next));
   } catch {
     /* Tracking is optional. */
   }
 };
+
+export const readTableSession = () => parseTableSession(tableSessionStore.read());
+
+export function resetTableSelection() {
+  tableSessionStore.write(emptySessionSnapshot);
+  const draft = parseOrderDraft(draftStore.read());
+  draftStore.write(JSON.stringify({ ...draft, orderType: "pickup", tableNumber: "" }));
+}
+
+export function useTableSession() {
+  const snapshot = useSyncExternalStore(
+    tableSessionStore.subscribe,
+    tableSessionStore.read,
+    () => emptySessionSnapshot,
+  );
+  useEffect(() => {
+    if (snapshot === emptySessionSnapshot) return;
+    const current = parseTableSession(snapshot);
+    const expire = () => {
+      if (tableSessionStore.read() === snapshot) resetTableSelection();
+    };
+    if (!current) return expire();
+    const timer = setTimeout(expire, current.verifiedAt + TABLE_SESSION_TTL_MS - Date.now());
+    return () => clearTimeout(timer);
+  }, [snapshot]);
+  const session = parseTableSession(snapshot);
+  return {
+    session,
+    set(next: TableSession) {
+      tableSessionStore.write(JSON.stringify(next));
+    },
+    clear() {
+      tableSessionStore.write(emptySessionSnapshot);
+    },
+  };
+}
 
 export function useMenuOrder() {
   const snapshot = useSyncExternalStore(basketStore.subscribe, basketStore.read, () => emptySnapshot);
@@ -159,7 +210,7 @@ export function useMenuOrder() {
   };
 }
 
-function useOrderDraft() {
+export function useOrderDraft() {
   const snapshot = useSyncExternalStore(draftStore.subscribe, draftStore.read, () => emptyDraftSnapshot);
   const draft = parseOrderDraft(snapshot);
   const update = (patch: Partial<OrderDraft>) => {
@@ -486,6 +537,10 @@ export function OrderTicket({
     },
   };
   const where = order ? formatOrderTableLabel(order.table, language) : placeLabel;
+  const guestName = order?.customer_name?.trim();
+  const metaParts = order
+    ? [statusCopy[status].headline, where, guestName].filter(Boolean)
+    : [where || t("Show our staff if it doesn’t appear shortly.", "أخبر موظفينا إن لم يظهر طلبك بعد قليل.")];
   const StatusIcon = status === "cancelled" ? XCircle : status === "preparing" ? Clock : status === "served" ? Coffee : CheckCircle2;
 
   return (
@@ -510,9 +565,7 @@ export function OrderTicket({
         <h2 id={titleId} className="order-ticket-number">
           {order ? t(`Order ${order.number}`, `طلب ${num(order.number)}`) : statusCopy[status].headline}
         </h2>
-        <p className="order-ticket-meta">
-          {order ? `${statusCopy[status].headline}${where ? ` · ${where}` : ""}` : (where || t("Show our staff if it doesn’t appear shortly.", "أخبر موظفينا إن لم يظهر طلبك بعد قليل."))}
-        </p>
+        <p className="order-ticket-meta">{metaParts.join(" · ")}</p>
       </div>
 
       <OrderProgress status={status} />
@@ -594,6 +647,7 @@ export function MenuOrderPage() {
   const { t, localize, language } = useLocale();
   const { lines, add, change, replace, remove, removeProduct, restore, clear } = useMenuOrder();
   const { draft, update: updateDraft } = useOrderDraft();
+  const { session, set: setTableSession } = useTableSession();
   const [livePrices, setLivePrices] = useState<Record<string, number> | null>(null);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [sending, setSending] = useState(false);
@@ -602,9 +656,11 @@ export function MenuOrderPage() {
   const [copied, setCopied] = useState(false);
   const [justSentId, setJustSentId] = useState<string | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [editingTable, setEditingTable] = useState(false);
   const [pairingProduct, setPairingProduct] = useState<Product | null>(null);
   const [undo, setUndo] = useState<UndoAction | null>(null);
   const confirmRef = useRef<HTMLElement>(null);
+  const tableInputRef = useRef<HTMLInputElement>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Same basket keeps its order id, so retrying after a lost connection cannot order twice.
   const attempt = useRef({ basket: "", id: "" });
@@ -618,18 +674,40 @@ export function MenuOrderPage() {
 
   const num = (value: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(value);
   const sep = t(", ", "، ");
+  const activeToken = session?.token ?? null;
+  const effectiveTable = draft.tableNumber.trim() || session?.tableName || "";
+  const isTableEdited = Boolean(session && draft.tableNumber.trim() && draft.tableNumber.trim() !== session.tableName);
 
   const loadOrders = async () => {
     if (!ordersLive) return [];
-    const saved = savedOrders();
+    const saved = loadSavedOrderIds();
     const found = saved.length ? await callOrders<CustomerOrder[]>("my_orders", { p_orders: saved }) : [];
     setOrders(found);
     return found;
   };
 
-  const loadLiveMenu = async () => {
+  const loadLiveMenu = async (token: string | null = activeToken) => {
     if (!ordersLive) return;
     try {
+      if (token) {
+        const data = await callOrders<TableMenu | null>("table_menu", { p_table: token });
+        if (readTableSession()?.token !== token) return;
+        if (data?.prices && typeof data.prices === "object") {
+          setLivePrices(data.prices);
+          if (session && data.table !== session.tableName) {
+            setTableSession({ ...session, tableName: data.table });
+          }
+          return;
+        }
+        resetTableSelection();
+        setNotice(
+          t(
+            "Table code expired. Counter pickup selected. Choose a table again for dine-in.",
+            "انتهت صلاحية رمز الطاولة. تم اختيار الاستلام من الكاونتر. اختر طاولة مجدداً للطلب داخل المقهى.",
+          ),
+        );
+        return;
+      }
       const data = await callOrders<{ prices: Record<string, number> }>("website_menu", {});
       if (data?.prices && typeof data.prices === "object") setLivePrices(data.prices);
     } catch {
@@ -640,8 +718,12 @@ export function MenuOrderPage() {
   useEffect(() => {
     if (!ordersLive) return;
     loadOrders().catch(() => {});
-    void loadLiveMenu();
-  }, []);
+    void loadLiveMenu(activeToken);
+  }, [activeToken]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (editingTable) tableInputRef.current?.focus();
+  }, [editingTable]);
 
   const waiting = orders.some(({ status }) => status === "new" || status === "preparing");
   useEffect(() => {
@@ -740,10 +822,25 @@ export function MenuOrderPage() {
 
   const sendDirect = async () => {
     if (!lines.length || sending || unavailableLines.length > 0) return;
-    const basket = JSON.stringify([lines, draft.orderType, draft.tableNumber, draft.customerName, draft.note]);
+    if ((readTableSession()?.token ?? null) !== activeToken) {
+      setError(t("Your table changed. Review your order before sending.", "تغيّرت طاولتك. راجع طلبك قبل الإرسال."));
+      return;
+    }
+    const usingTableQr = Boolean(session && draft.orderType === "dine-in");
+    const tableOverride = usingTableQr && session && draft.tableNumber.trim() && draft.tableNumber.trim() !== session.tableName
+      ? draft.tableNumber.trim()
+      : null;
+    const basket = JSON.stringify([
+      usingTableQr ? session?.token ?? "" : "",
+      lines,
+      draft.orderType,
+      usingTableQr ? effectiveTable : draft.tableNumber,
+      draft.customerName,
+      draft.note,
+    ]);
     if (attempt.current.basket !== basket) attempt.current = { basket, id: crypto.randomUUID() };
     const { id } = attempt.current;
-    saveOrder(id);
+    saveOrderId(id);
     setSending(true);
     setError("");
     setNotice("");
@@ -752,20 +849,33 @@ export function MenuOrderPage() {
       attempt.current = { basket: "", id: "" };
       clear();
       setUndo(null);
+      setEditingTable(false);
       updateDraft({ note: "" });
       setJustSentId(id);
       requestAnimationFrame(() => confirmRef.current?.focus());
     };
     try {
-      await callOrders("place_website_order", {
-        p_order: id,
-        p_items: lines,
-        p_note: draft.note,
-        p_language: language,
-        p_fulfilment: draft.orderType,
-        p_customer_name: draft.customerName,
-        p_table_label: draft.tableNumber,
-      });
+      if (usingTableQr && session) {
+        await callOrders("place_order", {
+          p_table: session.token,
+          p_order: id,
+          p_items: lines,
+          p_note: draft.note,
+          p_language: language,
+          p_customer_name: draft.customerName,
+          p_table_override: tableOverride,
+        });
+      } else {
+        await callOrders("place_website_order", {
+          p_order: id,
+          p_items: lines,
+          p_note: draft.note,
+          p_language: language,
+          p_fulfilment: draft.orderType,
+          p_customer_name: draft.customerName,
+          p_table_label: draft.tableNumber,
+        });
+      }
       sent();
       await loadOrders().catch(() => {});
     } catch (reason) {
@@ -779,6 +889,15 @@ export function MenuOrderPage() {
           t(
             `${product ? localize(product.name) : "An item"} just sold out, so we removed it. Check your order and send it again.`,
             `نفد ${product ? localize(product.name) : "أحد الأصناف"} للتو، فأزلناه من طلبك. راجع طلبك وأرسله مرة أخرى.`,
+          ),
+        );
+      } else if (code === "unknown_table") {
+        resetTableSelection();
+        void loadLiveMenu(null);
+        setError(
+          t(
+            "Table code expired. Check your pickup or table selection before resending.",
+            "انتهت صلاحية رمز الطاولة. راجع اختيار الاستلام أو الطاولة قبل إعادة الإرسال.",
           ),
         );
       } else if (code === "too_many_orders") {
@@ -878,7 +997,7 @@ export function MenuOrderPage() {
           ticketRef={confirmRef}
           placeLabel={
             draft.orderType === "dine-in"
-              ? (draft.tableNumber.trim() || t("At a table", "على الطاولة"))
+              ? (effectiveTable || t("At a table", "على الطاولة"))
               : t("Counter pickup", "الاستلام من الكاونتر")
           }
           optionText={optionText}
@@ -889,6 +1008,8 @@ export function MenuOrderPage() {
           }
         />
       )}
+
+      {showHeroTicket && !lines.length && featuredOrder?.status !== "cancelled" && featuredOrder?.status !== "served" && <CafeDiscovery waiting />}
 
       {undo && (
         <div
@@ -1145,18 +1266,71 @@ export function MenuOrderPage() {
             </fieldset>
 
             {draft.orderType === "dine-in" && (
-              <div className="bean-input-label">
-                <label htmlFor={ids.table}>{t("Table number (optional)", "رقم الطاولة (اختياري)")}</label>
-                <input
-                  id={ids.table}
-                  value={draft.tableNumber}
-                  maxLength={MAX_NAME_LENGTH}
-                  disabled={sending}
-                  enterKeyHint="next"
-                  placeholder={t("e.g. Table 4", "مثلاً طاولة ٤")}
-                  onChange={(e) => updateDraft({ tableNumber: e.target.value })}
-                />
-              </div>
+              session && !editingTable ? (
+                <div className="order-table-summary">
+                  <div>
+                    <span className="order-table-label">{t("Table", "الطاولة")}</span>
+                    <strong>{effectiveTable}</strong>
+                    <small className="order-field-hint">
+                      {isTableEdited
+                        ? t(`Edited · QR: ${session.tableName}`, `معدّل · رمز الطاولة: ${session.tableName}`)
+                        : t("From QR code", "من رمز QR")}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="text-link order-edit-link"
+                    disabled={sending}
+                    onClick={() => setEditingTable(true)}
+                  >
+                    <Pencil size={15} aria-hidden="true" />
+                    <span>{t("Edit", "تعديل")}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="bean-input-label" id="table-field">
+                  <label htmlFor={ids.table}>
+                    {session
+                      ? t("Table number", "رقم الطاولة")
+                      : t("Table number (optional)", "رقم الطاولة (اختياري)")}
+                  </label>
+                  <input
+                    ref={tableInputRef}
+                    id={ids.table}
+                    value={draft.tableNumber}
+                    maxLength={MAX_TABLE_LENGTH}
+                    disabled={sending}
+                    enterKeyHint="next"
+                    placeholder={session ? session.tableName : t("e.g. Table 4", "مثلاً طاولة ٤")}
+                    onChange={(e) => updateDraft({ tableNumber: e.target.value })}
+                  />
+                  {session && (
+                    <div className="order-table-edit-actions">
+                      {isTableEdited && (
+                        <button
+                          type="button"
+                          className="text-link"
+                          disabled={sending}
+                          onClick={() => updateDraft({ tableNumber: session.tableName })}
+                        >
+                          {t(`Reset to ${session.tableName}`, `إرجاع إلى ${session.tableName}`)}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="text-link"
+                        disabled={sending}
+                        onClick={() => {
+                          if (!draft.tableNumber.trim()) updateDraft({ tableNumber: session.tableName });
+                          setEditingTable(false);
+                        }}
+                      >
+                        {t("Done", "تم")}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )
             )}
 
             <div className="bean-input-label">
@@ -1289,7 +1463,11 @@ export function MenuOrderPage() {
                 <div className="order-history-head">
                   <strong>
                     {t(`Order ${order.number}`, `طلب ${num(order.number)}`)}
-                    <span className="order-history-place"> · {formatOrderTableLabel(order.table, language)}</span>
+                    <span className="order-history-place">
+                      {" · "}
+                      {formatOrderTableLabel(order.table, language)}
+                      {order.customer_name ? ` · ${order.customer_name}` : ""}
+                    </span>
                   </strong>
                   <span className="table-status" data-status={order.status}>
                     {statusText[order.status]}

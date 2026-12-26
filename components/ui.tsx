@@ -90,14 +90,16 @@ export function MenuPhoto({ name, sizes, eager = false }: { name: string; sizes:
     loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} alt="" />;
 }
 
-export function ProductCard({ product, compact = false, heading: Heading = "h2", menuReturn }: { menuReturn?: string; product: Product; compact?: boolean; heading?: "h2" | "h3" }) {
+export function ProductCard({ product, compact = false, heading: Heading = "h2", menuReturn, unavailable, priceOverride }: { menuReturn?: string; product: Product; compact?: boolean; heading?: "h2" | "h3"; unavailable?: boolean; priceOverride?: number }) {
   const { localize, t } = useLocale();
+  const isUnavailable = unavailable ?? product.source.available === false;
+  const price = priceOverride ?? product.price;
   return <article className="product-card">
     <Link href={`/product/${product.id}${menuReturn ? "?from=" + encodeURIComponent(menuReturn) : ""}`}>
       {product.image && <span className="menu-image"><MenuPhoto name={product.image} sizes={compact ? "84px" : "(min-width: 1240px) 282px, (min-width: 1024px) 24vw, (min-width: 700px) 32vw, 46vw"} /></span>}
       <Heading>{localize(product.name)}</Heading>
-      {product.source.available === false && <p>{t("Unavailable", "غير متوفر")}</p>}
-      {product.price !== undefined && <div className="product-card-footer"><Price amount={product.price} /></div>}
+      {isUnavailable && <p>{t("Unavailable", "غير متوفر")}</p>}
+      {price !== undefined && <div className="product-card-footer"><Price amount={price} /></div>}
     </Link>
   </article>;
 }

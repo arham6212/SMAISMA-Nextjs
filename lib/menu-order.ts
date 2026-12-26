@@ -1,10 +1,46 @@
 import { findProduct, type Language, type Product, type Translation } from "./catalogue";
-import { choiceGroups, optionLabel, type ChoiceGroup, type CustomerOrder, type OrderOptions } from "./orders";
+import { choiceGroups, isUuid, optionLabel, type ChoiceGroup, type CustomerOrder, type OrderOptions } from "./orders";
 
 export const MAX_ORDER_LINES = 30;
 export const MAX_ORDER_QUANTITY = 20;
 export const MAX_NOTE_LENGTH = 300;
 export const MAX_NAME_LENGTH = 30;
+export const MAX_TABLE_LENGTH = 40;
+export const TABLE_SESSION_TTL_MS = 6 * 60 * 60 * 1000;
+
+export interface TableSession {
+  token: string;
+  tableName: string;
+  verifiedAt: number;
+}
+
+export function parseTableSession(snapshot: string, now = Date.now()): TableSession | null {
+  try {
+    const raw = JSON.parse(snapshot) as Partial<TableSession> | null;
+    if (!raw || typeof raw !== "object") return null;
+    if (!isUuid(raw.token) || typeof raw.tableName !== "string") return null;
+    const tableName = raw.tableName.trim().slice(0, MAX_TABLE_LENGTH);
+    if (!tableName || typeof raw.verifiedAt !== "number" || !Number.isFinite(raw.verifiedAt)) return null;
+    if (now - raw.verifiedAt >= TABLE_SESSION_TTL_MS || raw.verifiedAt > now + 60_000) return null;
+    return { token: raw.token, tableName, verifiedAt: raw.verifiedAt };
+  } catch {
+    return null;
+  }
+}
+
+export function mergeOrderIds(...lists: string[][]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const list of lists) {
+    for (const id of list) {
+      if (!isUuid(id) || seen.has(id)) continue;
+      seen.add(id);
+      result.push(id);
+      if (result.length >= 20) return result;
+    }
+  }
+  return result;
+}
 
 export interface MenuOrderLine {
   id: string;
@@ -32,7 +68,7 @@ export function parseOrderDraft(snapshot: string): OrderDraft {
     if (!raw || typeof raw !== "object") return emptyOrderDraft;
     return {
       orderType: raw.orderType === "dine-in" ? "dine-in" : "pickup",
-      tableNumber: typeof raw.tableNumber === "string" ? raw.tableNumber.slice(0, MAX_NAME_LENGTH) : "",
+      tableNumber: typeof raw.tableNumber === "string" ? raw.tableNumber.slice(0, MAX_TABLE_LENGTH) : "",
       customerName: typeof raw.customerName === "string" ? raw.customerName.slice(0, MAX_NAME_LENGTH) : "",
       note: typeof raw.note === "string" ? raw.note.slice(0, MAX_NOTE_LENGTH) : "",
     };
@@ -262,11 +298,11 @@ export function toggleNotePhrase(note: string, phrase: string, separator = ", ")
   return next.join(separator).slice(0, MAX_NOTE_LENGTH);
 }
 
-/** Localizes stored labels from place_website_order into natural in-café copy without changing DB rows. */
+/** Localizes stored labels from place_website_order / place_order into natural in-café copy without changing DB rows. */
 export function formatOrderTableLabel(raw: string, language: Language): string {
   const isAr = language === "ar";
-  if (raw === "Website · Pickup") return isAr ? "الاستلام من الكاونتر" : "Counter pickup";
-  if (raw === "Website · Dine-in") return isAr ? "داخل المقهى" : "Dine in";
+  if (raw === "Counter pickup" || raw === "Website · Pickup") return isAr ? "الاستلام من الكاونتر" : "Counter pickup";
+  if (raw === "Dine-in" || raw === "Website · Dine-in") return isAr ? "داخل المقهى" : "Dine in";
   if (raw.startsWith("Pickup · ")) {
     const rest = raw.slice("Pickup · ".length);
     return isAr ? `الكاونتر · ${rest}` : `Counter · ${rest}`;
@@ -276,8 +312,7 @@ export function formatOrderTableLabel(raw: string, language: Language): string {
     return isAr ? `داخل المقهى · ${rest}` : `Dine in · ${rest}`;
   }
   if (raw.startsWith("Website · ")) {
-    const rest = raw.slice("Website · ".length);
-    return isAr ? rest : rest;
+    return raw.slice("Website · ".length);
   }
   return raw;
 }

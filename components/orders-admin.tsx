@@ -9,7 +9,7 @@ import { optionLabel, type OrderLine, type OrderStatus } from "../lib/orders";
 type Run = (task: () => Promise<void>) => Promise<void>;
 type Request = (path: string, init?: RequestInit) => Promise<any>;
 interface Props { request: Request; run: Run; done: (message: string) => void; busy: boolean }
-interface Order { id: string; number: number; table_name: string; items: OrderLine[]; total: number; note: string | null; language: string; status: OrderStatus; created_at: string }
+interface Order { id: string; number: number; table_id: number | null; table_name: string; scanned_table_name: string | null; customer_name: string | null; fulfilment?: "dine-in" | "pickup"; items: OrderLine[]; total: number; note: string | null; language: string; status: OrderStatus; created_at: string }
 interface CafeTable { id: number; name: string; token: string }
 
 const money = (amount: number) => `QAR ${Number(amount).toLocaleString("en")}`;
@@ -95,7 +95,8 @@ export function OrdersDesk({ open, request, run, done, busy }: Props & { open: R
   const search = query.trim().toLowerCase();
   const visible = orders?.filter(order =>
     (past || view === "all" || order.status === view) &&
-    (!search || order.table_name.toLowerCase().includes(search) || String(order.number).includes(search))
+    (!search || [order.table_name, order.customer_name ?? "", order.scanned_table_name ?? "", String(order.number)]
+      .some(value => value.toLowerCase().includes(search)))
   );
   return <section className="admin-group">
     <div className="order-tools">
@@ -118,9 +119,14 @@ export function OrdersDesk({ open, request, run, done, busy }: Props & { open: R
       visible.map((order) => <article key={order.id} className="admin-item admin-order" data-status={order.status}>
         <header className="admin-row">
           <strong>{order.table_name}</strong>
+          {order.customer_name && <span dir="auto">{order.customer_name}</span>}
           <span>Order {order.number}</span>
           <time dateTime={order.created_at}>{new Date(order.created_at).toLocaleString("en-GB", past ? { dateStyle: "medium", timeStyle: "short" } : { timeStyle: "short" })}</time>
           <span className="admin-edited">{order.status[0].toUpperCase() + order.status.slice(1)}</span>
+          {order.scanned_table_name && <span className="admin-edited">Edited from {order.scanned_table_name}</span>}
+          {!order.scanned_table_name && order.table_id !== null && <span className="admin-source">QR</span>}
+          {order.table_id === null && order.fulfilment === "pickup" && <span className="admin-source">Counter</span>}
+          {order.table_id === null && order.fulfilment === "dine-in" && <span className="admin-source">Manual table</span>}
           {order.language === "ar" && <span className="admin-edited">Arabic</span>}
         </header>
         <ul>{order.items.map((item, index) => <li key={index}><strong>{item.quantity} × {item.name}</strong>
@@ -137,7 +143,11 @@ export function OrdersDesk({ open, request, run, done, busy }: Props & { open: R
   </section>;
 }
 
-export function TablesDesk({ request, run, done, busy }: Props) {
+const walkInUrl = `${contact.site}/menu?walkin=1`;
+
+export function TablesDesk({ request, run, done, busy, open }: Props & { open: ReturnType<typeof useOpenOrders> }) {
+  const [query, setQuery] = useState("");
+  const [batch, setBatch] = useState(false);
   const [tables, setTables] = useState<CafeTable[] | null>(null);
 
   useEffect(() => {
@@ -147,15 +157,41 @@ export function TablesDesk({ request, run, done, busy }: Props) {
   const add = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const name = String(new FormData(form).get("name")).trim();
-    if (!name) return;
-    if (tables?.some((table) => table.name === name)) return done(`${name} already exists.`);
+    const fields = new FormData(form);
+    const first = Number(fields.get("first"));
+    const last = Number(fields.get("last"));
+    if (batch && (last < first || last - first >= 100)) return done("Enter a range of 1 to 100 tables.");
+    const names = batch
+      ? Array.from({ length: last - first + 1 }, (_, i) => `Table ${first + i}`)
+      : [String(fields.get("name")).trim()];
+    if (!names[0]) return done("Enter a table name.");
+    const existing = new Set(tables?.map(table => table.name.toLowerCase()));
+    const rows = names.filter(name => !existing.has(name.toLowerCase())).map(name => ({ name }));
+    if (!rows.length) return done("These tables already exist. Their codes are unchanged.");
     void run(async () => {
-      const [table]: CafeTable[] = await request("/rest/v1/cafe_tables", { method: "POST", headers: { prefer: "return=representation" }, body: JSON.stringify({ name }) });
-      setTables((current) => [...(current ?? []), table]);
+      const saved: CafeTable[] = await request("/rest/v1/cafe_tables", {
+        method: "POST", headers: { prefer: "return=representation" }, body: JSON.stringify(rows),
+      });
+      setTables(current => [...(current ?? []), ...saved]);
+      setQuery("");
       form.reset();
-      done(`Added ${table.name}.`);
+      done(saved.length === 1 ? `Added ${saved[0].name}.` : `Added ${saved.length} tables. Existing codes are unchanged.`);
     });
+  };
+  const copy = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      done("Menu link copied.");
+    } catch {
+      window.prompt("Copy this menu link", url);
+    }
+  };
+  const printOne = (button: HTMLButtonElement) => {
+    const card = button.closest("article");
+    if (!card) return;
+    card.setAttribute("data-print", "");
+    window.addEventListener("afterprint", () => card.removeAttribute("data-print"), { once: true });
+    window.print();
   };
   const replace = (table: CafeTable) => {
     if (!confirm(`The printed code for ${table.name} will stop working, and you'll need to print a new one. Continue?`)) return;
@@ -174,25 +210,74 @@ export function TablesDesk({ request, run, done, busy }: Props) {
     });
   };
 
-  return <section className="admin-group">
-    <form className="admin-row" onSubmit={add}>
-      <label>Table name<input name="name" maxLength={40} placeholder="Table 1" autoComplete="off" required /></label>
-      <span className="admin-buttons"><button className="button" disabled={busy || !tables}>Add table</button></span>
+  const visible = tables?.filter(table => table.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+
+  return <section className="admin-group qr-desk">
+    <section className="qr-window">
+      <a href="/print/SMAISMA-Storefront-A2.pdf" target="_blank" rel="noopener" aria-label="Preview storefront poster PDF">
+        <img src="/print/storefront.webp" width={460} height={651} alt="Smaisma espresso poster with menu QR" />
+      </a>
+      <div>
+        <span className="eyebrow">Storefront · A2</span>
+        <h3>One code for walk-ins</h3>
+        <p>Display this poster at the entrance. Guests can explore the menu and order for pickup without a table.</p>
+        <div className="button-row">
+          <a className="button" href="/print/SMAISMA-Storefront-A2.pdf" download>Download poster</a>
+          <button type="button" className="text-link" onClick={() => void copy(walkInUrl)}>Copy menu link</button>
+        </div>
+      </div>
+    </section>
+    <div className="qr-heading">
+      <h3>Table codes {tables && <small>({tables.length})</small>}</h3>
+      <button className="text-link" type="button" onClick={() => setBatch(!batch)}>
+        {batch ? "Add a single table" : "Add several tables"}
+      </button>
+    </div>
+    <form className="admin-row" onSubmit={add} key={String(batch)}>
+      {batch ? <>
+        <label>First table number<input type="number" name="first" min="1" max="9999" defaultValue="1" required /></label>
+        <label>Last table number<input type="number" name="last" min="1" max="9999" placeholder="10" required /></label>
+      </> : <label>Table name<input name="name" maxLength={40} placeholder="Table 1 or Terrace" autoComplete="off" required /></label>}
+      <button className="button" disabled={busy || !tables}>{batch ? "Add numbered tables" : "Add table"}</button>
     </form>
-    {!tables ? <p>Loading…</p> : !tables.length ? <p>Add your tables to get a QR code for each one.</p> : <>
-      <div className="admin-row"><p>Print the codes and place one on each table. Customers scan it to order.</p>
-        <span className="admin-buttons"><button className="button secondary" type="button" onClick={() => window.print()}>Print all codes</button></span></div>
+    {batch && <p>Add up to 100 at once. Existing table names are skipped.</p>}
+    {!tables ? <p>Loading tables…</p> : !tables.length ? <p>Add your first table to create a printable QR card.</p> : <>
+      <div className="admin-row">
+        <label>Find a table<input type="search" placeholder="Search by name or number" value={query} onChange={e => setQuery(e.target.value)} /></label>
+        <button className="button secondary" type="button" disabled={!visible?.length} onClick={() => window.print()}>
+          {query.trim() ? `Print matches (${visible?.length})` : "Print all tables"}
+        </button>
+      </div>
+      <p>Print on A4 at 100% with browser headers and footers off. Cut along the borders.</p>
+      {!visible?.length && <p role="status">No matching tables.</p>}
       <div className="table-codes">
-        {tables.map((table) => <article key={table.id} className="table-code">
-          <img src="/brand/smaisma-logo.svg" alt="" width={110} height={45} />
-          <strong>{table.name}</strong>
-          <QRCodeSVG value={`${contact.site}/table?t=${table.token}`} size={180} marginSize={4} title={`Order code for ${table.name}`} />
-          <p>Scan to order<br /><span lang="ar" dir="rtl">امسح الرمز للطلب</span></p>
-          <span className="admin-buttons">
-            <button className="button secondary" type="button" disabled={busy} onClick={() => replace(table)} aria-label={`New code for ${table.name}`}>New code</button>
-            <button className="button secondary" type="button" disabled={busy} onClick={() => remove(table)} aria-label={`Delete ${table.name}`}>Delete</button>
-          </span>
-        </article>)}
+        {visible?.map(table => {
+          const url = `${contact.site}/menu?t=${table.token}`;
+          const count = open.orders?.filter(order => order.table_id === table.id).length;
+          return <article key={table.id} className="table-code">
+            <div className="qr-photo">
+              <img src="/images/home/espresso.webp" alt="" />
+              <img src="/brand/smaisma-logo.svg" alt="Smaisma" />
+            </div>
+            <strong dir="auto">{table.name}</strong>
+            <QRCodeSVG value={url} size={196} level="Q" marginSize={4} fgColor="#281b13" title={`Menu for ${table.name}`} />
+            <p>Scan to order<br /><span lang="ar" dir="rtl">امسح الرمز للطلب</span></p>
+            <div className="qr-actions">
+              <small>{open.offline ? "Order updates offline" : count === undefined ? "Checking orders…" :
+                count ? `${count} open order${count === 1 ? "" : "s"} from this QR` : "No open QR orders"}</small>
+              <div className="button-row">
+                <button type="button" className="button secondary" onClick={e => printOne(e.currentTarget)} aria-label={`Print ${table.name}`}>Print</button>
+                <button type="button" className="text-link" onClick={() => void copy(url)} aria-label={`Copy link for ${table.name}`}>Copy link</button>
+              </div>
+              <details>
+                <summary>Manage code</summary>
+                <button type="button" className="text-link" disabled={busy} onClick={() => replace(table)}>Replace QR</button>
+                <button type="button" className="text-link" disabled={busy} onClick={() => remove(table)}>Delete table</button>
+              </details>
+            </div>
+          </article>;
+        })}
       </div>
     </>}
   </section>;

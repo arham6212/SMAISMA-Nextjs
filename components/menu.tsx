@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, LayoutGrid, List, Play, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { CafeDiscovery } from "./cafe-discovery";
+import { ArrowLeftRight, LayoutGrid, List, Pencil, Play, Plus, QrCode, Search, ShoppingBag, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { categories, comparable, findProduct, products, type Product } from "../lib/catalogue";
-import { defaultOrderOptions, MAX_ORDER_QUANTITY, menuOrderLineKey, priceOfOrderItem } from "../lib/menu-order";
-import { choiceGroups, type OrderOptions } from "../lib/orders";
-import { MenuOrderBar, MenuOrderLink, OrderItemSheet, OrderOptionsFields, useMenuOrder } from "./menu-order";
+import { defaultOrderOptions, isOrderProductAvailable, MAX_ORDER_QUANTITY, MAX_TABLE_LENGTH, menuOrderLineKey, priceOfOrderItem } from "../lib/menu-order";
+import { callOrders, choiceGroups, isUuid, ordersLive, type CustomerOrder, type OrderOptions, type TableMenu } from "../lib/orders";
+import { readTableSession, resetTableSelection, loadSavedOrderIds, MenuOrderBar, MenuOrderLink, OrderItemSheet, OrderOptionsFields, useMenuOrder, useOrderDraft, useTableSession } from "./menu-order";
 import { CompareDrinkLink, MenuPhoto, Price, ProductCard, useLocale } from "./ui";
 import { SpecialsBanner } from "./visit";
 import { ingredientName } from "../lib/menu-copy";
@@ -27,16 +28,18 @@ function filterSuffix({ query, serving, budget }: typeof defaults) {
 
 function MenuQuickAdd({
   product,
+  livePrices,
   onConfigure,
   onLimit,
 }: {
   product: Product;
+  livePrices: Record<string, number> | null;
   onConfigure: (product: Product) => void;
   onLimit: () => void;
 }) {
   const { t, language } = useLocale();
   const order = useMenuOrder();
-  if (product.source.available === false || product.price === undefined) return null;
+  if (!isOrderProductAvailable(product, livePrices)) return null;
   const hasChoices = choiceGroups(product).length > 0;
   const inOrder = order.quantityOf(product.source.id);
   const singleLine = !hasChoices ? order.singleLineOf(product.source.id) : undefined;
@@ -99,7 +102,16 @@ export function Catalogue({ category }: { category?: string }) {
   const [filters, setFilters] = useState(defaults);
   const [configuring, setConfiguring] = useState<Product | null>(null);
   const [limitNotice, setLimitNotice] = useState(false);
+  const [livePrices, setLivePrices] = useState<Record<string, number> | null>(null);
+  const [qrStatus, setQrStatus] = useState<"none" | "checking" | "invalid" | "offline" | "unavailable">("none");
+  const [openOrder, setOpenOrder] = useState<CustomerOrder | null>(null);
+  const [editingTable, setEditingTable] = useState(false);
+  const [tableInput, setTableInput] = useState("");
+  const tableInputId = useId();
+  const tableInputRef = useRef<HTMLInputElement>(null);
   const order = useMenuOrder();
+  const { draft, update: updateDraft } = useOrderDraft();
+  const { session: tableSession, set: setTableSession, clear: clearTableSession } = useTableSession();
   const { query, serving, budget } = filters;
   const suffix = filterSuffix(filters);
   function update(changes: Partial<typeof defaults>) {
@@ -121,6 +133,108 @@ export function Catalogue({ category }: { category?: string }) {
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
+  useEffect(() => {
+    let active = true;
+    const stripTableParam = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (!params.has("t")) return;
+      params.delete("t");
+      const rest = params.size ? `?${params}` : "";
+      window.history.replaceState(null, "", window.location.pathname + rest);
+    };
+    const loadWebsitePrices = async () => {
+      const data = await callOrders<{ prices: Record<string, number> }>("website_menu", {});
+      if (active && data?.prices && typeof data.prices === "object") setLivePrices(data.prices);
+    };
+    const loadActiveOrder = async () => {
+      const saved = loadSavedOrderIds();
+      if (!saved.length) return;
+      const found = await callOrders<CustomerOrder[]>("my_orders", { p_orders: saved });
+      if (!active) return;
+      setOpenOrder(found.find(({ status }) => status === "new" || status === "preparing") ?? null);
+    };
+    const params = new URLSearchParams(window.location.search);
+    const scannedToken = params.get("t");
+    const walkIn = params.get("walkin") === "1";
+    if (walkIn) {
+      params.delete("walkin");
+      window.history.replaceState(null, "", window.location.pathname + (params.size ? "?" + params : ""));
+    }
+    if (walkIn || scannedToken !== null) resetTableSelection();
+    if (scannedToken !== null) {
+      if (!ordersLive) {
+        stripTableParam();
+        setQrStatus("unavailable");
+        return;
+      }
+      if (!isUuid(scannedToken)) {
+        stripTableParam();
+        setQrStatus("invalid");
+        void loadWebsitePrices().catch(() => {});
+        return;
+      }
+      setQrStatus("checking");
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      void (async () => {
+        try {
+          const data = await callOrders<TableMenu | null>("table_menu", { p_table: scannedToken }, controller.signal);
+          if (!active) return;
+          stripTableParam();
+          if (!data) {
+            setQrStatus("invalid");
+            await loadWebsitePrices().catch(() => {});
+            return;
+          }
+          setQrStatus("none");
+          setLivePrices(data.prices);
+          setTableSession({ token: scannedToken, tableName: data.table, verifiedAt: Date.now() });
+          updateDraft({ orderType: "dine-in", tableNumber: data.table });
+          void loadActiveOrder().catch(() => {});
+        } catch {
+          if (!active) return;
+          setQrStatus("offline");
+        } finally {
+          clearTimeout(timeout);
+        }
+      })();
+      return () => { active = false; clearTimeout(timeout); controller.abort(); };
+    }
+    if (!ordersLive) return;
+    void (async () => {
+      try {
+        // Hydration initially supplies an empty server snapshot.
+        const saved = readTableSession();
+        if (saved) {
+          const data = await callOrders<TableMenu | null>("table_menu", { p_table: saved.token });
+          if (!active || readTableSession()?.token !== saved.token) return;
+          if (!data) {
+            resetTableSelection();
+            setQrStatus("invalid");
+            await loadWebsitePrices().catch(() => {});
+            return;
+          }
+          setLivePrices(data.prices);
+          if (data.table !== saved.tableName) {
+            setTableSession({ ...saved, tableName: data.table });
+          }
+          void loadActiveOrder().catch(() => {});
+        } else {
+          await loadWebsitePrices();
+          void loadActiveOrder().catch(() => {});
+        }
+      } catch {
+        /* Keep static build-time menu if offline. */
+      }
+    })();
+    return () => { active = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (editingTable) tableInputRef.current?.focus();
+  }, [editingTable]);
+  const effectiveTable = tableSession ? (draft.tableNumber.trim() || tableSession.tableName) : "";
+  const isTableEdited = Boolean(tableSession && draft.tableNumber.trim() && draft.tableNumber.trim() !== tableSession.tableName);
+  const num = (value: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(value);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
     try { setCompact(sessionStorage.getItem("menu-layout") === "list"); } catch { /* Storage is optional. */ }
@@ -141,9 +255,12 @@ export function Catalogue({ category }: { category?: string }) {
   const card = (product: Product, heading: "h2" | "h3") => (
     <div className="menu-entry" key={product.id}>
       <ProductCard compact={compact} product={product} heading={heading}
+        unavailable={!isOrderProductAvailable(product, livePrices) && (livePrices !== null || product.source.available === false)}
+        priceOverride={priceOfOrderItem(product, {}, livePrices)}
         menuReturn={category || suffix ? `/menu${category ? "/" + category : ""}${suffix}` : undefined} />
       <MenuQuickAdd
         product={product}
+        livePrices={livePrices}
         onConfigure={setConfiguring}
         onLimit={() => {
           setLimitNotice(true);
@@ -177,17 +294,139 @@ export function Catalogue({ category }: { category?: string }) {
     searchRef.current?.focus();
   };
 
+  if (qrStatus === "checking") {
+    return <section className="container inner-page catalogue"><p role="status">{t("Checking your table…", "جارٍ التحقق من طاولتك…")}</p></section>;
+  }
   const showcase = selectedCategory?.id === "mojitos" && !filtered;
   return <section className="container inner-page catalogue" data-compact={compact && !showcase}>
     <div className="catalogue-heading">
       <span className="eyebrow">{t("Al Wakra Souq", "سوق الوكرة")}</span>
       <h1 className="catalogue-title">{selectedCategory ? localize(selectedCategory.name) : t("Our Menu", "قائمتنا")}</h1>
       <div className="menu-tools">
+        {category && <>
         <Link href="/finder" className="text-link">{t("Find my drink", "اختر مشروبي")}</Link>
         <Link href="/compare" className="text-link catalogue-compare"><ArrowLeftRight size={18} aria-hidden="true" />{t("Compare", "قارن")}</Link>
+        </>}
         <MenuOrderLink />
       </div>
     </div>
+    {tableSession && (
+      <section className="table-context-bar" aria-label={t("Table ordering", "الطلب من الطاولة")}>
+        {!editingTable ? (
+          <div className="table-context-row">
+            <div className="table-context-info">
+              <QrCode size={18} aria-hidden="true" />
+              <div>
+                <strong>
+                  {draft.orderType === "pickup"
+                    ? t("Counter pickup", "الاستلام من الكاونتر")
+                    : t(`Ordering for ${effectiveTable}`, `الطلب إلى ${effectiveTable}`)}
+                </strong>
+                <small>
+                  {draft.orderType === "pickup"
+                    ? t(`Scanned: ${tableSession.tableName}`, `الرمز الممسوح: ${tableSession.tableName}`)
+                    : isTableEdited
+                      ? t(`Edited · QR: ${tableSession.tableName} · Pay at counter`, `معدّل · رمز الطاولة: ${tableSession.tableName} · الدفع عند الكاونتر`)
+                      : t("Pay at the counter", "الدفع عند الكاونتر")}
+                </small>
+              </div>
+            </div>
+            <div className="table-context-actions">
+              {openOrder && (
+                <Link href="/order" className="text-link">
+                  {openOrder.status === "preparing"
+                    ? t(`Order ${openOrder.number} · Preparing`, `طلب ${num(openOrder.number)} · قيد التحضير`)
+                    : t(`Order ${openOrder.number} · Received`, `طلب ${num(openOrder.number)} · تم الاستلام`)}
+                </Link>
+              )}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  setTableInput(draft.tableNumber.trim() || tableSession.tableName);
+                  setEditingTable(true);
+                }}
+              >
+                <Pencil size={15} aria-hidden="true" />
+                <span>{t("Edit", "تعديل")}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form
+            className="table-context-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const next = tableInput.trim() || tableSession.tableName;
+              updateDraft({ orderType: "dine-in", tableNumber: next });
+              setEditingTable(false);
+            }}
+          >
+            <label htmlFor={tableInputId}>{t("Table number", "رقم الطاولة")}</label>
+            <div className="table-context-edit-row">
+              <input
+                ref={tableInputRef}
+                id={tableInputId}
+                value={tableInput}
+                maxLength={MAX_TABLE_LENGTH}
+                placeholder={tableSession.tableName}
+                onChange={(event) => setTableInput(event.target.value)}
+              />
+              <button type="submit" className="button">{t("Save", "حفظ")}</button>
+              <button type="button" className="button secondary" onClick={() => setEditingTable(false)}>{t("Cancel", "إلغاء")}</button>
+            </div>
+            <div className="table-context-edit-links">
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  updateDraft({ orderType: "dine-in", tableNumber: tableSession.tableName });
+                  setEditingTable(false);
+                }}
+              >
+                {t(`Use ${tableSession.tableName}`, `استخدام ${tableSession.tableName}`)}
+              </button>
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  clearTableSession();
+                  updateDraft({ orderType: "pickup", tableNumber: "" });
+                  setEditingTable(false);
+                }}
+              >
+                {t("Switch to counter pickup", "التبديل إلى الكاونتر")}
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+    )}
+    {qrStatus === "invalid" && (
+      <p role="status" className="order-notice">
+        {t(
+          "This table QR code is no longer active. Browse the menu and enter your table number when ordering, or ask our staff.",
+          "لم يعد رمز QR لطاولتك فعالاً. تصفّح القائمة وأدخل رقم طاولتك عند الطلب، أو اسأل موظفينا.",
+        )}
+      </p>
+    )}
+    {qrStatus === "offline" && (
+      <p role="alert" className="order-notice">
+        {t(
+          "We couldn't verify your table code. Check your connection and refresh, or browse the menu now.",
+          "تعذّر التحقق من رمز الطاولة. تحقق من اتصالك وأعد التحميل، أو تصفّح القائمة الآن.",
+        )}
+      </p>
+    )}
+    {qrStatus === "unavailable" && (
+      <p role="status" className="order-notice">
+        {t(
+          "Direct table ordering is unavailable right now. Browse the menu and order with our staff.",
+          "الطلب المباشر من الطاولة غير متوفر حالياً. تصفّح القائمة واطلب عبر موظفينا.",
+        )}
+      </p>
+    )}
+    {!category && <CafeDiscovery />}
     <SpecialsBanner />
     {limitNotice && (
       <p role="alert" className="product-order-feedback is-error">
@@ -243,6 +482,7 @@ export function Catalogue({ category }: { category?: string }) {
     {configuring && (
       <OrderItemSheet
         product={configuring}
+        livePrices={livePrices}
         onSubmit={(line) => order.add(line)}
         onClose={() => setConfiguring(null)}
       />

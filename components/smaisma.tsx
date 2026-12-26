@@ -18,12 +18,24 @@ import { EventInquiry } from "./catering-inquiry";
 import { CoffeeBeansPage, CoffeeOriginPage, WholesalePage } from "./coffee-beans";
 import { WholesaleInquiry } from "./wholesale-inquiry";
 import { BeanBasketPage } from "./bean-basket";
-import { MenuOrderPage } from "./menu-order";
+import { MenuOrderLink, MenuOrderPage, useOrderDraft, useTableSession } from "./menu-order";
 import { TableOrder } from "./table-order";
 import { findCoffeeOrigin } from "../lib/coffee-beans";
 
 const Preparation = dynamic(() => import("./preparation"));
 const PreparationTemperature = dynamic(() => import("./preparation").then((module) => module.PreparationTemperature));
+
+function TableReturn() {
+  const { t } = useLocale();
+  const { session } = useTableSession();
+  const { draft } = useOrderDraft();
+  if (!session) return null;
+  return <div className="container cafe-return">
+    <Link href="/menu">{t("Menu", "القائمة")} · <bdi>{draft.orderType === "pickup"
+      ? t("Counter pickup", "الاستلام من الكاونتر") : draft.tableNumber.trim() || session.tableName}</bdi></Link>
+    <MenuOrderLink />
+  </div>;
+}
 
 const primaryRoutes = ["menu", "beans", "wholesale", "events", "rewards"];
 const directory = [
@@ -139,6 +151,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
       <a className="skip-link" href="#main-content">{language === "ar" ? "انتقل إلى المحتوى" : "Skip to content"}</a>
       {section && header}
       <main id="main-content" tabIndex={-1}>
+        {["compare", "beans", "coffee-lab", "rewards", "more"].includes(section) && <TableReturn />}
         {!section && <HomePage header={header} />}
         {section === "menu" && <Catalogue category={id} />}
         {section === "order" && <MenuOrderPage />}

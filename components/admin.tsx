@@ -366,7 +366,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
       request={(path, init) => api(path, token, init)} upload={(id, file) => uploadPhoto(token, id, file)}
       run={run} done={setMessage} busy={busy} items={items.map(item => ({ id: item.id, name_en: overrides[item.id]?.name_en ?? item.name_en }))} />
       : tab === "inbox" ? <Inbox request={request} run={run} busy={busy} /> : tab === "orders" ? <OrdersDesk open={openOrders} request={request} run={run} done={setMessage} busy={busy} />
-      : tab === "tables" ? <TablesDesk request={request} run={run} done={setMessage} busy={busy} /> : tab === "reports" ? <Reports request={request} run={run} /> : tab === "activity" ? <ActivityLog request={request} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} busy={busy} />
+      : tab === "tables" ? <TablesDesk open={openOrders} request={request} run={run} done={setMessage} busy={busy} /> : tab === "reports" ? <Reports request={request} run={run} /> : tab === "activity" ? <ActivityLog request={request} run={run} /> : tab === "site" ? <SiteForm token={token} run={run} done={setMessage} busy={busy} />
       : tab === "rewards" ? <RewardsDesk token={token} run={run} done={setMessage} busy={busy} /> : <>
     {overrides && <p className="admin-featured"><strong>Featured on the homepage ·</strong> {featuredOrder.join(" → ") || "empty"}</p>}
     {overrides && <details className="admin-item admin-new">
