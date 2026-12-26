@@ -408,7 +408,7 @@ export function OrderItemSheet({
   );
 }
 
-/** 3-step live order progress indicator shared by website and table orders. */
+/** Single continuous 3-step order progress rail shared by counter and table tickets. */
 export function OrderProgress({ status }: { status: CustomerOrder["status"] }) {
   const { t } = useLocale();
   if (status === "cancelled") {
@@ -420,25 +420,128 @@ export function OrderProgress({ status }: { status: CustomerOrder["status"] }) {
     );
   }
   const activeIndex = status === "new" ? 0 : status === "preparing" ? 1 : 2;
+  const fillPercent = activeIndex === 0 ? "0%" : activeIndex === 1 ? "50%" : "100%";
   const steps = [
-    { key: "new", label: t("Sent", "تم الإرسال"), Icon: Check },
-    { key: "preparing", label: t("Preparing", "قيد التحضير"), Icon: Clock },
-    { key: "served", label: t("Served", "تم التقديم"), Icon: Coffee },
+    { key: "new", label: t("Received", "تم الاستلام") },
+    { key: "preparing", label: t("Preparing", "قيد التحضير") },
+    { key: "served", label: t("Served", "تم التقديم") },
   ];
   return (
-    <ol className="order-progress" aria-label={t("Order status", "حالة الطلب")}>
-      {steps.map(({ key, label, Icon }, index) => {
-        const state = index < activeIndex ? "done" : index === activeIndex ? "current" : "todo";
-        return (
-          <li key={key} data-state={state} aria-current={state === "current" ? "step" : undefined}>
-            <span className="order-progress-dot" aria-hidden="true">
-              <Icon size={14} />
-            </span>
-            <span>{label}</span>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="order-progress-wrap">
+      <div className="order-progress-track" aria-hidden="true">
+        <span style={{ inlineSize: fillPercent }} />
+      </div>
+      <ol className="order-progress" aria-label={t("Order status", "حالة الطلب")}>
+        {steps.map(({ key, label }, index) => {
+          const state = index < activeIndex ? "done" : index === activeIndex ? "current" : "todo";
+          return (
+            <li key={key} data-state={state} aria-current={state === "current" ? "step" : undefined}>
+              <span className="order-progress-dot" aria-hidden="true">
+                {index <= activeIndex && <Check size={12} strokeWidth={2.5} />}
+              </span>
+              <span>{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** Dark-espresso in-café order ticket shown while waiting for an order. */
+export function OrderTicket({
+  order,
+  titleId,
+  ticketRef,
+  placeLabel,
+  optionText,
+  onOrderMore,
+}: {
+  order?: CustomerOrder;
+  titleId: string;
+  ticketRef?: React.RefObject<HTMLElement | null>;
+  placeLabel?: string;
+  optionText: (id: string, options: OrderOptions) => string;
+  onOrderMore?: React.ReactNode;
+}) {
+  const { t, language } = useLocale();
+  const num = (value: number) => new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format(value);
+  const status = order?.status ?? "new";
+  const statusCopy: Record<CustomerOrder["status"], { label: string; headline: string }> = {
+    new: {
+      label: t("Sent to the bar", "وصل إلى البار"),
+      headline: t("Order received", "تم استلام طلبك"),
+    },
+    preparing: {
+      label: t("Preparing now", "قيد التحضير الآن"),
+      headline: t("Being prepared", "جارٍ تحضير طلبك"),
+    },
+    served: {
+      label: t("Served", "تم التقديم"),
+      headline: t("Enjoy your coffee", "بالعافية"),
+    },
+    cancelled: {
+      label: t("Cancelled", "ملغى"),
+      headline: t("Order cancelled", "تم إلغاء الطلب"),
+    },
+  };
+  const where = order ? formatOrderTableLabel(order.table, language) : placeLabel;
+  const StatusIcon = status === "cancelled" ? XCircle : status === "preparing" ? Clock : status === "served" ? Coffee : CheckCircle2;
+
+  return (
+    <article
+      ref={ticketRef}
+      tabIndex={-1}
+      data-theme="dark"
+      data-status={status}
+      role="status"
+      aria-labelledby={titleId}
+      className="order-ticket"
+    >
+      <header className="order-ticket-head">
+        <span className="order-ticket-badge">
+          <StatusIcon size={16} aria-hidden="true" />
+          <span>{statusCopy[status].label}</span>
+        </span>
+        <span className="order-ticket-pay">{t("Pay at the counter", "الدفع عند الكاونتر")}</span>
+      </header>
+
+      <div className="order-ticket-hero">
+        <h2 id={titleId} className="order-ticket-number">
+          {order ? t(`Order ${order.number}`, `طلب ${num(order.number)}`) : statusCopy[status].headline}
+        </h2>
+        <p className="order-ticket-meta">
+          {order ? `${statusCopy[status].headline}${where ? ` · ${where}` : ""}` : (where || t("Show our staff if it doesn’t appear shortly.", "أخبر موظفينا إن لم يظهر طلبك بعد قليل."))}
+        </p>
+      </div>
+
+      <OrderProgress status={status} />
+
+      {order && (
+        <ul className="order-ticket-items">
+          {order.items.map((item, index) => (
+            <li key={index}>
+              <span className="order-ticket-qty">{num(item.quantity)}×</span>
+              <span className="order-ticket-item-name">
+                <strong>{language === "ar" ? item.name_ar : item.name}</strong>
+                {Object.keys(item.options).length > 0 && <small>{optionText(item.id, item.options)}</small>}
+              </span>
+              <Price amount={item.price * item.quantity} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <footer className="order-ticket-footer">
+        {order ? (
+          <div className="order-ticket-total">
+            <span>{t("Total", "الإجمالي")}</span>
+            <Price amount={order.total} />
+          </div>
+        ) : <span />}
+        {onOrderMore}
+      </footer>
+    </article>
   );
 }
 
@@ -497,11 +600,11 @@ export function MenuOrderPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
-  const [justSent, setJustSent] = useState<{ id: string; summary: string } | null>(null);
+  const [justSentId, setJustSentId] = useState<string | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [pairingProduct, setPairingProduct] = useState<Product | null>(null);
   const [undo, setUndo] = useState<UndoAction | null>(null);
-  const confirmRef = useRef<HTMLDivElement>(null);
+  const confirmRef = useRef<HTMLElement>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Same basket keeps its order id, so retrying after a lost connection cannot order twice.
   const attempt = useRef({ basket: "", id: "" });
@@ -624,7 +727,7 @@ export function MenuOrderPage() {
       "",
       `${t("Total items", "إجمالي الأصناف")}: ${num(targetCount)}`,
       `${t("Total", "الإجمالي")}: QAR ${num(targetTotal)}`,
-      `${t("Order type", "نوع الطلب")}: ${targetDraft.orderType === "pickup" ? t("Pick up at café (Al Wakra Souq)", "استلام من المقهى (سوق الوكرة)") : t("Dine in at café", "داخل المقهى")}`,
+      `${t("Order type", "نوع الطلب")}: ${targetDraft.orderType === "pickup" ? t("At the counter", "عند الكاونتر") : t("At a table", "على الطاولة")}`,
       ...(targetDraft.orderType === "dine-in" && targetDraft.tableNumber.trim() ? [`${t("Table", "الطاولة")}: ${targetDraft.tableNumber.trim()}`] : []),
       ...(targetDraft.customerName.trim() ? [`${t("Name", "الاسم")}: ${targetDraft.customerName.trim()}`] : []),
       ...(targetDraft.note.trim() ? [`${t("Barista note", "ملاحظة للباريستا")}: ${targetDraft.note.trim()}`] : []),
@@ -640,7 +743,6 @@ export function MenuOrderPage() {
     const basket = JSON.stringify([lines, draft.orderType, draft.tableNumber, draft.customerName, draft.note]);
     if (attempt.current.basket !== basket) attempt.current = { basket, id: crypto.randomUUID() };
     const { id } = attempt.current;
-    const sentSummary = message;
     saveOrder(id);
     setSending(true);
     setError("");
@@ -651,7 +753,7 @@ export function MenuOrderPage() {
       clear();
       setUndo(null);
       updateDraft({ note: "" });
-      setJustSent({ id, summary: sentSummary });
+      setJustSentId(id);
       requestAnimationFrame(() => confirmRef.current?.focus());
     };
     try {
@@ -729,7 +831,7 @@ export function MenuOrderPage() {
     for (const line of nextLines) {
       if (add(line)) addedCount += line.quantity;
     }
-    setJustSent(null);
+    setJustSentId(null);
     setError("");
     if (skipped.length > 0) {
       setNotice(
@@ -750,51 +852,42 @@ export function MenuOrderPage() {
 
   const editingLine = editingKey ? lines.find((line) => menuOrderLineKey(line) === editingKey) : undefined;
   const editingProduct = editingLine ? findProduct(editingLine.id) : undefined;
-  const confirmedOrder = justSent ? orders.find((order) => order.id === justSent.id) : undefined;
+  // Feature the just-sent order or the latest open order as the single hero ticket — never duplicate it below.
+  const openOrder = orders.find(({ status }) => status === "new" || status === "preparing");
+  const featuredOrder = justSentId ? orders.find((order) => order.id === justSentId) : openOrder;
+  const showHeroTicket = Boolean(justSentId || (!lines.length && openOrder));
+  const earlierOrders = showHeroTicket && featuredOrder
+    ? orders.filter((order) => order.id !== featuredOrder.id)
+    : orders;
 
   return (
     <section className="container inner-page bean-basket" aria-labelledby="menu-order-title">
       <div className="bean-basket-heading">
         <h1 id="menu-order-title">{t("Your order", "طلبك")}</h1>
-        <Link href="/menu" className="text-link">
-          {t("Add more items", "أضف أصنافاً أخرى")} <Arrow />
-        </Link>
+        {lines.length > 0 && (
+          <Link href="/menu" className="text-link">
+            {t("Add more items", "أضف أصنافاً أخرى")} <Arrow />
+          </Link>
+        )}
       </div>
 
-      {justSent && (
-        <div
-          ref={confirmRef}
-          tabIndex={-1}
-          role="status"
-          className="order-confirmation"
-          aria-labelledby="order-confirm-title"
-        >
-          <div className="order-confirmation-head">
-            <CheckCircle2 size={24} aria-hidden="true" />
-            <div>
-              <h2 id="order-confirm-title">
-                {confirmedOrder
-                  ? t(`Order ${confirmedOrder.number} received`, `تم استلام الطلب ${num(confirmedOrder.number)}`)
-                  : t("Order sent to the café", "تم إرسال طلبك إلى المقهى")}
-              </h2>
-              <p>
-                {confirmedOrder
-                  ? `${formatOrderTableLabel(confirmedOrder.table, language)} · ${t("Pay at the counter.", "الدفع عند الكاونتر.")}`
-                  : t("Show our staff if your order does not appear below. Pay at the counter.", "أخبر موظفينا إن لم يظهر طلبك أدناه. الدفع عند الكاونتر.")}
-              </p>
-            </div>
-          </div>
-          {confirmedOrder && <OrderProgress status={confirmedOrder.status} />}
-          <div className="order-confirmation-actions">
-            <button type="button" className="text-link" onClick={() => void copyText(justSent.summary)}>
-              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-              {copied ? t("Summary copied", "تم نسخ الملخص") : t("Copy summary", "نسخ الملخص")}
-            </button>
-            <Link href="/menu" className="text-link">
-              {t("Browse menu", "تصفّح القائمة")} <Arrow />
+      {showHeroTicket && (
+        <OrderTicket
+          order={featuredOrder}
+          titleId="order-confirm-title"
+          ticketRef={confirmRef}
+          placeLabel={
+            draft.orderType === "dine-in"
+              ? (draft.tableNumber.trim() || t("At a table", "على الطاولة"))
+              : t("Counter pickup", "الاستلام من الكاونتر")
+          }
+          optionText={optionText}
+          onOrderMore={
+            <Link href="/menu" className="button order-ticket-more">
+              {t("Order more", "اطلب المزيد")} <Arrow />
             </Link>
-          </div>
-        </div>
+          }
+        />
       )}
 
       {undo && (
@@ -836,7 +929,7 @@ export function MenuOrderPage() {
       )}
 
       {!lines.length ? (
-        !justSent && (
+        !showHeroTicket && (
           <div className="bean-basket-empty">
             <ShoppingBag size={36} aria-hidden="true" />
             <h2>{t("Your order is empty", "طلبك فارغ")}</h2>
@@ -1024,7 +1117,7 @@ export function MenuOrderPage() {
             </dl>
 
             <fieldset className="order-type-fieldset">
-              <legend>{t("Order type", "نوع الطلب")}</legend>
+              <legend>{t("Where are you?", "أين تجلس؟")}</legend>
               <div className="order-segmented">
                 <label>
                   <input
@@ -1035,7 +1128,7 @@ export function MenuOrderPage() {
                     checked={draft.orderType === "pickup"}
                     onChange={() => updateDraft({ orderType: "pickup" })}
                   />
-                  <span>{t("Pick up", "استلام")}</span>
+                  <span>{t("At the counter", "عند الكاونتر")}</span>
                 </label>
                 <label>
                   <input
@@ -1046,7 +1139,7 @@ export function MenuOrderPage() {
                     checked={draft.orderType === "dine-in"}
                     onChange={() => updateDraft({ orderType: "dine-in" })}
                   />
-                  <span>{t("Dine in", "داخل المقهى")}</span>
+                  <span>{t("At a table", "على الطاولة")}</span>
                 </label>
               </div>
             </fieldset>
@@ -1185,37 +1278,38 @@ export function MenuOrderPage() {
         </div>
       )}
 
-      {orders.length > 0 && (
-        <section className="table-orders menu-live-orders" aria-labelledby="website-orders-title" aria-live="polite">
-          <h2 id="website-orders-title">{t("Your recent orders", "طلباتك الأخيرة")}</h2>
-          {orders.map((order) => (
-            <article key={order.id} className="table-card">
-              <header>
-                <strong>
-                  {t(`Order ${order.number}`, `طلب ${num(order.number)}`)} · {formatOrderTableLabel(order.table, language)}
-                </strong>
-                <span className="table-status" data-status={order.status}>
-                  {statusText[order.status]}
-                </span>
-              </header>
-              <OrderProgress status={order.status} />
-              <ul>
-                {order.items.map((item, index) => (
-                  <li key={index}>
-                    {num(item.quantity)} × {language === "ar" ? item.name_ar : item.name}
-                    {Object.keys(item.options).length > 0 && ` (${optionText(item.id, item.options)})`}
-                  </li>
-                ))}
-              </ul>
-              <footer className="order-card-footer">
-                <Price amount={order.total} />
-                <button type="button" className="text-link" onClick={() => reorder(order)}>
-                  <RotateCcw size={15} aria-hidden="true" />
-                  <span>{t("Order again", "اطلب مرة أخرى")}</span>
-                </button>
-              </footer>
-            </article>
-          ))}
+      {earlierOrders.length > 0 && (
+        <section className="order-history" aria-labelledby="website-orders-title" aria-live="polite">
+          <h2 id="website-orders-title">
+            {showHeroTicket ? t("Earlier orders", "طلباتك السابقة") : t("Your recent orders", "طلباتك الأخيرة")}
+          </h2>
+          <ul>
+            {earlierOrders.map((order) => (
+              <li key={order.id} className="order-history-row">
+                <div className="order-history-head">
+                  <strong>
+                    {t(`Order ${order.number}`, `طلب ${num(order.number)}`)}
+                    <span className="order-history-place"> · {formatOrderTableLabel(order.table, language)}</span>
+                  </strong>
+                  <span className="table-status" data-status={order.status}>
+                    {statusText[order.status]}
+                  </span>
+                </div>
+                <p className="order-history-items">
+                  {order.items
+                    .map((item) => `${num(item.quantity)}× ${language === "ar" ? item.name_ar : item.name}${Object.keys(item.options).length > 0 ? ` (${optionText(item.id, item.options)})` : ""}`)
+                    .join(sep)}
+                </p>
+                <div className="order-card-footer">
+                  <Price amount={order.total} />
+                  <button type="button" className="text-link" onClick={() => reorder(order)}>
+                    <RotateCcw size={15} aria-hidden="true" />
+                    <span>{t("Order again", "اطلب مرة أخرى")}</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

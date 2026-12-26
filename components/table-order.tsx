@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Pencil, RotateCcw, Search, ShoppingBag, Trash2, Undo2, X } from "lucide-react";
+import { Pencil, RotateCcw, Search, ShoppingBag, Trash2, Undo2, X } from "lucide-react";
 import { categories, findProduct, products, type Product, type Translation } from "../lib/catalogue";
 import {
   addMenuOrderLine,
@@ -21,7 +21,7 @@ import {
   type MenuOrderLine,
 } from "../lib/menu-order";
 import { callOrders, choiceGroups, optionLabel, ordersLive, type CustomerOrder, type OrderOptions, type TableMenu } from "../lib/orders";
-import { OrderItemSheet, OrderProgress } from "./menu-order";
+import { OrderItemSheet, OrderTicket } from "./menu-order";
 import { MenuPhoto, Price, useLocale } from "./ui";
 
 const ordersKey = "smaisma-table-orders";
@@ -78,7 +78,7 @@ export function TableOrder() {
   const [configuring, setConfiguring] = useState<Product | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [undo, setUndo] = useState<UndoAction | null>(null);
-  const confirmRef = useRef<HTMLDivElement>(null);
+  const confirmRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const reviewDialogRef = useRef<HTMLDialogElement>(null);
   const pressedOutside = useRef(false);
@@ -371,7 +371,12 @@ export function TableOrder() {
     }))
     .filter(({ items }) => items.length);
 
-  const confirmedOrder = justSentId ? orders.find((order) => order.id === justSentId) : undefined;
+  const openOrder = orders.find(({ status }) => status === "new" || status === "preparing");
+  const featuredOrder = justSentId ? orders.find((order) => order.id === justSentId) : openOrder;
+  const showHeroTicket = Boolean(justSentId || (!cart.length && openOrder));
+  const earlierOrders = showHeroTicket && featuredOrder
+    ? orders.filter((order) => order.id !== featuredOrder.id)
+    : orders;
   const editingLine = editingKey ? cart.find((line) => menuOrderLineKey(line) === editingKey) : undefined;
   const editingProduct = editingLine ? findProduct(editingLine.id) : undefined;
 
@@ -382,21 +387,14 @@ export function TableOrder() {
         {t("Tell our staff about any allergies before you order.", "أخبر موظفينا بأي حساسية قبل الطلب.")}
       </p>
 
-      {justSentId && (
-        <div ref={confirmRef} tabIndex={-1} role="status" className="order-confirmation" aria-labelledby="table-confirm-title">
-          <div className="order-confirmation-head">
-            <CheckCircle2 size={24} aria-hidden="true" />
-            <div>
-              <h2 id="table-confirm-title">
-                {confirmedOrder
-                  ? t(`Order ${confirmedOrder.number} received`, `تم استلام الطلب ${num(confirmedOrder.number)}`)
-                  : t("Order sent to the café", "تم إرسال طلبك إلى المقهى")}
-              </h2>
-              <p>{menu.table} · {t("Pay at the counter.", "الدفع عند الكاونتر.")}</p>
-            </div>
-          </div>
-          {confirmedOrder && <OrderProgress status={confirmedOrder.status} />}
-        </div>
+      {showHeroTicket && (
+        <OrderTicket
+          order={featuredOrder}
+          titleId="table-confirm-title"
+          ticketRef={confirmRef}
+          placeLabel={menu.table}
+          optionText={optionText}
+        />
       )}
 
       {undo && !reviewOpen && (
@@ -436,35 +434,35 @@ export function TableOrder() {
 
       {notice && !reviewOpen && <p role="status" className="order-notice">{notice}</p>}
 
-      {orders.length > 0 && (
-        <section className="table-orders" aria-labelledby="table-orders-title" aria-live="polite">
-          <h2 id="table-orders-title">{t("Your orders", "طلباتك")}</h2>
-          {orders.map((order) => (
-            <article key={order.id} className="table-card">
-              <header>
-                <strong>{t(`Order ${order.number}`, `طلب ${num(order.number)}`)}</strong>
-                <span className="table-status" data-status={order.status}>
-                  {statusText[order.status]}
-                </span>
-              </header>
-              <OrderProgress status={order.status} />
-              <ul>
-                {order.items.map((item, index) => (
-                  <li key={index}>
-                    {num(item.quantity)} × {language === "ar" ? item.name_ar : item.name}
-                    {Object.keys(item.options).length > 0 && ` (${optionText(item.id, item.options)})`}
-                  </li>
-                ))}
-              </ul>
-              <footer className="order-card-footer">
-                <Price amount={order.total} />
-                <button type="button" className="text-link" onClick={() => reorder(order)}>
-                  <RotateCcw size={15} aria-hidden="true" />
-                  <span>{t("Order again", "اطلب مرة أخرى")}</span>
-                </button>
-              </footer>
-            </article>
-          ))}
+      {earlierOrders.length > 0 && (
+        <section className="order-history" aria-labelledby="table-orders-title" aria-live="polite">
+          <h2 id="table-orders-title">
+            {showHeroTicket ? t("Earlier orders", "طلباتك السابقة") : t("Your orders", "طلباتك")}
+          </h2>
+          <ul>
+            {earlierOrders.map((order) => (
+              <li key={order.id} className="order-history-row">
+                <div className="order-history-head">
+                  <strong>{t(`Order ${order.number}`, `طلب ${num(order.number)}`)}</strong>
+                  <span className="table-status" data-status={order.status}>
+                    {statusText[order.status]}
+                  </span>
+                </div>
+                <p className="order-history-items">
+                  {order.items
+                    .map((item) => `${num(item.quantity)}× ${language === "ar" ? item.name_ar : item.name}${Object.keys(item.options).length > 0 ? ` (${optionText(item.id, item.options)})` : ""}`)
+                    .join(sep)}
+                </p>
+                <div className="order-card-footer">
+                  <Price amount={order.total} />
+                  <button type="button" className="text-link" onClick={() => reorder(order)}>
+                    <RotateCcw size={15} aria-hidden="true" />
+                    <span>{t("Order again", "اطلب مرة أخرى")}</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

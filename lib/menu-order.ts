@@ -262,13 +262,22 @@ export function toggleNotePhrase(note: string, phrase: string, separator = ", ")
   return next.join(separator).slice(0, MAX_NOTE_LENGTH);
 }
 
-/** Localizes the English labels written by place_website_order without altering stored DB rows. */
+/** Localizes stored labels from place_website_order into natural in-café copy without changing DB rows. */
 export function formatOrderTableLabel(raw: string, language: Language): string {
-  if (language !== "ar") return raw;
-  if (raw === "Website · Pickup") return "استلام من المقهى";
-  if (raw === "Website · Dine-in") return "داخل المقهى";
-  if (raw.startsWith("Pickup · ")) return `استلام · ${raw.slice("Pickup · ".length)}`;
-  if (raw.startsWith("Dine-in · ")) return `داخل المقهى · ${raw.slice("Dine-in · ".length)}`;
-  if (raw.startsWith("Website · ")) return `داخل المقهى · ${raw.slice("Website · ".length)}`;
+  const isAr = language === "ar";
+  if (raw === "Website · Pickup") return isAr ? "الاستلام من الكاونتر" : "Counter pickup";
+  if (raw === "Website · Dine-in") return isAr ? "داخل المقهى" : "Dine in";
+  if (raw.startsWith("Pickup · ")) {
+    const rest = raw.slice("Pickup · ".length);
+    return isAr ? `الكاونتر · ${rest}` : `Counter · ${rest}`;
+  }
+  if (raw.startsWith("Dine-in · ")) {
+    const rest = raw.slice("Dine-in · ".length);
+    return isAr ? `داخل المقهى · ${rest}` : `Dine in · ${rest}`;
+  }
+  if (raw.startsWith("Website · ")) {
+    const rest = raw.slice("Website · ".length);
+    return isAr ? rest : rest;
+  }
   return raw;
 }
