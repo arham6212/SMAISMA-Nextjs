@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
   const product = (section === "product" || section === "prepare") ? findProduct(id) : undefined;
   const category = section === "menu" ? categories.find((item) => item.id === resolveCategory(id)) : undefined;
   const origin = section === "beans" ? findCoffeeOrigin(id) : undefined;
-  const description = origin ? `${origin.name[0]} coffee origin guide: ${origin.headline[0]}. Enquire about current coffee lots at SMAISMA.` : section === "beans" ? "Explore specialty coffee origins and enquire about coffee beans at SMAISMA, Qatar." : section === "wholesale" ? "Specialty coffee bean supply enquiries for cafés, retailers and hospitality businesses in Qatar." : product ? `${product.name[0]}: ${product.profile[0]}` :
+  const description = origin ? `${origin.name[0]} coffee origin guide: ${origin.headline[0]}. Enquire about current coffee lots at SMAISMA.` : section === "beans" ? "Explore specialty coffee origins and enquire about coffee beans at SMAISMA, Qatar." : section === "wholesale" ? "Specialty coffee bean supply enquiries for cafés, retailers and hospitality businesses in Qatar." : section === "privacy" ? "Privacy Policy for SMAISMA Staff, the internal Android application operated by SMAISMA at Al Wakra Souq, Qatar." : product ? `${product.name[0]}: ${product.profile[0]}` :
     category ? `${category.name[0]} at SMAISMA, Al Wakra Souq. See the full menu with prices.` : undefined;
   const image = origin?.lot?.image ?? (origin ? "beans/packet" : undefined) ?? product?.image ?? category?.image ?? (["beans", "wholesale"].includes(section) ? "wholesale" : undefined);
   const ogImage = image && (image.startsWith("https://") ? image : `/images/${image}.webp`);

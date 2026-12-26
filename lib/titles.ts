@@ -10,6 +10,7 @@ export const pages: Record<string, Translation> = {
   "events/inquiry": ["Event Inquiry", "استفسار عن فعالية"], wholesale: ["Wholesale Coffee", "القهوة بالجملة"],
   "wholesale/inquiry": ["Wholesale Inquiry", "استفسار عن الجملة"], story: ["Our Story", "قصتنا"],
   branches: ["Our Branches", "فروعنا"], table: ["Order to Your Table", "اطلب إلى طاولتك"], feedback: ["Feedback", "الملاحظات"],
+  privacy: ["Privacy Policy", "سياسة الخصوصية"],
 };
 
 const notFoundTitle: Translation = ["Page not found", "الصفحة غير موجودة"];

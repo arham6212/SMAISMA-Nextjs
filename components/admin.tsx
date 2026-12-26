@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import type { AddedProduct, MenuOverride } from "../lib/catalogue";
 import { defaultHours, type SiteSettings } from "../lib/site-settings";
@@ -206,6 +207,7 @@ export function AdminMenu({ items: printedItems, categories }: { items: AdminIte
       <button className="button" disabled={busy}>Sign in</button>
       {message && <p role="alert">{message}</p>}
     </form>
+    <Link className="text-link" href="/privacy">Privacy Policy</Link>
   </AdminShell>;
 
   if (!overrides) return <AdminShell actions={<button className="button secondary" type="button" disabled={busy} onClick={() => signOut()}>Sign out</button>}><p role="status">{message || "Checking staff access…"}</p></AdminShell>;

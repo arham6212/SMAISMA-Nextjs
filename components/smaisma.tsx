@@ -13,12 +13,12 @@ import { CoffeeLabPage } from "./coffee-lab";
 import { Catalogue, ProductPage } from "./menu";
 import { Compare } from "./compare";
 import { Finder, FinderBack } from "./finder";
-import { BrandPage, Inquiry, NotFound, Rewards } from "./services";
+import { BrandPage, Inquiry, NotFound, PrivacyPolicy, Rewards } from "./services";
 import { EventInquiry } from "./catering-inquiry";
 import { CoffeeBeansPage, CoffeeOriginPage, WholesalePage } from "./coffee-beans";
 import { WholesaleInquiry } from "./wholesale-inquiry";
 import { BeanBasketPage } from "./bean-basket";
-import { MenuOrderLink, MenuOrderPage, useOrderDraft, useTableSession } from "./menu-order";
+import { MenuOrderLink, MenuOrderPage, resetTableSelection, useOrderDraft, useTableSession } from "./menu-order";
 import { TableOrder } from "./table-order";
 import { findCoffeeOrigin } from "../lib/coffee-beans";
 
@@ -100,6 +100,15 @@ export function FlavoredSmaisma({ slug }: { slug: string[] }) {
 
 export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string | null }) {
   const [section = "", id, variant] = slug;
+  useEffect(() => {
+    if (section !== "finder" && section !== "compare") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("walkin") !== "1") return;
+    // Storefront scans must not inherit a table from an earlier visit.
+    resetTableSelection();
+    url.searchParams.delete("walkin");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, [section]);
   const [menuReturn, setMenuReturn] = useState("/menu");
   useEffect(() => {
     if (section !== "product") return;
@@ -142,7 +151,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
   if (section === "order") back = "/menu";
   if (section === "compare") back = "/menu";
   if (section === "beans") back = id ? "/beans" : "/more";
-  if (["story", "branches", "events", "wholesale", "feedback"].includes(section)) back = id === "inquiry" ? `/${section}` : "/more";
+  if (["story", "branches", "events", "wholesale", "feedback", "privacy"].includes(section)) back = id === "inquiry" ? `/${section}` : "/more";
   const coffeeOrigin = section === "beans" ? findCoffeeOrigin(id) : undefined;
   const header = <Header section={section} immersive={immersive} back={back} />;
 
@@ -172,6 +181,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
         {section === "wholesale" && !id && <WholesalePage />}
         {section === "beans" && (id === "basket" ? <BeanBasketPage /> : coffeeOrigin ? <CoffeeOriginPage key={coffeeOrigin.id} origin={coffeeOrigin} /> : <CoffeeBeansPage />)}
         {section === "feedback" && <Inquiry kind={section} />}
+        {section === "privacy" && <PrivacyPolicy />}
         {["more", "story", "branches", "events"].includes(section) && !id && <BrandPage section={section} />}
       </main>
       {!immersive && section !== "table" && <BottomNavigation section={section} />}

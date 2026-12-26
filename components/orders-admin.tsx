@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { QRCodeSVG } from "qrcode.react";
+import { CoffeeQR } from "./coffee-qr";
 import { contact } from "../lib/contact";
 import { DateRange, rangeFilter, type Range } from "./activity-admin";
 import { optionLabel, type OrderLine, type OrderStatus } from "../lib/orders";
@@ -143,11 +143,16 @@ export function OrdersDesk({ open, request, run, done, busy }: Props & { open: R
   </section>;
 }
 
-const walkInUrl = `${contact.site}/menu?walkin=1`;
+const posterLinks = {
+  finder: `${contact.site}/finder?walkin=1`,
+  compare: `${contact.site}/compare?walkin=1&left=caffe-latte&right=v60`,
+};
 
 export function TablesDesk({ request, run, done, busy, open }: Props & { open: ReturnType<typeof useOpenOrders> }) {
   const [query, setQuery] = useState("");
   const [batch, setBatch] = useState(false);
+  const [comparePoster, setComparePoster] = useState(false);
+  const poster = comparePoster ? "/print/SMAISMA-Compare-A2.pdf" : "/print/SMAISMA-Storefront-A2.pdf";
   const [tables, setTables] = useState<CafeTable[] | null>(null);
 
   useEffect(() => {
@@ -215,16 +220,23 @@ export function TablesDesk({ request, run, done, busy, open }: Props & { open: R
 
   return <section className="admin-group qr-desk">
     <section className="qr-window">
-      <a href="/print/SMAISMA-Storefront-A2.pdf" target="_blank" rel="noopener" aria-label="Preview storefront poster PDF">
-        <img src="/print/storefront.webp" width={460} height={651} alt="Smaisma espresso poster with menu QR" />
+      <a href={poster} target="_blank" rel="noopener" aria-label="Preview storefront poster PDF">
+        <img src={comparePoster ? "/print/compare.webp" : "/print/storefront.webp"} width={820} height={1160}
+          alt={comparePoster ? "Iced latte and V60 comparison poster" : "Coffee Finder poster with a coffee cup QR"} />
       </a>
       <div>
         <span className="eyebrow">Storefront · A2</span>
-        <h3>One code for walk-ins</h3>
-        <p>Display this poster at the entrance. Guests can explore the menu and order for pickup without a table.</p>
+        <h3>{comparePoster ? "Latte or V60?" : "Find your coffee"}</h3>
+        <div className="poster-options" role="group" aria-label="Storefront poster design">
+          <button type="button" aria-pressed={!comparePoster} onClick={() => setComparePoster(false)}>Coffee Finder</button>
+          <button type="button" aria-pressed={comparePoster} onClick={() => setComparePoster(true)}>Compare drinks</button>
+        </div>
+        <p>{comparePoster
+          ? "Opens a side-by-side comparison of Caffè Latte and V60. Place it near the counter."
+          : "Opens the three-question drink finder. Place it at the entrance."}</p>
         <div className="button-row">
-          <a className="button" href="/print/SMAISMA-Storefront-A2.pdf" download>Download poster</a>
-          <button type="button" className="text-link" onClick={() => void copy(walkInUrl)}>Copy menu link</button>
+          <a className="button" href={poster} download>Download poster</a>
+          <button type="button" className="text-link" onClick={() => void copy(comparePoster ? posterLinks.compare : posterLinks.finder)}>Copy poster link</button>
         </div>
       </div>
     </section>
@@ -261,8 +273,11 @@ export function TablesDesk({ request, run, done, busy, open }: Props & { open: R
               <img src="/brand/smaisma-logo.svg" alt="Smaisma" />
             </div>
             <strong dir="auto">{table.name}</strong>
-            <QRCodeSVG value={url} size={196} level="Q" marginSize={4} fgColor="#281b13" title={`Menu for ${table.name}`} />
-            <p>Scan to order<br /><span lang="ar" dir="rtl">امسح الرمز للطلب</span></p>
+            <CoffeeQR value={url} title={`Menu for ${table.name}`} />
+            <p>Scan to order at your table<br /><span lang="ar" dir="rtl">امسح الرمز واطلب من طاولتك</span></p>
+            <div className="qr-reasons">Find your drink in 3 questions.<br />
+              <span lang="ar" dir="rtl">اكتشف مشروبك بثلاثة أسئلة.</span>
+            </div>
             <div className="qr-actions">
               <small>{open.offline ? "Order updates offline" : count === undefined ? "Checking orders…" :
                 count ? `${count} open order${count === 1 ? "" : "s"} from this QR` : "No open QR orders"}</small>

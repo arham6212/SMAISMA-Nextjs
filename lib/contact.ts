@@ -3,6 +3,7 @@ export const contact = {
   phone: "+97466269696",
   phoneLabel: "+974 6626 9696",
   whatsapp: "97470810302",
+  email: "info@smaismaqatar.com",
   instagram: "https://www.instagram.com/smaismaqtr/",
   // The admin runs on its own domain, so reward links name the customer site.
   site: "https://smaisma.vercel.app",
