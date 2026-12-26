@@ -448,5 +448,6 @@ html:has(.directory[open]) { overflow: hidden; }
 .menu-order-photo img { width: 100%; height: 100%; object-fit: cover; }
 .menu-order-placeholder { font-family: var(--display); font-size: 2rem; color: var(--muted); }
 .menu-order-footer-actions { padding-block-start: 16px; }
+.menu-live-orders { margin-block-end: 24px; }
 .menu-order-submit-group { display: grid; gap: 10px; }
 .menu-order-submit-group .button { justify-content: center; gap: 8px; }
