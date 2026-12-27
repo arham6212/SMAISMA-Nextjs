@@ -7,7 +7,7 @@ import { contact } from "../lib/contact";
 import { inquiryLive, sendInquiry } from "../lib/inquiry";
 import { CateringPage } from "./catering";
 import { brand, type Translation } from "../lib/catalogue";
-import { Arrow, Photo, StampRow, useLocale } from "./ui";
+import { Arrow, Photo, StampRow, TermsNote, useLocale } from "./ui";
 import { VisitCard } from "./visit";
 
 const brandPages: Record<string, { title: Translation; body: Translation; image: string }> = {
@@ -32,7 +32,10 @@ export function BrandPage({ section }: { section: string }) {
           href === "events" ? t("Events & Catering", "الفعاليات والضيافة") : href === "beans" ? t("Coffee Beans", "حبوب البن") : t("Wholesale Coffee", "قهوة بالجملة")}</h2><ChevronRight className="directional" /></Link>)}
       <Link href="/feedback"><MessageSquare /><h2>{t("Share Your Feedback", "شاركنا رأيك")}</h2><ChevronRight className="directional" /></Link>
     </div>
-    <Link className="text-link" href="/privacy">{t("Privacy Policy — SMAISMA Staff", "سياسة الخصوصية — SMAISMA Staff")}</Link>
+    <div className="button-row">
+      <Link className="text-link" href="/terms">{t("Terms & Conditions", "الشروط والأحكام")}</Link>
+      <Link className="text-link" href="/privacy">{t("Privacy Policy — SMAISMA Staff", "سياسة الخصوصية — SMAISMA Staff")}</Link>
+    </div>
   </section>;
 
   if (section === "events") return <CateringPage />;
@@ -119,6 +122,7 @@ export function Inquiry({ kind }: { kind: string }) {
           <input type={type} required={required} min={type === "number" ? 0 : undefined} value={values[id] ?? ""} onChange={(e) => setValues({ ...values, [id]: e.target.value })} />}
       </label>)}
       <input className="sr-only" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      <TermsNote />
       <button className="button" type="submit" disabled={status === "sending"}>
         {inquiryLive ? t("Send", "أرسل") : t("Review draft", "راجع المسودة")} <Arrow />
       </button>
@@ -199,6 +203,7 @@ export function Rewards() {
           `احصل على ختم مع كل قهوة. اسألنا عند الكاونتر وسنرسل بطاقتك إلى واتساب. اشترِ ${stampTarget} واحصل على القهوة السادسة مجاناً.`)}</p>}
     </div>
     <Link href="/menu" className="text-link">{t("Browse the menu", "تصفّح القائمة")} <Arrow /></Link>
+    <Link href="/terms" className="text-link">{t("Terms & Conditions", "الشروط والأحكام")}</Link>
   </section>;
 }
 

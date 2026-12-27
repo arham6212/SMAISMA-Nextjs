@@ -35,7 +35,7 @@ import {
   type TableSession,
 } from "../lib/menu-order";
 import { callOrders, choiceGroups, optionLabel, ordersLive, type ChoiceGroup, type CustomerOrder, type OrderOptions, type TableMenu } from "../lib/orders";
-import { Arrow, MenuPhoto, Price, useLocale, WhatsAppIcon } from "./ui";
+import { Arrow, MenuPhoto, Price, TermsNote, useLocale, WhatsAppIcon } from "./ui";
 
 export const menuOrderStorageKey = "smaisma-menu-order-v1";
 export const orderDraftStorageKey = "smaisma-menu-order-draft-v1";
@@ -1448,6 +1448,7 @@ export function MenuOrderPage() {
                     "يفتح واتساب مع تفاصيل طلبك. اضغط إرسال لتأكيد طلبك مع المقهى. الدفع عند الكاونتر.",
                   )}
             </p>
+            <TermsNote />
           </section>
         </div>
       )}

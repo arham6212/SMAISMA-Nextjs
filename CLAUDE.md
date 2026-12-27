@@ -42,7 +42,9 @@ There are no tests. Verify in the browser at a 375px mobile viewport first; the 
 | `lib/preparation-scenes.ts` | Stage data for the GSAP scenes: `spanishLatte`, `hotV60`, `icedV60`. |
 | `lib/preparation-motion.ts` | The GSAP timeline + ScrollTrigger engine. |
 
-Routes: `/`, `/menu[/category]`, `/product/:id[?flavor=]`, `/prepare/:id[/hot|iced]`, `/compare`, `/finder[/result]`, `/rewards`, `/more`, `/story`, `/branches`, `/events[/inquiry]`, `/wholesale[/inquiry]`, `/feedback`, `/table?t=<table token>`.
+Routes: `/`, `/menu[/category]`, `/product/:id[?flavor=]`, `/prepare/:id[/hot|iced]`, `/compare`, `/finder[/result]`, `/rewards`, `/more`, `/story`, `/branches`, `/events[/inquiry]`, `/wholesale[/inquiry]`, `/feedback`, `/terms`, `/privacy` (staff app only), `/table?t=<table token>`.
+
+`/terms` (`components/terms.tsx`) tells customers how ordering, rewards and their data work. Update its text and date when those change.
 
 All copy is bilingual as a `[english, arabic]` tuple. Any new string needs both.
 
