@@ -6,7 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import type { AddedProduct, MenuOverride } from "../lib/catalogue";
 import { defaultHours, type SiteSettings } from "../lib/site-settings";
 import { brand, defaultFeatured, hasSeededCatalogue, isPrintedProduct, productImage, toMenuProduct } from "../lib/catalogue";
-import { contact, normalizePhone } from "../lib/contact";
+import { normalizePhone, rewardCardLink } from "../lib/contact";
 import { Photo, WhatsAppIcon } from "./ui";
 import { CommerceAdmin, hasUnsaved, mayDiscard } from "./commerce-admin";
 import { ActivityLog, DateRange, rangeFilter, Reports, type Range } from "./activity-admin";
@@ -513,9 +513,9 @@ function RewardsDesk({ token, run, done, busy }: { token: string; run: (task: ()
   });
   const change = (amount: number, message: (row: RewardCard) => string) => call("reward_add", { p_phone: phone, p_change: amount }, message);
 
-  const link = card && `${contact.site}/rewards?card=${card.token}`;
+  const link = card && rewardCardLink(card.token);
   const whatsapp = link && `https://wa.me/${card.phone}?text=${encodeURIComponent(
-    `Your Smaisma stamp card: ${link}\nبطاقة أختام سميسمة: ${link}`)}`;
+    `Your Smaisma stamp card: ${link}\nOpen it and show the QR code at the counter to collect stamps.\n\nبطاقة أختام سميسمة: ${link}\nافتحها واعرض رمز QR عند الكاونتر لجمع الأختام.`)}`;
 
   return <section className="admin-group">
     <form className="admin-row" onSubmit={find}>
