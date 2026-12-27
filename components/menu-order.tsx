@@ -35,7 +35,7 @@ import {
   type TableSession,
 } from "../lib/menu-order";
 import { callOrders, choiceGroups, optionLabel, ordersLive, type ChoiceGroup, type CustomerOrder, type OrderOptions, type TableMenu } from "../lib/orders";
-import { Arrow, MenuPhoto, Price, useLocale, WhatsAppIcon } from "./ui";
+import { Arrow, MenuPhoto, Price, TermsNote, useLocale, WhatsAppIcon } from "./ui";
 
 export const menuOrderStorageKey = "smaisma-menu-order-v1";
 export const orderDraftStorageKey = "smaisma-menu-order-draft-v1";
@@ -1447,10 +1447,8 @@ export function MenuOrderPage() {
                     "WhatsApp opens with your order details. Tap Send to place your order with the café. Pay at the counter.",
                     "يفتح واتساب مع تفاصيل طلبك. اضغط إرسال لتأكيد طلبك مع المقهى. الدفع عند الكاونتر.",
                   )}
-              {" "}
-              {t("By sending your order, you agree to our ", "بإرسال طلبك فإنك توافق على ")}
-              <Link className="privacy-contact" href="/terms">{t("Terms & Conditions", "الشروط والأحكام")}</Link>.
             </p>
+            <TermsNote />
           </section>
         </div>
       )}

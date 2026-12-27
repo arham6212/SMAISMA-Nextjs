@@ -7,7 +7,7 @@ import { contact } from "../lib/contact";
 import { inquiryLive, sendInquiry } from "../lib/inquiry";
 import { CateringPage } from "./catering";
 import { brand, type Translation } from "../lib/catalogue";
-import { Arrow, Photo, StampRow, useLocale } from "./ui";
+import { Arrow, Photo, StampRow, TermsNote, useLocale } from "./ui";
 import { VisitCard } from "./visit";
 
 const brandPages: Record<string, { title: Translation; body: Translation; image: string }> = {
@@ -122,6 +122,7 @@ export function Inquiry({ kind }: { kind: string }) {
           <input type={type} required={required} min={type === "number" ? 0 : undefined} value={values[id] ?? ""} onChange={(e) => setValues({ ...values, [id]: e.target.value })} />}
       </label>)}
       <input className="sr-only" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      <TermsNote />
       <button className="button" type="submit" disabled={status === "sending"}>
         {inquiryLive ? t("Send", "أرسل") : t("Review draft", "راجع المسودة")} <Arrow />
       </button>
