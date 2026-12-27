@@ -11,6 +11,8 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). Run `npm run build` for a production build or `npm run typecheck` for TypeScript validation.
 
+To use live menu, ordering, rewards and admin data, copy `.env.example` to `.env.local` and fill in the Supabase publishable key. This connects to the live café database, so test orders reach staff. Without it the site uses the checked-in menu, and ordering and rewards are off.
+
 ## Coding workflow
 
 [AGENTS.md](AGENTS.md) applies Ponytail’s minimal-change approach and tells Codex when to consult the Graphify index. Run these commands from the project root to create and query a local source index.
@@ -29,8 +31,11 @@ graphify query "Where do the menu routes get their product data?"
 - Product pages can show a reference preparation with reusable serving vessels. The Spanish Latte and V60 scroll sequences have tailored artwork in `lib/preparation-scenes.ts`. Verify recipes, serving sizes, variants, caffeine, and allergens with the café before treating them as confirmed. Approve allergen copy through the product’s verification fields.
 - Add existing artwork mappings in `lib/catalogue.ts` when an approved asset is available. Products without a mapped image use a text card.
 - Coffee beans and wholesale: `lib/coffee-beans.ts` contains bilingual educational origin profiles and optional verified lot records. Add a lot only after SMAISMA confirms source, roast, tasting notes, bag sizes, stock and prices. Retail uses a persistent multi-coffee basket and a single WhatsApp enquiry; illustrative coffee packets use the existing official wordmark until actual lot photographs are supplied. Wholesale supports multiple preferred origins and a WhatsApp draft, with inbox delivery available when configured. Origin examples are not confirmed inventory.
-- Rewards show a coming-soon preview of the digital stamp card. Inquiry and feedback screens send to the admin inbox when Supabase is configured; otherwise, or if sending fails, they create a draft the customer can copy. Live rewards, inquiry delivery and production media hosting still need configuration.
-- Staff sign in at /admin to edit menu products, retail coffee lots, catering packages, wholesale supply terms, hours and banners, and manage rewards and enquiries. Edits are stored in Supabase and published at build time. Apply all Supabase migrations (including 20261218150612_commerce_catalogue.sql and 20261218151648_import_existing_catalogue.sql) and configure the server-only deploy hook before deploying. See CLAUDE.md > Admin.
+- Customers order from the menu without an account, by table QR code or for counter pickup, and pay at the counter. Staff handle orders in /admin or the staff Android app. Prices and stock always come from the database.
+- Rewards are live: staff stamp a customer's digital card and send its link by WhatsApp or QR code. Without Supabase configured, the page shows a coming-soon preview.
+- Inquiry and feedback screens send to the admin inbox. If Supabase is not configured or sending fails, they create a draft the customer can copy.
+- Staff sign in at /admin to manage orders, tables, menu products, retail coffee lots, catering packages, wholesale supply terms, hours and banners, rewards and enquiries, and to see reports and the activity log. Edits are stored in Supabase and published at build time; orders, stock for ordering and rewards are live at once. Apply every file in `supabase/migrations` in order and configure the server-only deploy hook before deploying. See CLAUDE.md > Admin.
+- Every live database change needs a file in `supabase/migrations` and a matching row in the live `supabase_migrations.schema_migrations` table.
 - Routes are linkable directly for QR and NFC entry. The web manifest supports browser installation where available.
 
 ---
@@ -102,16 +107,7 @@ Use semantic CSS variables rather than hardcoded colours inside components.
 - Editorial headings: Noto Naskh Arabic.
 - Body and controls: IBM Plex Sans Arabic.
 
-### Typography Scale
-
-- Display heading: 48–64px
-- Page heading: 36–44px
-- Section heading: 28–32px
-- Product heading: 22–26px
-- Component heading: 18–20px
-- Body: 15–16px
-- Secondary body: 13–14px
-- Caption: 11–12px
+Text sizes and spacing are fixed tokens in `app/theme.css`. Use them as described in [the theme](docs/theme.md).
 
 Use responsive typography with CSS clamp.
 
@@ -340,7 +336,7 @@ Do not force coffee-related characteristics onto non-coffee products.
 ### Rewards
 
 - Premium digital stamp card.
-- Coming-soon preview of the stamp card.
+- Live stamp count from the customer's card link.
 - Five qualifying stamps followed by a free coffee, subject to owner confirmation.
 - Minimal reward animations.
 - No mandatory registration or app installation.
@@ -642,7 +638,7 @@ The finished application should feel like it was designed by an experienced prem
 - Validate every screen at mobile dimensions first.
 - Support tablet and desktop layouts.
 - Do not invent menu items, prices, ingredients or recipes.
-- Do not implement ordering, payment or POS integration without approval.
+- Do not implement online payment or POS integration without approval.
 - Prioritize customer experience, maintainability and performance.
 - Seek approval before making significant changes to the established design direction.
 

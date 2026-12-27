@@ -8,12 +8,12 @@ Side project. Keep it out of GoalSquare: nothing from here goes in that repo, an
 
 ## Stack and commands
 
-Next.js 16.5 (App Router, Turbopack), React 19, TypeScript strict, Tailwind 4 via PostCSS (styles are mostly hand-written in `app/globals.css`), GSAP 3.13 + ScrollTrigger, lucide-react, Fontsource fonts. No backend, no env vars, no `next.config`.
+Next.js 16.5 (App Router, Turbopack), React 19, TypeScript strict, Tailwind 4 via PostCSS (styles are mostly hand-written in `app/globals.css`), GSAP 3.13 + ScrollTrigger, lucide-react, Fontsource fonts. The backend is Supabase, called with plain `fetch`; env vars are in `.env.example`. No `next.config`.
 
 ```sh
 npm run dev        # http://localhost:3000
 npm run typecheck  # tsc --noEmit
-npm run build      # static export of 76 routes; must stay green
+npm run build      # prerenders every customer page; must stay green
 ```
 
 There are no tests. Verify in the browser at a 375px mobile viewport first; the app is mobile-first.
@@ -34,7 +34,7 @@ There are no tests. Verify in the browser at a 375px mobile viewport first; the 
 | `components/finder.tsx` | 3-question drink finder. The answers live in the URL (`?family=&style=&finish=&step=`), with the last result kept in `sessionStorage`. Result at `/finder/result`. Styles in `finder.css`. |
 | `components/preparation.tsx` | Scroll-driven preparation viewer + hot/iced chooser. Lazy-loaded with `next/dynamic`. |
 | `components/recipe-preview.tsx` | "Reference preparation" disclosure on product pages: CSS vessel with coloured layers + step player. |
-| `components/services.tsx` | More/Story/Branches/Events/Wholesale pages, inquiry & feedback forms (produce a copyable draft, nothing is sent), Rewards (coming soon). |
+| `components/services.tsx` | More/Story/Branches/Events/Wholesale pages, inquiry & feedback forms (sent to the admin inbox, or a copyable draft without Supabase), Rewards (live stamp card). |
 | `smaisma-menu.json` | Source of truth for products, categories, prices, taste scores, verification flags. Schema in `lib/menu-schema.ts`. |
 | `lib/catalogue.ts` | Turns the JSON into `products`/`categories`: Arabic category names, image mapping (`productImages`), which products get a preparation scene. `filtered-coffee` is exposed as id `v60`. |
 | `lib/menu-copy.ts` | Arabic for ingredients, recipe steps, descriptions. |
@@ -144,7 +144,7 @@ Staff add named tables or a numbered range in the admin's **Tables** tab and pri
 
 Customers browse `/menu`, `/product/:id`, `/finder` and `/compare` with one shared cart (`smaisma-menu-order-v1`), can edit the table number (keeping `table_id` linked to the scanned QR and recording `scanned_table_name` so `/admin#orders` flags mismatches), optionally enter their name and barista note, send the order without an account and pay at the counter. Order ids are read from `smaisma-website-orders` (plus legacy `smaisma-table-orders`) and polled every 15 seconds via `my_orders`. The **Orders** tab (`components/orders-admin.tsx`) polls every 10 seconds from every admin tab (`useOpenOrders`), plays a sound for new orders, shows customer name, source (`QR` / `Counter`) and any `Edited from <table name>` flag, and moves orders new → preparing → served, or cancelled.
 
-`20261222210000_table_orders.sql` holds the base tables and functions; `20261226090000_website_orders.sql` adds non-QR website orders; `20261226180000_staff_log_order.sql` adds `staff_menu` and `log_order`, which the staff app uses for counter orders (its item choices must match `choiceGroups`); `20261226200000_limit_website_orders.sql` limits orders without a table QR code to 5 waiting and 15 an hour per internet connection (30 and 60 for everyone), using addresses kept about 2 hours in `order_sources`; `20261226133500_qr_menu_ordering.sql` adds `customer_name`, `fulfilment` and `scanned_table_name`, updates `place_order` and `my_orders`, and fixes `place_website_order` dropping `customer_name` when a dine-in table is set. `place_order` takes names, prices and stock from `menu_products` plus `menu_overrides`, never from the phone, so edits apply to ordering at once, before **Publish changes**. Ice cream sizes are priced from `details.options`, which the admin cannot edit. Limits: 10 new orders waiting and 30 per hour for each table. Priced extras (sauce, fruit) are not offered until the café confirms them. The legacy `/table` route stays noindex and left out of the sitemap.
+`20261226000000_staff_push_tokens.sql` stores staff phones for order notifications; it is live, but neither app uses it yet. `20261222210000_table_orders.sql` holds the base tables and functions; `20261226090000_website_orders.sql` adds non-QR website orders; `20261226180000_staff_log_order.sql` adds `staff_menu` and `log_order`, which the staff app uses for counter orders (its item choices must match `choiceGroups`); `20261226200000_limit_website_orders.sql` limits orders without a table QR code to 5 waiting and 15 an hour per internet connection (30 and 60 for everyone), using addresses kept about 2 hours in `order_sources`; `20261226133500_qr_menu_ordering.sql` adds `customer_name`, `fulfilment` and `scanned_table_name`, updates `place_order` and `my_orders`, and fixes `place_website_order` dropping `customer_name` when a dine-in table is set. `place_order` takes names, prices and stock from `menu_products` plus `menu_overrides`, never from the phone, so edits apply to ordering at once, before **Publish changes**. Ice cream sizes are priced from `details.options`, which the admin cannot edit. Limits: 10 new orders waiting and 30 per hour for each table. Priced extras (sauce, fruit) are not offered until the café confirms them. The legacy `/table` route stays noindex and left out of the sitemap.
 
 ## Admin daily tools
 
