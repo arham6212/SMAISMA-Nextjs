@@ -1,14 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ChevronRight, MessageSquare } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { contact } from "../lib/contact";
+import { contact, rewardCardLink } from "../lib/contact";
 import { inquiryLive, sendInquiry } from "../lib/inquiry";
 import { CateringPage } from "./catering";
 import { brand, type Translation } from "../lib/catalogue";
 import { Arrow, Photo, StampRow, useLocale } from "./ui";
 import { VisitCard } from "./visit";
+
+const QRCodeSVG = dynamic(() => import("qrcode.react").then((module) => module.QRCodeSVG));
 
 const brandPages: Record<string, { title: Translation; body: Translation; image: string }> = {
   story: { title: ["A Qatari Coffee Journey", "رحلة قهوة قطرية"], body: ["Rooted in Qatari hospitality, from the traditional dallah to specialty coffee.", "جذورنا في الضيافة القطرية، من الدلّة التقليدية إلى القهوة المختصة."], image: "home/dallah" },
@@ -147,6 +150,7 @@ const rewardCardKey = "smaisma-reward-card";
 // The card link staff send on WhatsApp carries a secret token; keep it on this device and take it out of the address bar.
 function useRewardCard() {
   const [card, setCard] = useState<number | "loading" | "none" | "gone" | "error">("loading");
+  const [link, setLink] = useState<string>();
   useEffect(() => {
     if (!rewardsLive) return;
     const fromLink = new URLSearchParams(window.location.search).get("card");
@@ -164,17 +168,18 @@ function useRewardCard() {
       // 400 is a malformed token; null is a token staff replaced.
       const stamps: number | null = response.status === 400 ? null : response.ok ? await response.json() : Promise.reject(response.status);
       if (stamps === null) localStorage.removeItem(rewardCardKey);
+      else setLink(rewardCardLink(token));
       setCard(stamps ?? "gone");
     }).catch(() => setCard("error"));
   }, []);
-  return card;
+  return { card, link };
 }
 
 export function Rewards() {
   const { t, language } = useLocale();
   const number = new Intl.NumberFormat(language === "ar" ? "ar-QA" : "en").format;
   const stampTarget = number(brand.rewardTarget);
-  const card = useRewardCard();
+  const { card, link } = useRewardCard();
   const stamps = typeof card === "number" ? card : undefined;
   const ready = stamps !== undefined && stamps >= brand.rewardTarget;
   return <section className="container inner-page rewards" aria-labelledby="rewards-title">
@@ -186,6 +191,10 @@ export function Rewards() {
       <img src="/brand/smaisma-logo.svg" width={106} height={43} alt="" />
       <h2>{ready ? t("Your next coffee is free.", "قهوتك القادمة مجانية.") : t("Your sixth coffee is on us.", "قهوتك السادسة علينا.")}</h2>
       <StampRow filled={stamps} />
+      {link && <figure className="loyalty-qr">
+        <QRCodeSVG value={link} size={200} marginSize={4} title={t("Your stamp card QR code", "رمز QR لبطاقة أختامك")} />
+        <figcaption>{t("Show this code at the counter to collect stamps.", "اعرض هذا الرمز عند الكاونتر لجمع الأختام.")}</figcaption>
+      </figure>}
       {!rewardsLive ? <p>{t(`Once rewards launch, earn one stamp per qualifying coffee. Buy ${stampTarget}, and your sixth coffee is free.`,
         `عند إطلاق البرنامج، ستحصل على ختم مع كل قهوة مؤهلة. اشترِ ${stampTarget} واحصل على القهوة السادسة مجاناً.`)}</p>
       : stamps !== undefined ? <p role="status">{ready

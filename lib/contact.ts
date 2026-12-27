@@ -13,6 +13,9 @@ export const contact = {
 export const whatsappLink = (text?: string) =>
   `https://wa.me/${contact.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
+/** Staff scan this same link as a QR code, so the staff app reads its card token. */
+export const rewardCardLink = (token: string) => `${contact.site}/rewards?card=${token}`;
+
 // Customer phone as stored on reward cards: digits only, with Qatar's 974 added to local 8-digit numbers.
 export function normalizePhone(input: string) {
   const digits = input.replace(/\D/g, "").replace(/^00/, "");
