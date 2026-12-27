@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cancelReasons, type CancelReason } from "../lib/orders";
 
 type Run = (task: () => Promise<void>) => Promise<void>;
 type Request = (path: string, init?: RequestInit) => Promise<any>;
@@ -140,6 +141,7 @@ function describe({ area, action, changes }: LogRow) {
   if (area !== "menu_overrides" && action !== "update") return action === "insert" ? "Added" : "Deleted";
   if (changes.token) return area === "reward_cards" ? "New card link made" : "New QR code made";
   return Object.entries(changes).map(([name, { from, to }]) => {
+    if (name === "cancel_reason") return `reason: ${to ? cancelReasons[to as CancelReason] : "cleared"}`;
     const label = fieldLabels[name] ?? name;
     return name === "photo_url" || (from === undefined && to === undefined) ? `${label} changed` : `${label}: ${plain(from)} → ${plain(to)}`;
   }).join(", ") || "Saved without changes";
