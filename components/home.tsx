@@ -140,6 +140,7 @@ export function HomePage({ header }: { header: React.ReactNode }) {
         <Link href="/coffee-lab">{t("Coffee Lab", "مختبر القهوة")}</Link>
         <Link href="/rewards">{rewardsLive ? t("Rewards", "المكافآت") : t("Rewards · Coming soon", "المكافآت · قريباً")}</Link>
         <Link href="/feedback">{t("Feedback", "شاركنا رأيك")}</Link>
+        <Link href="/terms">{t("Terms & Conditions", "الشروط والأحكام")}</Link>
       </nav>
     </footer>
   </div>;

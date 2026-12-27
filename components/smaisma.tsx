@@ -20,6 +20,7 @@ import { WholesaleInquiry } from "./wholesale-inquiry";
 import { BeanBasketPage } from "./bean-basket";
 import { MenuOrderLink, MenuOrderPage, resetTableSelection, useOrderDraft, useTableSession } from "./menu-order";
 import { TableOrder } from "./table-order";
+import { TermsPage } from "./terms";
 import { findCoffeeOrigin } from "../lib/coffee-beans";
 
 const Preparation = dynamic(() => import("./preparation"));
@@ -151,7 +152,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
   if (section === "order") back = "/menu";
   if (section === "compare") back = "/menu";
   if (section === "beans") back = id ? "/beans" : "/more";
-  if (["story", "branches", "events", "wholesale", "feedback", "privacy"].includes(section)) back = id === "inquiry" ? `/${section}` : "/more";
+  if (["story", "branches", "events", "wholesale", "feedback", "privacy", "terms"].includes(section)) back = id === "inquiry" ? `/${section}` : "/more";
   const coffeeOrigin = section === "beans" ? findCoffeeOrigin(id) : undefined;
   const header = <Header section={section} immersive={immersive} back={back} />;
 
@@ -182,6 +183,7 @@ export function Smaisma({ slug, flavorId }: { slug: string[]; flavorId?: string 
         {section === "beans" && (id === "basket" ? <BeanBasketPage /> : coffeeOrigin ? <CoffeeOriginPage key={coffeeOrigin.id} origin={coffeeOrigin} /> : <CoffeeBeansPage />)}
         {section === "feedback" && <Inquiry kind={section} />}
         {section === "privacy" && <PrivacyPolicy />}
+        {section === "terms" && <TermsPage />}
         {["more", "story", "branches", "events"].includes(section) && !id && <BrandPage section={section} />}
       </main>
       {!immersive && section !== "table" && <BottomNavigation section={section} />}

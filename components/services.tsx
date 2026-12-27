@@ -32,7 +32,10 @@ export function BrandPage({ section }: { section: string }) {
           href === "events" ? t("Events & Catering", "الفعاليات والضيافة") : href === "beans" ? t("Coffee Beans", "حبوب البن") : t("Wholesale Coffee", "قهوة بالجملة")}</h2><ChevronRight className="directional" /></Link>)}
       <Link href="/feedback"><MessageSquare /><h2>{t("Share Your Feedback", "شاركنا رأيك")}</h2><ChevronRight className="directional" /></Link>
     </div>
-    <Link className="text-link" href="/privacy">{t("Privacy Policy — SMAISMA Staff", "سياسة الخصوصية — SMAISMA Staff")}</Link>
+    <div className="button-row">
+      <Link className="text-link" href="/terms">{t("Terms & Conditions", "الشروط والأحكام")}</Link>
+      <Link className="text-link" href="/privacy">{t("Privacy Policy — SMAISMA Staff", "سياسة الخصوصية — SMAISMA Staff")}</Link>
+    </div>
   </section>;
 
   if (section === "events") return <CateringPage />;
@@ -199,6 +202,7 @@ export function Rewards() {
           `احصل على ختم مع كل قهوة. اسألنا عند الكاونتر وسنرسل بطاقتك إلى واتساب. اشترِ ${stampTarget} واحصل على القهوة السادسة مجاناً.`)}</p>}
     </div>
     <Link href="/menu" className="text-link">{t("Browse the menu", "تصفّح القائمة")} <Arrow /></Link>
+    <Link href="/terms" className="text-link">{t("Terms & Conditions", "الشروط والأحكام")}</Link>
   </section>;
 }
 

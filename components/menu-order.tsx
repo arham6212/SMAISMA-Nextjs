@@ -1447,6 +1447,9 @@ export function MenuOrderPage() {
                     "WhatsApp opens with your order details. Tap Send to place your order with the café. Pay at the counter.",
                     "يفتح واتساب مع تفاصيل طلبك. اضغط إرسال لتأكيد طلبك مع المقهى. الدفع عند الكاونتر.",
                   )}
+              {" "}
+              {t("By sending your order, you agree to our ", "بإرسال طلبك فإنك توافق على ")}
+              <Link className="privacy-contact" href="/terms">{t("Terms & Conditions", "الشروط والأحكام")}</Link>.
             </p>
           </section>
         </div>
