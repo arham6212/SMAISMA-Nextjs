@@ -34,7 +34,7 @@ import {
   type OrderDraft,
   type TableSession,
 } from "../lib/menu-order";
-import { callOrders, choiceGroups, optionLabel, ordersLive, type ChoiceGroup, type CustomerOrder, type OrderOptions, type TableMenu } from "../lib/orders";
+import { callOrders, cancelledText, choiceGroups, optionLabel, ordersLive, type ChoiceGroup, type CustomerOrder, type OrderOptions, type TableMenu } from "../lib/orders";
 import { Arrow, MenuPhoto, Price, useLocale, WhatsAppIcon } from "./ui";
 
 export const menuOrderStorageKey = "smaisma-menu-order-v1";
@@ -460,13 +460,13 @@ export function OrderItemSheet({
 }
 
 /** Single continuous 3-step order progress rail shared by counter and table tickets. */
-export function OrderProgress({ status }: { status: CustomerOrder["status"] }) {
-  const { t } = useLocale();
+export function OrderProgress({ status, cancelReason }: { status: CustomerOrder["status"]; cancelReason?: CustomerOrder["cancel_reason"] }) {
+  const { t, localize } = useLocale();
   if (status === "cancelled") {
     return (
       <p className="order-status-note is-error">
         <XCircle size={16} aria-hidden="true" />
-        <span>{t("Cancelled. Please ask our staff.", "أُلغي. يرجى سؤال موظفينا.")}</span>
+        <span>{localize(cancelledText(cancelReason))}</span>
       </p>
     );
   }
@@ -568,7 +568,7 @@ export function OrderTicket({
         <p className="order-ticket-meta">{metaParts.join(" · ")}</p>
       </div>
 
-      <OrderProgress status={status} />
+      <OrderProgress status={status} cancelReason={order?.cancel_reason} />
 
       {order && (
         <ul className="order-ticket-items">
@@ -768,11 +768,10 @@ export function MenuOrderPage() {
     return Object.values(options).map((value) => localize(optionLabel(value))).join(sep);
   };
 
-  const statusText: Record<CustomerOrder["status"], string> = {
+  const statusText: Record<Exclude<CustomerOrder["status"], "cancelled">, string> = {
     new: t("Sent to the café", "وصل إلى المقهى"),
     preparing: t("Being prepared", "قيد التحضير"),
     served: t("Served", "تم التقديم"),
-    cancelled: t("Cancelled. Please ask our staff.", "أُلغي. يرجى سؤال موظفينا."),
   };
 
   const unavailableLines = lines.filter((line) => {
@@ -1470,7 +1469,7 @@ export function MenuOrderPage() {
                     </span>
                   </strong>
                   <span className="table-status" data-status={order.status}>
-                    {statusText[order.status]}
+                    {order.status === "cancelled" ? localize(cancelledText(order.cancel_reason)) : statusText[order.status]}
                   </span>
                 </div>
                 <p className="order-history-items">

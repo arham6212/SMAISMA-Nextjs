@@ -5,6 +5,17 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const ordersLive = Boolean(url && key);
 
 export type OrderStatus = "new" | "preparing" | "served" | "cancelled";
+/** Reason ids match the check on orders.cancel_reason and the staff app. */
+export const cancelReasons = {
+  sold_out: "Item sold out",
+  customer: "Customer asked",
+  duplicate: "Sent twice",
+  closed: "Closed or too busy",
+  not_collected: "Not collected",
+  fake: "Fake or test order",
+  other: "Other",
+};
+export type CancelReason = keyof typeof cancelReasons;
 export type OrderOptions = Record<string, string>;
 export interface OrderLine { id: string; name: string; name_ar: string; quantity: number; price: number; options: OrderOptions }
 export interface CustomerOrder {
@@ -17,7 +28,17 @@ export interface CustomerOrder {
   customer_name?: string | null;
   fulfilment?: "dine-in" | "pickup";
   scanned_table_name?: string | null;
+  /** Only the reasons that help the customer; the database hides the others. */
+  cancel_reason?: CancelReason | null;
 }
+const cancelledCopy: Partial<Record<CancelReason, Translation>> = {
+  sold_out: ["Cancelled because an item sold out. Please ask our staff.", "أُلغي لنفاد أحد الأصناف. يرجى سؤال موظفينا."],
+  customer: ["Cancelled at your request.", "أُلغي بناءً على طلبك."],
+  duplicate: ["Cancelled because it was sent twice.", "أُلغي لأنه أُرسل مرتين."],
+  closed: ["Cancelled because we can’t take more orders right now. Please ask our staff.", "أُلغي لأننا لا نستطيع استقبال المزيد من الطلبات الآن. يرجى سؤال موظفينا."],
+};
+export const cancelledText = (reason?: CancelReason | null): Translation =>
+  (reason && cancelledCopy[reason]) || ["Cancelled. Please ask our staff.", "أُلغي. يرجى سؤال موظفينا."];
 export interface TableMenu { table: string; prices: Record<string, number> }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

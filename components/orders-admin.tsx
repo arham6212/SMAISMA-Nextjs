@@ -4,12 +4,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CoffeeQR } from "./coffee-qr";
 import { contact } from "../lib/contact";
 import { DateRange, rangeFilter, type Range } from "./activity-admin";
-import { optionLabel, type OrderLine, type OrderStatus } from "../lib/orders";
+import { cancelReasons, optionLabel, type CancelReason, type OrderLine, type OrderStatus } from "../lib/orders";
 
 type Run = (task: () => Promise<void>) => Promise<void>;
 type Request = (path: string, init?: RequestInit) => Promise<any>;
 interface Props { request: Request; run: Run; done: (message: string) => void; busy: boolean }
-interface Order { id: string; number: number; table_id: number | null; table_name: string; scanned_table_name: string | null; customer_name: string | null; fulfilment?: "dine-in" | "pickup"; items: OrderLine[]; total: number; note: string | null; language: string; status: OrderStatus; created_at: string }
+interface Order { id: string; number: number; table_id: number | null; table_name: string; scanned_table_name: string | null; customer_name: string | null; fulfilment?: "dine-in" | "pickup"; items: OrderLine[]; total: number; note: string | null; language: string; status: OrderStatus; cancel_reason: CancelReason | null; created_at: string }
 interface CafeTable { id: number; name: string; token: string }
 
 const money = (amount: number) => `QAR ${Number(amount).toLocaleString("en")}`;
@@ -67,6 +67,7 @@ export function OrdersDesk({ open, request, run, done, busy }: Props & { open: R
   const [view, setView] = useState<"all" | "new" | "preparing" | "past">("all");
   const [query, setQuery] = useState("");
   const [range, setRange] = useState<Range | null>(null);
+  const [cancelling, setCancelling] = useState<string | null>(null);
   const past = view === "past";
   const orders = past ? finished : open.orders;
   const limit = range ? 500 : 50;
@@ -82,11 +83,11 @@ export function OrdersDesk({ open, request, run, done, busy }: Props & { open: R
     return () => { active = false; };
   }, [request, past, range]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const move = (order: Order, status: OrderStatus) => {
-    if (status === "cancelled" && !confirm(`Cancel order ${order.number} for ${order.table_name}?`)) return;
+  const move = (order: Order, status: OrderStatus, cancel_reason?: CancelReason) => {
+    setCancelling(null);
     void run(async () => {
       // Only when the status is still what this screen shows, so two devices can't overwrite each other.
-      const saved = await request(`/rest/v1/orders?id=eq.${order.id}&status=eq.${order.status}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ status }) });
+      const saved = await request(`/rest/v1/orders?id=eq.${order.id}&status=eq.${order.status}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ status, cancel_reason }) });
       done(saved.length ? `Order ${order.number}: ${status}.` : `Order ${order.number} was already changed on another device.`);
       await Promise.all([open.load(), past && loadFinished()]);
     });
@@ -122,7 +123,7 @@ export function OrdersDesk({ open, request, run, done, busy }: Props & { open: R
           {order.customer_name && <span dir="auto">{order.customer_name}</span>}
           <span>Order {order.number}</span>
           <time dateTime={order.created_at}>{new Date(order.created_at).toLocaleString("en-GB", past ? { dateStyle: "medium", timeStyle: "short" } : { timeStyle: "short" })}</time>
-          <span className="admin-edited">{order.status[0].toUpperCase() + order.status.slice(1)}</span>
+          <span className="admin-edited">{order.status[0].toUpperCase() + order.status.slice(1)}{order.cancel_reason && ` · ${cancelReasons[order.cancel_reason]}`}</span>
           {order.scanned_table_name && <span className="admin-edited">Edited from {order.scanned_table_name}</span>}
           {!order.scanned_table_name && order.table_id !== null && <span className="admin-source">QR</span>}
           {order.table_id === null && order.fulfilment === "pickup" && <span className="admin-source">Counter</span>}
@@ -134,11 +135,16 @@ export function OrdersDesk({ open, request, run, done, busy }: Props & { open: R
         {order.note && <p dir="auto"><strong>Note:</strong> {order.note}</p>}
         <div className="admin-row"><strong>{money(order.total)}</strong>
           <span className="admin-buttons">
-            {(order.status === "new" || order.status === "preparing") && <button className="button secondary" type="button" disabled={busy} onClick={() => move(order, "cancelled")}>Cancel</button>}
+            {(order.status === "new" || order.status === "preparing") && <button className="button secondary" type="button" disabled={busy} aria-expanded={cancelling === order.id} onClick={() => setCancelling(cancelling === order.id ? null : order.id)}>{cancelling === order.id ? "Keep order" : "Cancel"}</button>}
             {order.status === "new" && <button className="button" type="button" disabled={busy} onClick={() => move(order, "preparing")}>Start preparing</button>}
             {order.status === "preparing" && <button className="button" type="button" disabled={busy} onClick={() => move(order, "served")}>Mark served</button>}
             {(order.status === "served" || order.status === "cancelled") && <button className="button secondary" type="button" disabled={busy} onClick={() => move(order, "preparing")}>Reopen</button>}
           </span></div>
+        {cancelling === order.id && <div className="menu-refine" role="group" aria-label={`Why cancel order ${order.number}?`}>
+          <strong>Why cancel order {order.number}?</strong>
+          {(Object.keys(cancelReasons) as CancelReason[]).map((reason) =>
+            <button key={reason} type="button" disabled={busy} onClick={() => move(order, "cancelled", reason)}>{cancelReasons[reason]}</button>)}
+        </div>}
       </article>)}
   </section>;
 }
